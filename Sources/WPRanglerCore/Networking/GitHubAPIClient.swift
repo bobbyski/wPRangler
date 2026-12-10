@@ -501,7 +501,7 @@ public final class URLSessionGitHubAPIClient: GitHubAPIClientProtocol, Sendable 
                 throw GitHubAPIError.rateLimited(resetDate: rateLimit?.resetDate)
             }
         }
-        let message = (try? JSONDecoder().decode(GitHubErrorPayloadDTO.self, from: data).message)
+        let message = (try? JSONDecoder().decode(GitHubErrorPayloadDTO.self, from: data).detailedMessage)
             ?? HTTPURLResponse.localizedString(forStatusCode: response.statusCode)
         throw GitHubAPIError.httpStatus(code: response.statusCode, message: message)
     }

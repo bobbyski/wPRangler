@@ -48,6 +48,17 @@ public struct WPRQuickReviewView: View {
         store.allAccounts.first(where: { $0.id == pullRequest.accountID })
     }
 
+    /// True when the signing account is the author of this pull request (GitHub only permits `COMMENT` reviews).
+    private var isOwnPullRequest: Bool {
+        guard let login = signingAccount?.login, !login.isEmpty else { return false }
+        return login.caseInsensitiveCompare(pullRequest.authorLogin) == .orderedSame
+    }
+
+    /// True when the currently chosen review event is disallowed by GitHub on a self-authored PR.
+    private var isEventDisallowedForOwnPR: Bool {
+        isOwnPullRequest && event != .comment
+    }
+
     /// Quick review card with account indicator, review event selector, note editor, and submit controls.
     public var body: some View {
         let palette = WPRPalette(colorScheme: colorScheme, contrast: contrast)
@@ -90,6 +101,21 @@ public struct WPRQuickReviewView: View {
                     )
                     .accessibilityLabel("Review comment")
 
+                if isOwnPullRequest {
+                    HStack(spacing: 6) {
+                        Circle()
+                            .fill(isEventDisallowedForOwnPR ? palette.warn : palette.info)
+                            .frame(width: 6, height: 6)
+                        Text(
+                            isEventDisallowedForOwnPR
+                                ? "GitHub does not allow approving or requesting changes on your own PR — switch to Comment."
+                                : "You authored this PR — GitHub permits Comment reviews (Approve & Request Changes require another reviewer)."
+                        )
+                        .font(WPRMetrics.captionFont)
+                        .foregroundStyle(isEventDisallowedForOwnPR ? palette.warn : palette.textSecondary)
+                    }
+                }
+
                 if let errorMessage {
                     Text(errorMessage)
                         .font(WPRMetrics.secondaryFont)
@@ -131,9 +157,19 @@ public struct WPRQuickReviewView: View {
                         }
                     }
                     .buttonStyle(WPRPrimaryButtonStyle())
-                    .disabled(isSubmitting)
+                    .disabled(isSubmitting || isEventDisallowedForOwnPR)
                 }
             }
+        }
+        .onAppear {
+            if isOwnPullRequest {
+                event = .comment
+            }
+        }
+        .onChange(of: pullRequest.id) { _, _ in
+            errorMessage = nil
+            confirmationMessage = nil
+            event = isOwnPullRequest ? .comment : .approve
         }
     }
 

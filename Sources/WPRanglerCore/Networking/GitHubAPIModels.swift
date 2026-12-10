@@ -217,9 +217,60 @@ struct GitHubChangedFileDTO: Decodable {
     let deletions: Int
 }
 
-/// Wire DTO for standard GitHub REST API error payloads.
+/// Wire DTO for standard GitHub REST API error payloads, supporting both string and object `errors[]` entries.
 struct GitHubErrorPayloadDTO: Decodable {
+    /// Individual validation error item inside GitHub's `errors` array.
+    enum ErrorDetail: Decodable {
+        case text(String)
+        case object(message: String?, field: String?, code: String?)
+
+        private enum CodingKeys: String, CodingKey {
+            case message, field, code
+        }
+
+        init(from decoder: Decoder) throws {
+            if let single = try? decoder.singleValueContainer(),
+               let string = try? single.decode(String.self) {
+                self = .text(string)
+                return
+            }
+            let container = try decoder.container(keyedBy: CodingKeys.self)
+            self = .object(
+                message: try container.decodeIfPresent(String.self, forKey: .message),
+                field: try container.decodeIfPresent(String.self, forKey: .field),
+                code: try container.decodeIfPresent(String.self, forKey: .code)
+            )
+        }
+
+        /// Human-readable representation of this error detail.
+        var displayText: String? {
+            switch self {
+            case .text(let string):
+                let trimmed = string.trimmingCharacters(in: .whitespacesAndNewlines)
+                return trimmed.isEmpty ? nil : trimmed
+            case .object(let message, let field, let code):
+                if let message, !message.isEmpty { return message }
+                if let field, let code { return "\(field): \(code)" }
+                return code
+            }
+        }
+    }
+
     let message: String?
+    let errors: [ErrorDetail]?
+
+    /// Combined error string pairing top-level `message` with any specific `errors[]` details.
+    var detailedMessage: String? {
+        let details = (errors ?? []).compactMap(\.displayText)
+        if !details.isEmpty {
+            let joined = details.joined(separator: "; ")
+            if let message, !message.isEmpty, message.caseInsensitiveCompare("Unprocessable Entity") != .orderedSame {
+                return "\(message): \(joined)"
+            }
+            return joined
+        }
+        return message
+    }
 }
 
 /// Request payload encoded when submitting a pull request Quick Review.
