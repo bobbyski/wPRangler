@@ -1,0 +1,3678 @@
+<!DOCTYPE html>
+<!-- SPDX-License-Identifier: MIT -->
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<title>wPRangler — Concept Paper</title>
+<style>
+  @page {
+    size: 8.5in 11in;
+    margin: 0;
+  }
+
+  * {
+    box-sizing: border-box;
+    -webkit-print-color-adjust: exact !important;
+    print-color-adjust: exact !important;
+  }
+
+  :root {
+    /* Freebird Paper & App Tokens — Light */
+    --paper: #FFFFFF;
+    --paper-warm: #FBF8F5;
+    --paper-sunken: #F1EEEA;
+    --canvas: #F2EFEA;
+    --wash-primary: rgba(255, 122, 26, 0.20);
+    --wash-secondary: rgba(139, 108, 240, 0.20);
+    --bar: rgba(255, 255, 255, 0.50);
+    --surface: rgba(255, 255, 255, 0.68);
+    --surface-opaque: #FBF8F5;
+    --surface-sunken: #F1EEEA;
+    --field: #FFFFFF;
+    --line: rgba(0, 0, 0, 0.08);
+    --line-strong: rgba(0, 0, 0, 0.14);
+
+    --text: #1D1D20;
+    --text-secondary: #4A4D55;
+    --text-dim: #6B6F78;
+    --text-on-accent: #2B1405;
+    --text-on-secondary: #FFFFFF;
+
+    --accent: #C44A08;
+    --accent-fill: #FF7A1A;
+    --accent-fill-hi: #FFA51F;
+    --accent-fill-lo: #E8590C;
+    --accent-highlight: #FFC942;
+    --accent-wash: rgba(255, 122, 26, 0.14);
+    --accent-ring: rgba(255, 122, 26, 0.42);
+
+    --secondary: #5B3FC4;
+    --secondary-fill: #7353E0;
+    --secondary-fill-hi: #8B6CF0;
+    --secondary-fill-lo: #6B4ED6;
+    --secondary-wash: rgba(115, 83, 224, 0.12);
+
+    --ok: #17794B;
+    --warn: #8A5A00;
+    --bad: #B03B30;
+    --info: #0B7389;
+    --ok-wash: #E6F6EE;
+    --warn-wash: #FFF4DD;
+    --bad-wash: #FBEAE8;
+    --info-wash: #E6F7FB;
+
+    /* Dark App Tokens */
+    --d-canvas: #141318;
+    --d-wash-primary: rgba(255, 122, 26, 0.28);
+    --d-wash-secondary: rgba(139, 108, 240, 0.32);
+    --d-bar: rgba(255, 255, 255, 0.055);
+    --d-surface: rgba(255, 255, 255, 0.07);
+    --d-surface-opaque: #1E1F23;
+    --d-surface-sunken: #26272C;
+    --d-field: #2C2D33;
+    --d-line: rgba(255, 255, 255, 0.08);
+    --d-line-strong: rgba(255, 255, 255, 0.15);
+    --d-text: #ECECEF;
+    --d-text-secondary: #B7B9C0;
+    --d-text-dim: #8E929B;
+    --d-accent: #FF8A33;
+    --d-accent-wash: rgba(255, 122, 26, 0.20);
+    --d-secondary: #A08BFF;
+    --d-secondary-fill: #8B6CF0;
+    --d-secondary-wash: rgba(160, 139, 255, 0.18);
+    --d-ok: #4CD18E;
+    --d-warn: #FEBC2E;
+    --d-bad: #FF6B5E;
+    --d-info: #5CC8EC;
+    --d-ok-wash: rgba(76, 209, 142, 0.16);
+    --d-warn-wash: rgba(254, 188, 46, 0.16);
+    --d-bad-wash: rgba(255, 107, 94, 0.16);
+    --d-info-wash: rgba(92, 200, 236, 0.16);
+
+    --font-ui: -apple-system, BlinkMacSystemFont, "SF Pro Text", "SF Pro Display", "Helvetica Neue", Arial, sans-serif;
+    --font-mono: "SF Mono", ui-monospace, Menlo, Monaco, Consolas, monospace;
+  }
+
+  html, body {
+    margin: 0;
+    padding: 0;
+    background: #DCD9D4;
+    font-family: var(--font-ui);
+    color: var(--text);
+    -webkit-font-smoothing: antialiased;
+  }
+
+  /* Fixed US Letter Page */
+  .page {
+    width: 8.5in;
+    height: 11in;
+    padding: 0.72in 0.72in 0.78in 0.72in;
+    position: relative;
+    overflow: hidden;
+    background: var(--paper);
+    page-break-after: always;
+    break-after: page;
+  }
+
+  .page:last-child {
+    page-break-after: auto;
+    break-after: auto;
+  }
+
+  /* Running Header & Footer */
+  .run-head {
+    position: absolute;
+    top: 0.30in;
+    left: 0.72in;
+    right: 0.72in;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    font-size: 7.5pt;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    color: var(--text-dim);
+  }
+
+  .run-brand {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    font-weight: 700;
+    color: var(--text-secondary);
+  }
+
+  .run-foot {
+    position: absolute;
+    bottom: 0.32in;
+    left: 0.72in;
+    right: 0.72in;
+    padding-top: 7px;
+    border-top: 1px solid var(--line);
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    font-size: 8pt;
+    color: var(--text-dim);
+  }
+
+  .run-foot .pg-num {
+    font-weight: 700;
+    color: var(--text);
+    font-variant-numeric: tabular-nums;
+  }
+
+  /* Document Typography (Section 18) */
+  .kicker {
+    font-size: 7.5pt;
+    font-weight: 700;
+    letter-spacing: 0.11em;
+    text-transform: uppercase;
+    color: var(--accent);
+    margin: 0 0 4px 0;
+  }
+
+  h2.page-title {
+    font-size: 20.5pt;
+    font-weight: 750;
+    letter-spacing: -0.02em;
+    line-height: 1.14;
+    color: var(--text);
+    margin: 0 0 7px 0;
+  }
+
+  .lede {
+    font-size: 11.2pt;
+    line-height: 1.46;
+    color: var(--text-secondary);
+    margin: 0 0 14px 0;
+  }
+
+  h3.sec-h {
+    font-size: 11pt;
+    font-weight: 700;
+    color: var(--text);
+    margin: 0 0 5px 0;
+  }
+
+  h4.card-h {
+    font-size: 7.8pt;
+    font-weight: 700;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    color: var(--text-dim);
+    margin: 0 0 5px 0;
+  }
+
+  p {
+    font-size: 9.2pt;
+    line-height: 1.48;
+    margin: 0 0 8px 0;
+    color: var(--text-secondary);
+  }
+
+  p strong { color: var(--text); }
+
+  code {
+    font-family: var(--font-mono);
+    font-size: 8.1pt;
+    background: var(--paper-sunken);
+    color: var(--text);
+    padding: 1px 4px;
+    border-radius: 3px;
+  }
+
+  /* Layout Helpers */
+  .grid-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+  .grid-3 { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 10px; }
+  .grid-4 { display: grid; grid-template-columns: repeat(4, 1fr); gap: 10px; }
+  .grid-asym { display: grid; grid-template-columns: 1.15fr 0.85fr; gap: 16px; }
+  .grid-toc { display: grid; grid-template-columns: 0.92fr 1.08fr; gap: 22px; }
+  .mt-6 { margin-top: 6px; }
+  .mt-10 { margin-top: 10px; }
+  .mt-12 { margin-top: 12px; }
+  .mt-14 { margin-top: 14px; }
+  .mb-8 { margin-bottom: 8px; }
+  .mb-12 { margin-bottom: 12px; }
+
+  /* Paper Cards & Callouts */
+  .doc-card {
+    background: #FFFFFF;
+    border: 1px solid var(--line-strong);
+    border-radius: 10px;
+    padding: 11px 13px;
+  }
+
+  .doc-card.warm {
+    background: var(--paper-warm);
+  }
+
+  .dark-plate {
+    background:
+      radial-gradient(120% 100% at 92% 8%, rgba(255, 122, 26, 0.24), transparent 58%),
+      radial-gradient(100% 90% at 6% 94%, rgba(139, 108, 240, 0.22), transparent 60%),
+      #181517;
+    color: #ECECEF;
+    border-radius: 10px;
+    padding: 14px 16px;
+  }
+
+  .dark-plate .plate-kicker {
+    font-size: 7.5pt;
+    font-weight: 700;
+    letter-spacing: 0.11em;
+    text-transform: uppercase;
+    color: #FF8A33;
+    margin-bottom: 5px;
+  }
+
+  .dark-plate p {
+    color: #D4D3D8;
+    margin: 0;
+    font-size: 9.5pt;
+    line-height: 1.5;
+  }
+
+  .dark-plate strong { color: #FFFFFF; }
+  .dark-plate code {
+    background: rgba(255, 255, 255, 0.12);
+    color: #FFA51F;
+    padding: 1px 4px;
+    border-radius: 3px;
+  }
+
+  .app-win.dark code {
+    background: rgba(255, 255, 255, 0.11);
+    color: #ECECEF;
+  }
+
+  .pull-quote {
+    border-left: 3px solid var(--accent-fill);
+    padding: 4px 0 4px 12px;
+    font-size: 11pt;
+    font-weight: 600;
+    line-height: 1.38;
+    color: var(--text);
+    margin: 8px 0;
+  }
+
+  .metric-block {
+    border-top: 2px solid var(--text);
+    padding-top: 7px;
+  }
+
+  .metric-num {
+    font-size: 24pt;
+    font-weight: 800;
+    letter-spacing: -0.02em;
+    line-height: 1.05;
+    color: var(--text);
+    margin-bottom: 3px;
+  }
+
+  .metric-desc {
+    font-size: 8.4pt;
+    line-height: 1.38;
+    color: var(--text-secondary);
+  }
+
+  /* Tables */
+  table.doc-table {
+    width: 100%;
+    border-collapse: collapse;
+    font-size: 8.4pt;
+  }
+
+  table.doc-table thead th {
+    text-align: left;
+    font-size: 7pt;
+    font-weight: 700;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    color: var(--text-dim);
+    padding: 5px 6px;
+    border-bottom: 1.2px solid var(--text);
+  }
+
+  table.doc-table tbody td {
+    padding: 5.5px 6px;
+    border-bottom: 1px solid var(--line);
+    color: var(--text-secondary);
+    vertical-align: top;
+    line-height: 1.35;
+  }
+
+  table.doc-table tbody tr.hl td {
+    background: var(--accent-wash);
+  }
+
+  table.doc-table tbody tr.sec-row td {
+    background: var(--paper-sunken);
+    font-size: 7pt;
+    font-weight: 700;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    color: var(--text-dim);
+    padding: 4px 6px;
+  }
+
+  .td-ok { color: var(--ok) !important; font-weight: 700; }
+  .td-warn { color: var(--warn) !important; font-weight: 700; }
+  .td-bad { color: var(--bad) !important; font-weight: 700; }
+  .td-info { color: var(--info) !important; font-weight: 700; }
+  .td-v { color: var(--secondary) !important; font-family: var(--font-mono); font-size: 7.8pt; font-weight: 600; }
+  .td-mono { font-family: var(--font-mono); font-size: 7.7pt; color: var(--text) !important; }
+
+  /* Callout Pins & Legend */
+  .pin {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 17px;
+    height: 17px;
+    border-radius: 50%;
+    font-size: 8.5pt;
+    font-weight: 700;
+    color: #FFFFFF;
+    background: var(--accent-fill-lo);
+    box-shadow: 0 1px 3px rgba(0, 0, 0, 0.25);
+    flex-shrink: 0;
+  }
+
+  .pin.ink { background: #1D1D20; }
+  .pin.violet { background: var(--secondary); }
+
+  .pin-abs {
+    position: absolute;
+    z-index: 20;
+    border: 1.5px solid #FFFFFF;
+  }
+
+  .callout-grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 8px 14px;
+    margin-top: 10px;
+  }
+
+  .callout-item {
+    display: flex;
+    align-items: flex-start;
+    gap: 7px;
+    font-size: 8.3pt;
+    line-height: 1.38;
+    color: var(--text-secondary);
+  }
+
+  .callout-item strong { color: var(--text); }
+
+  /* ================= COVER PAGE ================= */
+  .page.cover {
+    padding: 0.65in 0.72in 0.55in 0.72in;
+    background:
+      radial-gradient(90% 65% at 88% 12%, rgba(255, 122, 26, 0.34), transparent 62%),
+      radial-gradient(85% 65% at 10% 90%, rgba(139, 108, 240, 0.26), transparent 60%),
+      linear-gradient(155deg, #1B1516 0%, #141318 52%, #171422 100%);
+    color: #ECECEF;
+  }
+
+  .cover-top {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    margin-bottom: 44px;
+  }
+
+  .cover-eyebrow {
+    font-size: 8pt;
+    font-weight: 700;
+    letter-spacing: 0.16em;
+    text-transform: uppercase;
+    color: #FF8A33;
+  }
+
+  .cover-meta {
+    font-size: 8.5pt;
+    color: #B7B9C0;
+    margin-top: 2px;
+  }
+
+  .cover-title {
+    font-size: 40pt;
+    font-weight: 800;
+    letter-spacing: -0.03em;
+    line-height: 1.02;
+    color: #FFFFFF;
+    margin: 0 0 10px 0;
+  }
+
+  .cover-subtitle {
+    font-size: 16pt;
+    font-weight: 600;
+    letter-spacing: -0.015em;
+    color: #FFA51F;
+    margin: 0 0 14px 0;
+  }
+
+  .cover-lede {
+    font-size: 11.5pt;
+    line-height: 1.55;
+    color: #C7C8CE;
+    max-width: 5.9in;
+    margin: 0 0 28px 0;
+  }
+
+  .cover-palettes {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 16px;
+    margin-bottom: 24px;
+  }
+
+  .swatch-group-label {
+    font-size: 7pt;
+    font-weight: 700;
+    letter-spacing: 0.14em;
+    text-transform: uppercase;
+    margin-bottom: 6px;
+  }
+
+  .swatch-row {
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    gap: 6px;
+  }
+
+  .swatch-tile {
+    height: 36px;
+    border-radius: 7px;
+  }
+
+  .swatch-codes {
+    font-family: var(--font-mono);
+    font-size: 7.4pt;
+    color: #9A9CA6;
+    margin-top: 5px;
+  }
+
+  .cover-previews {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 14px;
+    margin-top: 10px;
+  }
+
+  .cover-foot {
+    position: absolute;
+    bottom: 0.42in;
+    left: 0.72in;
+    right: 0.72in;
+    padding-top: 10px;
+    border-top: 1px solid rgba(255, 255, 255, 0.12);
+    display: flex;
+    justify-content: space-between;
+    font-size: 8pt;
+    color: #9A9CA6;
+  }
+
+  .cover-foot strong { color: #ECECEF; }
+
+  /* ================= APP WINDOW MOCKUPS (FREEBIRD LOOK) ================= */
+  .app-win {
+    border-radius: 10px;
+    overflow: hidden;
+    border: 1px solid rgba(0, 0, 0, 0.16);
+    box-shadow: 0 10px 26px rgba(20, 19, 24, 0.11);
+    background:
+      radial-gradient(120% 95% at 88% 4%, var(--wash-primary), transparent 55%),
+      radial-gradient(110% 90% at 4% 96%, var(--wash-secondary), transparent 58%),
+      var(--canvas);
+    color: var(--text);
+    font-size: 8.3pt;
+    position: relative;
+  }
+
+  .app-win.dark {
+    border: 1px solid rgba(255, 255, 255, 0.14);
+    box-shadow: 0 12px 28px rgba(0, 0, 0, 0.35);
+    background:
+      radial-gradient(120% 95% at 88% 4%, var(--d-wash-primary), transparent 55%),
+      radial-gradient(110% 90% at 4% 96%, var(--d-wash-secondary), transparent 58%),
+      var(--d-canvas);
+    color: var(--d-text);
+  }
+
+  /* Toolbar */
+  .win-toolbar {
+    height: 32px;
+    padding: 0 10px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    background: var(--bar);
+    border-bottom: 1px solid var(--line);
+    gap: 8px;
+  }
+
+  .app-win.dark .win-toolbar {
+    background: var(--d-bar);
+    border-bottom: 1px solid var(--d-line);
+  }
+
+  .traffic {
+    display: flex;
+    align-items: center;
+    gap: 5px;
+    margin-right: 4px;
+  }
+
+  .traffic i {
+    display: block;
+    width: 8.5px;
+    height: 8.5px;
+    border-radius: 50%;
+  }
+
+  .traffic .r { background: #FF5F56; }
+  .traffic .y { background: #FFBD2E; }
+  .traffic .g { background: #27C93F; }
+
+  .tb-group {
+    display: flex;
+    align-items: center;
+    gap: 5px;
+  }
+
+  /* Freebird Controls */
+  .fb-btn {
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+    height: 20px;
+    padding: 0 9px;
+    border-radius: 999px;
+    font-size: 7.6pt;
+    font-weight: 500;
+    background: var(--surface);
+    color: var(--text);
+    border: 1px solid var(--line-strong);
+    white-space: nowrap;
+  }
+
+  .app-win.dark .fb-btn {
+    background: var(--d-surface);
+    color: var(--d-text);
+    border-color: var(--d-line-strong);
+  }
+
+  .fb-btn.primary,
+  .app-win.dark .fb-btn.primary {
+    background: linear-gradient(180deg, #FFA51F 0%, #FF7A1A 52%, #E8590C 100%) !important;
+    color: var(--text-on-accent) !important;
+    font-weight: 700;
+    border: 0.7px solid rgba(255, 255, 255, 0.55) !important;
+    box-shadow: 0 0 0 2.5px rgba(255, 122, 26, 0.36);
+  }
+
+  .fb-btn.icon-only {
+    padding: 0 6px;
+    justify-content: center;
+  }
+
+  .fb-seg.icon-seg span {
+    display: inline-flex;
+    align-items: center;
+    gap: 3.5px;
+    padding: 2px 6.5px;
+    font-size: 7.1pt;
+  }
+
+  /* Disclosure Header & Grid Cards */
+  .disc-hdr {
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+  }
+
+  .disc-tri {
+    color: var(--text-secondary);
+    flex-shrink: 0;
+  }
+
+  .app-win.dark .disc-tri {
+    color: var(--d-text-secondary);
+  }
+
+  .pr-grid {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 6px;
+    padding: 7px 8px;
+  }
+
+  .pr-grid-card {
+    background: #FFFFFF;
+    border: 1px solid var(--line-strong);
+    border-radius: 7px;
+    padding: 6px 7px;
+    display: flex;
+    flex-direction: column;
+    gap: 3.5px;
+    min-width: 0;
+  }
+
+  .pr-grid-card.sel {
+    background: var(--accent-wash);
+    border-color: var(--accent);
+    box-shadow: inset 2.5px 0 0 var(--accent);
+  }
+
+  .pr-grid-title {
+    font-size: 7.1pt;
+    font-weight: 600;
+    color: var(--text);
+    line-height: 1.25;
+    display: -webkit-box;
+    -webkit-line-clamp: 2;
+    -webkit-box-orient: vertical;
+    overflow: hidden;
+  }
+
+  .pr-grid-card.sel .pr-grid-title {
+    font-weight: 700;
+  }
+
+  .pr-grid-meta {
+    font-family: var(--font-mono);
+    font-size: 6.1pt;
+    color: var(--text-dim);
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+
+  .fb-btn.bad-txt {
+    color: var(--bad);
+    font-weight: 600;
+  }
+
+  .app-win.dark .fb-btn.bad-txt {
+    color: var(--d-bad);
+  }
+
+  .fb-search {
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    height: 20px;
+    padding: 0 9px;
+    border-radius: 999px;
+    font-size: 7.4pt;
+    background: var(--field);
+    color: var(--text-dim);
+    border: 1px solid var(--line-strong);
+  }
+
+  .app-win.dark .fb-search {
+    background: var(--d-field);
+    color: var(--d-text-dim);
+    border-color: var(--d-line-strong);
+  }
+
+  .fb-search.focused {
+    border: 1.5px solid var(--accent);
+    box-shadow: 0 0 0 2.5px var(--accent-ring);
+    color: var(--text);
+  }
+
+  .app-win.dark .fb-search.focused {
+    border-color: var(--d-accent);
+    color: var(--d-text);
+  }
+
+  /* Segmented Control */
+  .fb-seg {
+    display: inline-flex;
+    padding: 2px;
+    border-radius: 7px;
+    background: var(--surface-sunken);
+    border: 1px solid var(--line);
+    gap: 2px;
+  }
+
+  .app-win.dark .fb-seg {
+    background: var(--d-surface-sunken);
+    border-color: var(--d-line);
+  }
+
+  .fb-seg span {
+    padding: 2px 8px;
+    border-radius: 5px;
+    font-size: 7.4pt;
+    color: var(--text-secondary);
+    font-weight: 500;
+  }
+
+  .app-win.dark .fb-seg span { color: var(--d-text-secondary); }
+
+  .fb-seg span.active {
+    background: linear-gradient(180deg, #FFA51F 0%, #FF7A1A 52%, #E8590C 100%);
+    color: var(--text-on-accent) !important;
+    font-weight: 700;
+  }
+
+  /* Toggle Switch */
+  .fb-toggle {
+    display: inline-flex;
+    align-items: center;
+    width: 28px;
+    height: 15px;
+    border-radius: 999px;
+    padding: 2px;
+    background: rgba(0, 0, 0, 0.16);
+    flex-shrink: 0;
+  }
+
+  .fb-toggle.on {
+    background: var(--accent-fill);
+    justify-content: flex-end;
+  }
+
+  .fb-toggle i {
+    display: block;
+    width: 11px;
+    height: 11px;
+    border-radius: 50%;
+    background: #FFFFFF;
+    box-shadow: 0 1px 2px rgba(0, 0, 0, 0.2);
+  }
+
+  /* Sidebar */
+  .win-body {
+    display: flex;
+  }
+
+  .win-sidebar {
+    width: 158px;
+    flex-shrink: 0;
+    padding: 9px 8px;
+    border-right: 1px solid var(--line);
+    background: rgba(255, 255, 255, 0.34);
+  }
+
+  .app-win.dark .win-sidebar {
+    border-right-color: var(--d-line);
+    background: rgba(255, 255, 255, 0.03);
+  }
+
+  .sb-sec {
+    font-size: 6.4pt;
+    font-weight: 700;
+    letter-spacing: 0.09em;
+    text-transform: uppercase;
+    color: var(--text-dim);
+    padding: 0 6px;
+    margin: 8px 0 3px 0;
+  }
+
+  .sb-sec:first-child { margin-top: 0; }
+  .app-win.dark .sb-sec { color: var(--d-text-dim); }
+
+  .sb-row {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 5px;
+    padding: 3.5px 6px;
+    border-radius: 5px;
+    font-size: 7.4pt;
+    color: var(--text-secondary);
+    position: relative;
+    margin-bottom: 1px;
+  }
+
+  .app-win.dark .sb-row { color: var(--d-text-secondary); }
+
+  .sb-row.selected {
+    background: var(--accent-wash);
+    color: var(--text);
+    font-weight: 600;
+    border-left: 2px solid var(--accent);
+    border-top-left-radius: 2px;
+    border-bottom-left-radius: 2px;
+    padding-left: 5px;
+  }
+
+  .app-win.dark .sb-row.selected {
+    background: var(--d-accent-wash);
+    color: var(--d-text);
+    border-left-color: var(--d-accent);
+  }
+
+  .sb-cnt {
+    font-family: var(--font-mono);
+    font-size: 6.8pt;
+    color: var(--text-dim);
+  }
+
+  .app-win.dark .sb-cnt { color: var(--d-text-dim); }
+
+  .sb-dot {
+    display: inline-block;
+    width: 6px;
+    height: 6px;
+    border-radius: 50%;
+    margin-right: 5px;
+    flex-shrink: 0;
+  }
+
+  .sb-lbl {
+    display: flex;
+    align-items: center;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
+  /* Flat Opaque Table Surface (Section 12) */
+  .win-main-opaque {
+    flex: 1;
+    min-width: 0;
+    background: var(--surface-opaque);
+    display: flex;
+    flex-direction: column;
+  }
+
+  .app-win.dark .win-main-opaque {
+    background: var(--d-surface-opaque);
+  }
+
+  .win-main-wash {
+    flex: 1;
+    min-width: 0;
+    padding: 12px 14px;
+  }
+
+  /* Translucent Floating Card */
+  .fb-card {
+    background: var(--surface);
+    border: 1px solid var(--line-strong);
+    border-radius: 9px;
+    padding: 9px 11px;
+  }
+
+  .app-win.dark .fb-card {
+    background: var(--d-surface);
+    border-color: var(--d-line-strong);
+  }
+
+  /* PR Queue Banner inside flat table */
+  .queue-band {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 5px 10px;
+    background: var(--surface-sunken);
+    border-bottom: 1px solid var(--line-strong);
+    border-top: 1px solid var(--line);
+    font-size: 7pt;
+    font-weight: 700;
+    letter-spacing: 0.07em;
+    text-transform: uppercase;
+    color: var(--text-dim);
+  }
+
+  .queue-band:first-child { border-top: none; }
+
+  .app-win.dark .queue-band {
+    background: var(--d-surface-sunken);
+    border-color: var(--d-line-strong);
+    color: var(--d-text-dim);
+  }
+
+  /* PR Table Rows */
+  .pr-tbl {
+    width: 100%;
+    border-collapse: collapse;
+    font-size: 7.4pt;
+  }
+
+  .pr-tbl th {
+    text-align: left;
+    font-size: 6.3pt;
+    font-weight: 700;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    color: var(--text-dim);
+    padding: 4px 7px;
+    border-bottom: 1px solid var(--line-strong);
+  }
+
+  .app-win.dark .pr-tbl th {
+    color: var(--d-text-dim);
+    border-bottom-color: var(--d-line-strong);
+  }
+
+  .pr-tbl td {
+    padding: 5px 7px;
+    border-bottom: 1px solid var(--line);
+    vertical-align: middle;
+    color: var(--text-secondary);
+  }
+
+  .app-win.dark .pr-tbl td {
+    border-bottom-color: var(--d-line);
+    color: var(--d-text-secondary);
+  }
+
+  .pr-tbl tr.alt td { background: rgba(0, 0, 0, 0.02); }
+  .app-win.dark .pr-tbl tr.alt td { background: rgba(255, 255, 255, 0.025); }
+
+  .pr-tbl tr.sel td {
+    background: var(--accent-wash);
+    color: var(--text);
+  }
+
+  .pr-tbl tr.sel td:first-child {
+    box-shadow: inset 2.5px 0 0 var(--accent);
+  }
+
+  .app-win.dark .pr-tbl tr.sel td {
+    background: var(--d-accent-wash);
+    color: var(--d-text);
+  }
+
+  .app-win.dark .pr-tbl tr.sel td:first-child {
+    box-shadow: inset 2.5px 0 0 var(--d-accent);
+  }
+
+  .pr-key {
+    font-family: var(--font-mono);
+    font-weight: 600;
+    color: var(--secondary);
+    white-space: nowrap;
+  }
+
+  .app-win.dark .pr-key { color: var(--d-secondary); }
+
+  .pr-title-txt {
+    color: var(--text);
+    font-weight: 500;
+  }
+
+  .pr-tbl tr.sel .pr-title-txt { font-weight: 700; }
+  .app-win.dark .pr-title-txt { color: var(--d-text); }
+
+  /* Chips & Status Pills */
+  .chip {
+    display: inline-flex;
+    align-items: center;
+    gap: 3px;
+    padding: 1.5px 5.5px;
+    border-radius: 4px;
+    font-size: 6.6pt;
+    font-weight: 600;
+    white-space: nowrap;
+  }
+
+  .chip.ok { background: var(--ok-wash); color: var(--ok); }
+  .chip.warn { background: var(--warn-wash); color: var(--warn); }
+  .chip.bad { background: var(--bad-wash); color: var(--bad); }
+  .chip.info { background: var(--info-wash); color: var(--info); }
+  .chip.violet { background: var(--secondary-wash); color: var(--secondary); }
+  .chip.ember { background: var(--accent-wash); color: var(--accent); }
+  .chip.neutral { background: var(--surface-sunken); color: var(--text-secondary); border: 1px solid var(--line); }
+
+  .app-win.dark .chip.ok { background: var(--d-ok-wash); color: var(--d-ok); }
+  .app-win.dark .chip.warn { background: var(--d-warn-wash); color: var(--d-warn); }
+  .app-win.dark .chip.bad { background: var(--d-bad-wash); color: var(--d-bad); }
+  .app-win.dark .chip.info { background: var(--d-info-wash); color: var(--d-info); }
+  .app-win.dark .chip.violet { background: var(--d-secondary-wash); color: var(--d-secondary); }
+  .app-win.dark .chip.ember { background: var(--d-accent-wash); color: var(--d-accent); }
+  .app-win.dark .chip.neutral { background: var(--d-surface-sunken); color: var(--d-text-secondary); border-color: var(--d-line); }
+
+  .dot-sm {
+    display: inline-block;
+    width: 5px;
+    height: 5px;
+    border-radius: 50%;
+    background: currentColor;
+  }
+
+  /* Bottom Action Bar inside List Pane */
+  .list-action-bar {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 6px 10px;
+    background: var(--surface-sunken);
+    border-top: 1px solid var(--line-strong);
+  }
+
+  .app-win.dark .list-action-bar {
+    background: var(--d-surface-sunken);
+    border-top-color: var(--d-line-strong);
+  }
+
+  /* Status Bar */
+  .win-statusbar {
+    height: 20px;
+    padding: 0 10px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    background: var(--bar);
+    border-top: 1px solid var(--line);
+    font-size: 6.9pt;
+    color: var(--text-dim);
+  }
+
+  .app-win.dark .win-statusbar {
+    background: var(--d-bar);
+    border-top-color: var(--d-line);
+    color: var(--d-text-dim);
+  }
+
+  /* Word Tabs (Section 21) */
+  .word-tabs {
+    display: flex;
+    gap: 14px;
+    border-bottom: 1px solid var(--line-strong);
+    padding: 0 12px;
+    background: var(--bar);
+  }
+
+  .app-win.dark .word-tabs {
+    border-bottom-color: var(--d-line-strong);
+    background: var(--d-bar);
+  }
+
+  .word-tab {
+    padding: 6px 0 5px 0;
+    font-size: 7.6pt;
+    color: var(--text-secondary);
+    border-bottom: 2px solid transparent;
+    margin-bottom: -1px;
+  }
+
+  .app-win.dark .word-tab { color: var(--d-text-secondary); }
+
+  .word-tab.active {
+    color: var(--text);
+    font-weight: 700;
+    border-bottom-color: var(--accent);
+  }
+
+  .app-win.dark .word-tab.active {
+    color: var(--d-text);
+    border-bottom-color: var(--d-accent);
+  }
+
+  /* TOC styling */
+  .toc-part {
+    font-size: 7.2pt;
+    font-weight: 700;
+    letter-spacing: 0.11em;
+    text-transform: uppercase;
+    color: var(--text-dim);
+    margin: 14px 0 6px 0;
+  }
+
+  .toc-part:first-child { margin-top: 0; }
+
+  .toc-row {
+    display: flex;
+    align-items: baseline;
+    justify-content: space-between;
+    padding: 4.5px 0;
+    border-bottom: 1px solid var(--line);
+    font-size: 9pt;
+  }
+
+  .toc-num {
+    width: 20px;
+    font-weight: 700;
+    color: var(--accent);
+    flex-shrink: 0;
+  }
+
+  .toc-name {
+    flex: 1;
+    color: var(--text);
+    font-weight: 500;
+  }
+
+  .toc-pg {
+    font-family: var(--font-mono);
+    font-size: 8.2pt;
+    color: var(--text-dim);
+  }
+
+  /* Six Rules Cards */
+  .rule-card {
+    background: var(--paper-warm);
+    border: 1px solid var(--line-strong);
+    border-radius: 10px;
+    padding: 9px 11px;
+  }
+
+  .rule-num {
+    font-size: 16pt;
+    font-weight: 800;
+    color: var(--accent-fill);
+    line-height: 1;
+    margin-bottom: 4px;
+  }
+
+  .rule-title {
+    font-size: 9.2pt;
+    font-weight: 700;
+    color: var(--text);
+    margin-bottom: 3px;
+    line-height: 1.22;
+  }
+
+  .rule-body {
+    font-size: 8pt;
+    line-height: 1.38;
+    color: var(--text-secondary);
+    margin: 0;
+  }
+
+  /* Code Blocks */
+  pre.code-box {
+    margin: 0;
+    padding: 9px 11px;
+    border-radius: 8px;
+    background: #1B1C20;
+    color: #ECECEF;
+    font-family: var(--font-mono);
+    font-size: 7.4pt;
+    line-height: 1.48;
+    overflow: hidden;
+  }
+
+  pre.code-box .c { color: #8D99A5; }
+  pre.code-box .k { color: #FFA51F; font-weight: 600; }
+  pre.code-box .s { color: #6BDFFF; }
+  pre.code-box .v { color: #A08BFF; }
+
+  /* Phone / Tablet Frames */
+  .device-phone {
+    width: 174px;
+    flex-shrink: 0;
+    border-radius: 22px;
+    border: 5px solid #1D1D20;
+    overflow: hidden;
+    box-shadow: 0 10px 24px rgba(0, 0, 0, 0.14);
+    background:
+      radial-gradient(120% 90% at 88% 4%, var(--wash-primary), transparent 55%),
+      radial-gradient(110% 90% at 4% 96%, var(--wash-secondary), transparent 58%),
+      var(--canvas);
+    font-size: 7.3pt;
+    position: relative;
+  }
+
+  .device-phone.dark {
+    background:
+      radial-gradient(120% 90% at 88% 4%, var(--d-wash-primary), transparent 55%),
+      radial-gradient(110% 90% at 4% 96%, var(--d-wash-secondary), transparent 58%),
+      var(--d-canvas);
+    color: var(--d-text);
+  }
+
+  .ios-status {
+    height: 19px;
+    padding: 0 12px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    font-size: 6.8pt;
+    font-weight: 700;
+  }
+
+  .ios-island {
+    width: 44px;
+    height: 10px;
+    border-radius: 99px;
+    background: #141318;
+  }
+
+  .device-ipad {
+    flex: 1;
+    border-radius: 16px;
+    border: 5px solid #1D1D20;
+    overflow: hidden;
+    box-shadow: 0 10px 24px rgba(0, 0, 0, 0.14);
+    background:
+      radial-gradient(120% 90% at 88% 4%, var(--wash-primary), transparent 55%),
+      radial-gradient(110% 90% at 4% 96%, var(--wash-secondary), transparent 58%),
+      var(--canvas);
+    font-size: 7.4pt;
+    display: flex;
+    flex-direction: column;
+  }
+
+  /* Roadmap Bar */
+  .rm-row {
+    display: grid;
+    grid-template-columns: 155px 1fr 90px;
+    align-items: center;
+    gap: 10px;
+    padding: 5px 0;
+    border-bottom: 1px solid var(--line);
+    font-size: 8.2pt;
+  }
+
+  .rm-track {
+    height: 14px;
+    background: var(--paper-sunken);
+    border-radius: 4px;
+    position: relative;
+  }
+
+  .rm-bar {
+    position: absolute;
+    top: 2px;
+    height: 10px;
+    border-radius: 3px;
+    border: 1.5px solid var(--accent-fill-lo);
+    background: rgba(255, 122, 26, 0.14);
+  }
+
+  .rm-bar.v2 {
+    border-color: var(--secondary);
+    background: var(--secondary-wash);
+    border-style: dashed;
+  }
+</style>
+</head>
+<body>
+
+<!-- ==================== PAGE 1: COVER ==================== -->
+<section class="page cover">
+  <div class="cover-top">
+    <svg width="40" height="40" viewBox="0 0 40 40" fill="none" xmlns="http://www.w3.org/2000/svg">
+      <defs>
+        <linearGradient id="covGrad" x1="4" y1="2" x2="36" y2="38" gradientUnits="userSpaceOnUse">
+          <stop offset="0%" stop-color="#FFC942"/>
+          <stop offset="52%" stop-color="#FF7A1A"/>
+          <stop offset="100%" stop-color="#E8590C"/>
+        </linearGradient>
+      </defs>
+      <polygon points="20,2 36,11 36,29 20,38 4,29 4,11" fill="#1E181A" stroke="url(#covGrad)" stroke-width="2.2"/>
+      <!-- Stylized PR merge branch mark -->
+      <circle cx="14" cy="13" r="3" stroke="#FFA51F" stroke-width="2"/>
+      <circle cx="14" cy="27" r="3" fill="#FF7A1A"/>
+      <circle cx="26" cy="25" r="3" stroke="#A08BFF" stroke-width="2"/>
+      <path d="M14 16 V24" stroke="#FFA51F" stroke-width="2" stroke-linecap="round"/>
+      <path d="M26 22 V16 C26 13.8 24.2 13 21.5 13 H18.5" stroke="#A08BFF" stroke-width="2" stroke-linecap="round"/>
+      <path d="M20.5 10.6 L17.8 13 L20.5 15.4" stroke="#A08BFF" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/>
+    </svg>
+    <div>
+      <div class="cover-eyebrow">wPRangler · Concept Paper</div>
+      <div class="cover-meta">December 2026 · Edition 1.0 · MIT License</div>
+    </div>
+  </div>
+
+  <h1 class="cover-title">wPRangler</h1>
+  <div class="cover-subtitle">Pull Request Triage, Zero Dependencies</div>
+  <p class="cover-lede">
+    A native SwiftUI GitHub Pull Request client for macOS, iPadOS, and iOS built strictly on Apple
+    first-party frameworks for restrictive enterprise environments. Multi-account Keychain auth,
+    opt-in home-directory credential discovery, dual approval queues, composable filtering, and
+    the Freebird visual identity — with zero third-party libraries and zero CSS theme engines.
+  </p>
+
+  <div class="cover-palettes">
+    <div>
+      <div class="swatch-group-label" style="color: #FFA51F;">Primary · Ember (Here / Action)</div>
+      <div class="swatch-row">
+        <div class="swatch-tile" style="background: #E8590C;"></div>
+        <div class="swatch-tile" style="background: #FF7A1A;"></div>
+        <div class="swatch-tile" style="background: #FFA51F;"></div>
+        <div class="swatch-tile" style="background: #FFC942;"></div>
+      </div>
+      <div class="swatch-codes">#E8590C · #FF7A1A · #FFA51F · #FFC942</div>
+    </div>
+    <div>
+      <div class="swatch-group-label" style="color: #A08BFF;">Secondary · Violet (Refs / PR Links)</div>
+      <div class="swatch-row">
+        <div class="swatch-tile" style="background: #5B3FC4;"></div>
+        <div class="swatch-tile" style="background: #7353E0;"></div>
+        <div class="swatch-tile" style="background: #8B6CF0;"></div>
+        <div class="swatch-tile" style="background: #A08BFF;"></div>
+      </div>
+      <div class="swatch-codes">#5B3FC4 · #7353E0 · #8B6CF0 · #A08BFF</div>
+    </div>
+  </div>
+
+  <!-- Hero Side-by-Side Light & Dark Mini Previews -->
+  <div class="cover-previews">
+    <!-- Light Mini -->
+    <div class="app-win" style="font-size: 6.5pt;">
+      <div class="win-toolbar" style="height: 24px; padding: 0 7px;">
+        <div class="tb-group">
+          <div class="traffic"><i class="r"></i><i class="y"></i><i class="g"></i></div>
+          <span class="fb-btn icon-only" style="height: 15px; padding: 0 4px;">
+            <svg width="10" height="8" viewBox="0 0 15 12" fill="none" stroke="currentColor" stroke-width="1.35"><rect x="0.8" y="0.8" width="13.4" height="10.4" rx="2"/><line x1="5.2" y1="1.1" x2="5.2" y2="10.9"/><line x1="2.4" y1="3.8" x2="3.8" y2="3.8" stroke-linecap="round"/><line x1="2.4" y1="6.0" x2="3.8" y2="6.0" stroke-linecap="round"/><line x1="2.4" y1="8.2" x2="3.8" y2="8.2" stroke-linecap="round"/></svg>
+          </span>
+          <span class="fb-btn" style="height: 15px; font-size: 6pt; padding: 0 6px;">Refresh</span>
+        </div>
+        <span style="font-size: 6pt; color: var(--text-dim);">11 actionable PRs</span>
+        <span class="fb-btn primary" style="height: 15px; font-size: 6pt; padding: 0 7px;">Review PR</span>
+      </div>
+      <div class="win-body" style="height: 154px;">
+        <div class="win-sidebar" style="width: 96px; padding: 6px 5px;">
+          <div class="sb-sec" style="font-size: 5.2pt;">Default Queues</div>
+          <div class="sb-row selected" style="font-size: 6pt; padding: 2.5px 4px;"><span>Needs My Approval</span><span class="sb-cnt">7</span></div>
+          <div class="sb-row" style="font-size: 6pt; padding: 2.5px 4px;"><span>My PRs Waiting</span><span class="sb-cnt">4</span></div>
+          <div class="sb-sec" style="font-size: 5.2pt;">Filters</div>
+          <div class="sb-row" style="font-size: 6pt; padding: 2px 4px;"><span>@mentions</span><span class="sb-cnt">3</span></div>
+          <div class="sb-row" style="font-size: 6pt; padding: 2px 4px;"><span>My Teams</span><span class="sb-cnt">4</span></div>
+          <div class="sb-sec" style="font-size: 5.2pt;">Repos</div>
+          <div class="sb-row" style="font-size: 6pt; padding: 2px 4px;"><span>core/auth-svc</span><span class="sb-cnt">5</span></div>
+        </div>
+        <div class="win-main-opaque" style="padding: 0;">
+          <div class="queue-band" style="font-size: 5.5pt; padding: 3px 6px;"><span class="disc-hdr"><svg class="disc-tri" width="6" height="6" viewBox="0 0 10 10" fill="currentColor"><polygon points="1.5,2.5 8.5,2.5 5,7.8"/></svg>Needs My Approval</span><span>7</span></div>
+          <table class="pr-tbl" style="font-size: 6pt;">
+            <tr class="sel"><td class="pr-key">#1482</td><td class="pr-title-txt">Rotate OAuth keys</td><td><span class="chip ok" style="font-size: 5.2pt;">Passing</span></td></tr>
+            <tr><td class="pr-key">#1479</td><td class="pr-title-txt">Rate limit GHE retries</td><td><span class="chip warn" style="font-size: 5.2pt;">@team</span></td></tr>
+            <tr class="alt"><td class="pr-key">#892</td><td class="pr-title-txt">Fix Keychain ACL flag</td><td><span class="chip bad" style="font-size: 5.2pt;">CI Fail</span></td></tr>
+          </table>
+          <div class="queue-band" style="font-size: 5.5pt; padding: 3px 6px;"><span class="disc-hdr"><svg class="disc-tri" width="6" height="6" viewBox="0 0 10 10" fill="currentColor"><polygon points="1.5,2.5 8.5,2.5 5,7.8"/></svg>My PRs Waiting for Approval</span><span>4</span></div>
+          <table class="pr-tbl" style="font-size: 6pt;">
+            <tr><td class="pr-key">#1490</td><td class="pr-title-txt">SwiftUI token sheet</td><td><span class="chip info" style="font-size: 5.2pt;">1/2 ok</span></td></tr>
+            <tr class="alt"><td class="pr-key">#887</td><td class="pr-title-txt">Add ETag cache header</td><td><span class="chip ok" style="font-size: 5.2pt;">Ready</span></td></tr>
+          </table>
+        </div>
+      </div>
+    </div>
+
+    <!-- Dark Mini -->
+    <div class="app-win dark" style="font-size: 6.5pt;">
+      <div class="win-toolbar" style="height: 24px; padding: 0 7px;">
+        <div class="tb-group">
+          <div class="traffic"><i class="r"></i><i class="y"></i><i class="g"></i></div>
+          <span class="fb-btn icon-only" style="height: 15px; padding: 0 4px;">
+            <svg width="10" height="8" viewBox="0 0 15 12" fill="none" stroke="currentColor" stroke-width="1.35"><rect x="0.8" y="0.8" width="13.4" height="10.4" rx="2"/><line x1="5.2" y1="1.1" x2="5.2" y2="10.9"/><line x1="2.4" y1="3.8" x2="3.8" y2="3.8" stroke-linecap="round"/><line x1="2.4" y1="6.0" x2="3.8" y2="6.0" stroke-linecap="round"/><line x1="2.4" y1="8.2" x2="3.8" y2="8.2" stroke-linecap="round"/></svg>
+          </span>
+          <span class="fb-btn" style="height: 15px; font-size: 6pt; padding: 0 6px;">Refresh</span>
+        </div>
+        <span style="font-size: 6pt; color: var(--d-text-dim);">● 2 accounts · 4 repos</span>
+        <span class="fb-btn primary" style="height: 15px; font-size: 6pt; padding: 0 7px;">Review PR</span>
+      </div>
+      <div class="win-body" style="height: 154px;">
+        <div class="win-sidebar" style="width: 96px; padding: 6px 5px;">
+          <div class="sb-sec" style="font-size: 5.2pt;">Default Queues</div>
+          <div class="sb-row selected" style="font-size: 6pt; padding: 2.5px 4px;"><span>Needs My Approval</span><span class="sb-cnt">7</span></div>
+          <div class="sb-row" style="font-size: 6pt; padding: 2.5px 4px;"><span>My PRs Waiting</span><span class="sb-cnt">4</span></div>
+          <div class="sb-sec" style="font-size: 5.2pt;">Filters</div>
+          <div class="sb-row" style="font-size: 6pt; padding: 2px 4px;"><span>@mentions</span><span class="sb-cnt">3</span></div>
+          <div class="sb-row" style="font-size: 6pt; padding: 2px 4px;"><span>My Teams</span><span class="sb-cnt">4</span></div>
+          <div class="sb-sec" style="font-size: 5.2pt;">Repos</div>
+          <div class="sb-row" style="font-size: 6pt; padding: 2px 4px;"><span>core/auth-svc</span><span class="sb-cnt">5</span></div>
+        </div>
+        <div class="win-main-opaque" style="padding: 0;">
+          <div class="queue-band" style="font-size: 5.5pt; padding: 3px 6px;"><span class="disc-hdr"><svg class="disc-tri" width="6" height="6" viewBox="0 0 10 10" fill="currentColor"><polygon points="1.5,2.5 8.5,2.5 5,7.8"/></svg>Needs My Approval</span><span>7</span></div>
+          <table class="pr-tbl" style="font-size: 6pt;">
+            <tr class="sel"><td class="pr-key">#1482</td><td class="pr-title-txt">Rotate OAuth keys</td><td><span class="chip ok" style="font-size: 5.2pt;">Passing</span></td></tr>
+            <tr><td class="pr-key">#1479</td><td class="pr-title-txt">Rate limit GHE retries</td><td><span class="chip warn" style="font-size: 5.2pt;">@team</span></td></tr>
+            <tr class="alt"><td class="pr-key">#892</td><td class="pr-title-txt">Fix Keychain ACL flag</td><td><span class="chip bad" style="font-size: 5.2pt;">CI Fail</span></td></tr>
+          </table>
+          <div class="queue-band" style="font-size: 5.5pt; padding: 3px 6px;"><span class="disc-hdr"><svg class="disc-tri" width="6" height="6" viewBox="0 0 10 10" fill="currentColor"><polygon points="1.5,2.5 8.5,2.5 5,7.8"/></svg>My PRs Waiting for Approval</span><span>4</span></div>
+          <table class="pr-tbl" style="font-size: 6pt;">
+            <tr><td class="pr-key">#1490</td><td class="pr-title-txt">SwiftUI token sheet</td><td><span class="chip info" style="font-size: 5.2pt;">1/2 ok</span></td></tr>
+            <tr class="alt"><td class="pr-key">#887</td><td class="pr-title-txt">Add ETag cache header</td><td><span class="chip ok" style="font-size: 5.2pt;">Ready</span></td></tr>
+          </table>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div class="cover-foot">
+    <div><strong>Targets</strong> macOS 15+ · iPadOS 18+ · iOS 18+ &nbsp;·&nbsp; <strong>Dependencies</strong> Apple First-Party Only (0 External)</div>
+    <div><strong>License</strong> MIT</div>
+  </div>
+</section>
+
+<!-- ==================== PAGE 2: CONTENTS ==================== -->
+<section class="page">
+  <div class="run-head">
+    <div class="run-brand">
+      <svg width="13" height="13" viewBox="0 0 40 40"><polygon points="20,2 36,11 36,29 20,38 4,29 4,11" fill="#1E181A" stroke="#FF7A1A" stroke-width="4"/></svg>
+      wPRangler
+    </div>
+    <div>Contents</div>
+  </div>
+
+  <div class="kicker">Inside</div>
+  <h2 class="page-title">Contents</h2>
+
+  <div class="grid-toc mt-12">
+    <!-- Left Column: TOC -->
+    <div>
+      <div class="toc-part">Part One · Concept &amp; Visual Language</div>
+      <div class="toc-row"><span class="toc-num">1</span><span class="toc-name">Principles &amp; hard constraints</span><span class="toc-pg">3</span></div>
+      <div class="toc-row"><span class="toc-num">2</span><span class="toc-name">Freebird look in pure SwiftUI</span><span class="toc-pg">4</span></div>
+
+      <div class="toc-part">Part Two · The Screens &amp; Mockups</div>
+      <div class="toc-row"><span class="toc-num">3</span><span class="toc-name">Main window — list mode (Light)</span><span class="toc-pg">5</span></div>
+      <div class="toc-row"><span class="toc-num">4</span><span class="toc-name">Main window — grid mode (Light)</span><span class="toc-pg">6</span></div>
+      <div class="toc-row"><span class="toc-num">5</span><span class="toc-name">PR detail &amp; quick review (Dark)</span><span class="toc-pg">7</span></div>
+      <div class="toc-row"><span class="toc-num">6</span><span class="toc-name">Embedded web view &amp; browser handoff</span><span class="toc-pg">8</span></div>
+      <div class="toc-row"><span class="toc-num">7</span><span class="toc-name">Composable wide-spread filtering</span><span class="toc-pg">9</span></div>
+
+      <div class="toc-part">Part Three · Accounts &amp; Platforms</div>
+      <div class="toc-row"><span class="toc-num">8</span><span class="toc-name">Multi-account Keychain &amp; opt-in dotfiles</span><span class="toc-pg">10</span></div>
+      <div class="toc-row"><span class="toc-num">9</span><span class="toc-name">iPadOS &amp; iOS companion screens</span><span class="toc-pg">11</span></div>
+
+      <div class="toc-part">Part Four · Architecture &amp; Delivery</div>
+      <div class="toc-row"><span class="toc-num">10</span><span class="toc-name">Zero-dependency SwiftUI architecture</span><span class="toc-pg">12</span></div>
+      <div class="toc-row"><span class="toc-num">11</span><span class="toc-name">Data model, roadmap &amp; open questions</span><span class="toc-pg">13</span></div>
+    </div>
+
+    <!-- Right Column: Dark Plate + 4 Metrics + How to Read -->
+    <div>
+      <div class="dark-plate">
+        <div class="plate-kicker">What This Is</div>
+        <p>
+          <strong>wPRangler</strong> is a multi-account GitHub Pull Request workbench written in pure
+          <strong>SwiftUI</strong> using <strong>Apple first-party frameworks only</strong>. It is built
+          for locked-down enterprise networks where third-party packages are hard to clear, carries the
+          <strong>Freebird</strong> visual style natively across Light, Dark, and System appearances,
+          and ships every line under the <strong>MIT License</strong>.
+        </p>
+      </div>
+
+      <div class="grid-2 mt-14" style="gap: 14px;">
+        <div class="metric-block">
+          <div class="metric-num">0</div>
+          <div class="metric-desc">Non-Apple libraries or custom frameworks. No ActiveUI, no YAML libs, no HTTP wrappers.</div>
+        </div>
+        <div class="metric-block">
+          <div class="metric-num">2</div>
+          <div class="metric-desc">Default PR queues on launch: <strong>My PRs Waiting</strong> and <strong>PRs Needing My Approval</strong>.</div>
+        </div>
+        <div class="metric-block">
+          <div class="metric-num">3</div>
+          <div class="metric-desc">Apple platforms from one SwiftUI codebase: <strong>macOS</strong>, <strong>iPadOS</strong>, and <strong>iOS</strong>.</div>
+        </div>
+        <div class="metric-block">
+          <div class="metric-num">MIT</div>
+          <div class="metric-desc">Permissive open-source license across all application code, parsers, and tooling.</div>
+        </div>
+      </div>
+
+      <div class="doc-card warm mt-14">
+        <h4 class="card-h">How To Read This Paper</h4>
+        <p style="margin-bottom: 6px;">
+          Every screen in Part Two is drawn at realistic proportions in the Freebird palette so layout,
+          hierarchy, and filter mechanics can be approved before code is written.
+        </p>
+        <p style="margin-bottom: 0;">
+          <strong>Scope honesty:</strong> <strong>v1.0</strong> delivers dual-queue triage, wide-spread
+          filtering, multi-account Keychain + opt-in dotfile discovery, in-app Quick Review actions
+          (Approve / Comment / Request Changes), and an embedded <code>WKWebView</code> + default browser
+          handoff. <strong>v2.0</strong> adds full native side-by-side diffs and inline review threads.
+        </p>
+      </div>
+    </div>
+  </div>
+
+  <div class="run-foot">
+    <span>wPRangler Concept Paper · December 2026 · MIT License</span>
+    <span class="pg-num">2</span>
+  </div>
+</section>
+
+<!-- ==================== PAGE 3: PRINCIPLES & CONSTRAINTS ==================== -->
+<section class="page">
+  <div class="run-head">
+    <div class="run-brand">
+      <svg width="13" height="13" viewBox="0 0 40 40"><polygon points="20,2 36,11 36,29 20,38 4,29 4,11" fill="#1E181A" stroke="#FF7A1A" stroke-width="4"/></svg>
+      wPRangler
+    </div>
+    <div>1 · Principles &amp; Constraints</div>
+  </div>
+
+  <div class="kicker">1 · Six Hard Rules</div>
+  <h2 class="page-title">Zero third-party code, one look, strict boundaries</h2>
+  <p class="lede">
+    Six architectural constraints shape every screen and API call in wPRangler. Because the app targets
+    highly restricted corporate environments, auditability and restraint come before cleverness.
+  </p>
+
+  <div class="grid-3">
+    <div class="rule-card">
+      <div class="rule-num">1</div>
+      <div class="rule-title">Apple First-Party Frameworks Only</div>
+      <p class="rule-body">
+        Zero SwiftPM third-party packages and zero external personal libraries. Only Apple SDKs
+        (<code>SwiftUI</code>, <code>Foundation</code>, <code>Security</code>, <code>WebKit</code>,
+        <code>Observation</code>) ever enter the dependency graph.
+      </p>
+    </div>
+
+    <div class="rule-card">
+      <div class="rule-num">2</div>
+      <div class="rule-title">Two Queues First, Never a Blank Slate</div>
+      <p class="rule-body">
+        Opening wPRangler immediately answers two questions across all added repos: what PRs of
+        <em>mine</em> are waiting for approval, and whose PRs are waiting on <em>me</em>.
+      </p>
+    </div>
+
+    <div class="rule-card">
+      <div class="rule-num">3</div>
+      <div class="rule-title">Keychain Primary, Dotfiles Opt-In</div>
+      <p class="rule-body">
+        Personal access tokens live exclusively in Apple Keychain. Reading home-directory Git/CLI
+        files (<code>hosts.yml</code>, <code>.git-credentials</code>, <code>.netrc</code>) is strictly
+        <strong>off by default</strong> in Settings.
+      </p>
+    </div>
+
+    <div class="rule-card">
+      <div class="rule-num">4</div>
+      <div class="rule-title">Freebird Look, No CSS Theme Engine</div>
+      <p class="rule-body">
+        Adopts the Freebird Desktop Style Guide visually — ember primary, violet refs, ambient wash,
+        flat opaque tables — as a small native SwiftUI token struct. No ActiveUI and no user-editable themes.
+      </p>
+    </div>
+
+    <div class="rule-card">
+      <div class="rule-num">5</div>
+      <div class="rule-title">Light, Dark, and System Only</div>
+      <p class="rule-body">
+        Appearance follows macOS/iOS System by default, with a standard Light / Dark / System override
+        in Settings. Every color clears WCAG AA (≥ 4.5:1) in both modes without custom skinning.
+      </p>
+    </div>
+
+    <div class="rule-card">
+      <div class="rule-num">6</div>
+      <div class="rule-title">MIT Licensed From Line One</div>
+      <p class="rule-body">
+        All Swift sources, scripts, tests, and documentation carry the MIT License and SPDX headers so
+        security reviewers and internal teams can inspect, fork, and build cleanly.
+      </p>
+    </div>
+  </div>
+
+  <div class="grid-asym mt-10" style="padding-top: 10px; border-top: 1px solid var(--line-strong);">
+    <div>
+      <h3 class="sec-h">Why Zero External Dependencies Wins Approval</h3>
+      <p style="margin-bottom: 6px; font-size: 8.8pt;">
+        In regulated or air-gapped enterprise macOS fleets, every external Swift package triggers supply-chain
+        review, license clearance, and CVE tracking. Even a tiny YAML parser or Keychain wrapper can delay
+        internal adoption by months.
+      </p>
+      <p style="margin-bottom: 6px; font-size: 8.8pt;">
+        Apple's standard SDK already ships everything wPRangler needs: <code>URLSession</code> for GitHub
+        REST/GraphQL over enterprise TLS and system proxies, <code>Security.framework</code> for hardware-backed
+        Keychain storage, <code>WKWebView</code> for rich GitHub page inspection, and <code>SwiftUI</code>
+        for native adaptive layouts across Mac, iPad, and iPhone.
+      </p>
+      <div class="doc-card warm mt-6" style="padding: 9px 11px;">
+        <h4 class="card-h">Multi-Account &amp; Enterprise Server First</h4>
+        <p style="margin: 0; font-size: 8.2pt;">
+          Many engineers juggle an internal GitHub Enterprise Server (<code>github.corp.internal</code>)
+          alongside <code>github.com</code>. Every account owns its own base URL, Keychain secret, team
+          roster, and rate-limit budget — unified into one calm triage queue.
+        </p>
+      </div>
+    </div>
+
+    <div>
+      <div class="pull-quote" style="font-size: 10.2pt; margin: 2px 0 8px 0;">
+        Every third-party package is a security review that blocks shipping. Apple's SDK is already approved.
+      </div>
+
+      <div class="doc-card" style="padding: 9px 11px;">
+        <h4 class="card-h">v1.0 Scope (This Paper)</h4>
+        <p style="font-size: 8pt; line-height: 1.42; margin: 0;">
+          • Multi-account GitHub.com + GHE Keychain auth<br>
+          • Opt-in macOS <code>$HOME</code> token discovery (off by default)<br>
+          • Dual default queues + 7-axis composable filtering<br>
+          • Quick Review in-app (Approve / Comment / Request Changes)<br>
+          • Embedded <code>WKWebView</code> + Open in Default Browser
+        </p>
+      </div>
+
+      <div class="doc-card mt-6" style="border-style: dashed; padding: 9px 11px;">
+        <h4 class="card-h" style="color: var(--secondary);">v2.0 Horizon (Explicitly Deferred)</h4>
+        <p style="font-size: 8pt; line-height: 1.42; margin: 0;">
+          • Full native syntax-highlighted side-by-side diff viewer<br>
+          • Inline line-by-line review comment threads &amp; drafts<br>
+          • Native PR creation and merge/squash controls
+        </p>
+      </div>
+    </div>
+  </div>
+
+  <div class="run-foot">
+    <span>wPRangler Concept Paper · December 2026 · MIT License</span>
+    <span class="pg-num">3</span>
+  </div>
+</section>
+
+<!-- ==================== PAGE 4: VISUAL LANGUAGE IN PURE SWIFTUI ==================== -->
+<section class="page">
+  <div class="run-head">
+    <div class="run-brand">
+      <svg width="13" height="13" viewBox="0 0 40 40"><polygon points="20,2 36,11 36,29 20,38 4,29 4,11" fill="#1E181A" stroke="#FF7A1A" stroke-width="4"/></svg>
+      wPRangler
+    </div>
+    <div>2 · Visual Language</div>
+  </div>
+
+  <div class="kicker">2 · Native SwiftUI Design System</div>
+  <h2 class="page-title">The Freebird look, built purely in SwiftUI</h2>
+  <p class="lede" style="margin-bottom: 10px; font-size: 10.6pt;">
+    Rather than embedding ActiveUI or a CSS engine, wPRangler codifies the Freebird visual grammar in a
+    single ~180-line <code>WPRTheme</code> Swift module. Views read semantic tokens and automatically adapt
+    to macOS/iOS Light, Dark, and Increase Contrast settings.
+  </p>
+
+  <table class="doc-table" style="font-size: 7.9pt;">
+    <thead>
+      <tr>
+        <th style="width: 19%; padding: 4px 6px;">Swift Token</th>
+        <th style="width: 15%; padding: 4px 6px;">Light Value</th>
+        <th style="width: 15%; padding: 4px 6px;">Dark Value</th>
+        <th style="width: 12%; padding: 4px 6px;">Contrast</th>
+        <th style="width: 39%; padding: 4px 6px;">Role in wPRangler</th>
+      </tr>
+    </thead>
+    <tbody>
+      <tr class="sec-row"><td colspan="5">Surfaces &amp; Ambient Wash</td></tr>
+      <tr>
+        <td class="td-mono" style="padding: 4px 6px;">WPRColor.canvas</td>
+        <td style="padding: 4px 6px;"><span style="display:inline-block;width:8px;height:8px;background:#F2EFEA;border:1px solid #ccc;border-radius:2px;vertical-align:middle;margin-right:4px;"></span><code>#F2EFEA</code></td>
+        <td style="padding: 4px 6px;"><span style="display:inline-block;width:8px;height:8px;background:#141318;border:1px solid #444;border-radius:2px;vertical-align:middle;margin-right:4px;"></span><code>#141318</code></td>
+        <td style="padding: 4px 6px;">Base</td>
+        <td style="padding: 4px 6px;">Window root behind ember &amp; violet radial wash (flat under Increase Contrast)</td>
+      </tr>
+      <tr>
+        <td class="td-mono" style="padding: 4px 6px;">WPRColor.surface</td>
+        <td style="padding: 4px 6px;"><code>white 62%</code></td>
+        <td style="padding: 4px 6px;"><code>white 7%</code></td>
+        <td style="padding: 4px 6px;">Layer 2</td>
+        <td style="padding: 4px 6px;">Translucent floating cards in detail inspector, settings forms, and empty states</td>
+      </tr>
+      <tr class="hl">
+        <td class="td-mono" style="padding: 4px 6px;">WPRColor.opaque</td>
+        <td style="padding: 4px 6px;"><span style="display:inline-block;width:8px;height:8px;background:#FBF8F5;border:1px solid #ccc;border-radius:2px;vertical-align:middle;margin-right:4px;"></span><code>#FBF8F5</code></td>
+        <td style="padding: 4px 6px;"><span style="display:inline-block;width:8px;height:8px;background:#1E1F23;border:1px solid #444;border-radius:2px;vertical-align:middle;margin-right:4px;"></span><code>#1E1F23</code></td>
+        <td style="padding: 4px 6px;">Flat data</td>
+        <td style="padding: 4px 6px;">Edge-to-edge PR queue table and filter popover (zero wash behind dense data)</td>
+      </tr>
+      <tr class="sec-row"><td colspan="5">Two Brand Hues — Strict Semantic Split</td></tr>
+      <tr>
+        <td class="td-mono" style="padding: 4px 6px;">WPRColor.ember</td>
+        <td style="padding: 4px 6px;"><span style="display:inline-block;width:8px;height:8px;background:#C44A08;border-radius:2px;vertical-align:middle;margin-right:4px;"></span><code>#C44A08</code></td>
+        <td style="padding: 4px 6px;"><span style="display:inline-block;width:8px;height:8px;background:#FF8A33;border-radius:2px;vertical-align:middle;margin-right:4px;"></span><code>#FF8A33</code></td>
+        <td style="padding: 4px 6px;">4.6 / 7.0:1</td>
+        <td style="padding: 4px 6px;"><strong>Here:</strong> selected 2pt spine, active tab underline, focus ring, primary pill ramp (<code>#FFA51F→#E8590C</code>) + <code>#2B1405</code> ink</td>
+      </tr>
+      <tr>
+        <td class="td-mono" style="padding: 4px 6px;">WPRColor.violet</td>
+        <td style="padding: 4px 6px;"><span style="display:inline-block;width:8px;height:8px;background:#5B3FC4;border-radius:2px;vertical-align:middle;margin-right:4px;"></span><code>#5B3FC4</code></td>
+        <td style="padding: 4px 6px;"><span style="display:inline-block;width:8px;height:8px;background:#A08BFF;border-radius:2px;vertical-align:middle;margin-right:4px;"></span><code>#A08BFF</code></td>
+        <td style="padding: 4px 6px;">6.7 / 6.0:1</td>
+        <td style="padding: 4px 6px;"><strong>Elsewhere:</strong> monospaced PR keys (<code>#1482</code>), repo links, branch names, team chips</td>
+      </tr>
+      <tr class="sec-row"><td colspan="5">Four Accessible Status Colors (Always Paired With Dot or Word)</td></tr>
+      <tr>
+        <td class="td-mono" style="padding: 4px 6px;">WPRColor.ok</td>
+        <td class="td-ok" style="padding: 4px 6px;">#17794B</td>
+        <td style="padding: 4px 6px;"><span style="display:inline-block;width:8px;height:8px;background:#4CD18E;border-radius:2px;vertical-align:middle;margin-right:4px;"></span><code>#4CD18E</code></td>
+        <td style="padding: 4px 6px;">5.1 / 8.5:1</td>
+        <td style="padding: 4px 6px;">Approved, CI passing, connected account, merge-ready</td>
+      </tr>
+      <tr>
+        <td class="td-mono" style="padding: 4px 6px;">WPRColor.warn</td>
+        <td class="td-warn" style="padding: 4px 6px;">#8A5A00</td>
+        <td style="padding: 4px 6px;"><span style="display:inline-block;width:8px;height:8px;background:#FEBC2E;border-radius:2px;vertical-align:middle;margin-right:4px;"></span><code>#FEBC2E</code></td>
+        <td style="padding: 4px 6px;">5.6 / 9.8:1</td>
+        <td style="padding: 4px 6px;">Changes requested, CI pending, stale PR (&gt; 5 days), team request</td>
+      </tr>
+      <tr>
+        <td class="td-mono" style="padding: 4px 6px;">WPRColor.bad</td>
+        <td class="td-bad" style="padding: 4px 6px;">#B03B30</td>
+        <td style="padding: 4px 6px;"><span style="display:inline-block;width:8px;height:8px;background:#FF6B5E;border-radius:2px;vertical-align:middle;margin-right:4px;"></span><code>#FF6B5E</code></td>
+        <td style="padding: 4px 6px;">5.7 / 5.9:1</td>
+        <td style="padding: 4px 6px;">CI failing, merge conflict, expired token, destructive action text</td>
+      </tr>
+      <tr>
+        <td class="td-mono" style="padding: 4px 6px;">WPRColor.info</td>
+        <td class="td-info" style="padding: 4px 6px;">#0B7389</td>
+        <td style="padding: 4px 6px;"><span style="display:inline-block;width:8px;height:8px;background:#5CC8EC;border-radius:2px;vertical-align:middle;margin-right:4px;"></span><code>#5CC8EC</code></td>
+        <td style="padding: 4px 6px;">5.2 / 8.6:1</td>
+        <td style="padding: 4px 6px;">Review tally (<code>1/2</code>), comment count, neutral metadata badges</td>
+      </tr>
+    </tbody>
+  </table>
+
+  <!-- Side-by-Side Component Strip: Light vs Dark -->
+  <div class="grid-2 mt-10">
+    <div class="app-win" style="padding: 9px 11px;">
+      <div class="sb-sec" style="padding: 0; margin-bottom: 6px;">Light Mode · Native SwiftUI Primitives</div>
+      <div style="display: flex; align-items: center; gap: 6px; flex-wrap: wrap; margin-bottom: 6px;">
+        <span class="fb-btn primary">Approve PR</span>
+        <span class="fb-btn">Open in Browser</span>
+        <span class="fb-btn bad-txt">Remove</span>
+        <span class="fb-seg"><span>Light</span><span>Dark</span><span class="active">System</span></span>
+      </div>
+      <div style="display: flex; align-items: center; gap: 5px; flex-wrap: wrap; margin-bottom: 6px;">
+        <span class="pr-key">#1482</span>
+        <span class="chip violet">core/auth-svc</span>
+        <span class="chip ok"><i class="dot-sm"></i> Passing</span>
+        <span class="chip warn"><i class="dot-sm"></i> Changes</span>
+        <span class="chip bad"><i class="dot-sm"></i> Failing</span>
+        <span class="chip info"><i class="dot-sm"></i> 1/2 ok</span>
+      </div>
+      <div style="display: flex; gap: 7px; align-items: center;">
+        <div class="fb-search focused" style="flex: 1;">label:security @me</div>
+        <div class="sb-row selected" style="padding: 2.5px 7px; margin: 0; font-size: 7.2pt;">Selected row spine</div>
+      </div>
+    </div>
+
+    <div class="app-win dark" style="padding: 9px 11px;">
+      <div class="sb-sec" style="padding: 0; margin-bottom: 6px;">Dark Mode · Automatic via ColorScheme</div>
+      <div style="display: flex; align-items: center; gap: 6px; flex-wrap: wrap; margin-bottom: 6px;">
+        <span class="fb-btn primary">Approve PR</span>
+        <span class="fb-btn">Open in Browser</span>
+        <span class="fb-btn bad-txt">Remove</span>
+        <span class="fb-seg"><span>Light</span><span class="active">Dark</span><span>System</span></span>
+      </div>
+      <div style="display: flex; align-items: center; gap: 5px; flex-wrap: wrap; margin-bottom: 6px;">
+        <span class="pr-key">#1482</span>
+        <span class="chip violet">core/auth-svc</span>
+        <span class="chip ok"><i class="dot-sm"></i> Passing</span>
+        <span class="chip warn"><i class="dot-sm"></i> Changes</span>
+        <span class="chip bad"><i class="dot-sm"></i> Failing</span>
+        <span class="chip info"><i class="dot-sm"></i> 1/2 ok</span>
+      </div>
+      <div style="display: flex; gap: 7px; align-items: center;">
+        <div class="fb-search focused" style="flex: 1;">label:security @me</div>
+        <div class="sb-row selected" style="padding: 2.5px 7px; margin: 0; font-size: 7.2pt;">Selected row spine</div>
+      </div>
+    </div>
+  </div>
+
+  <div class="grid-3 mt-10">
+    <div class="doc-card warm" style="padding: 8px 10px;">
+      <h4 class="card-h">No System Blue Leaks</h4>
+      <p style="margin: 0; font-size: 7.9pt; line-height: 1.38;">
+        Custom SwiftUI <code>ButtonStyle</code>, <code>ToggleStyle</code>, and row selection modifiers
+        replace macOS default blue so ember remains the single focus hue.
+      </p>
+    </div>
+    <div class="doc-card warm" style="padding: 8px 10px;">
+      <h4 class="card-h">Typography Discipline</h4>
+      <p style="margin: 0; font-size: 7.9pt; line-height: 1.38;">
+        Uses Apple's system San Francisco font exclusively. <code>SF Mono</code> is reserved for copyable
+        tokens: PR numbers, branch refs, SHAs, and numeric counts.
+      </p>
+    </div>
+    <div class="doc-card warm" style="padding: 8px 10px;">
+      <h4 class="card-h">Accessibility Built In</h4>
+      <p style="margin: 0; font-size: 7.9pt; line-height: 1.38;">
+        Respects Dynamic Type, VoiceOver labels, and <code>accessibilityContrast == .increased</code>
+        (flattening the wash and doubling hairlines).
+      </p>
+    </div>
+  </div>
+
+  <div class="run-foot">
+    <span>wPRangler Concept Paper · December 2026 · MIT License</span>
+    <span class="pg-num">4</span>
+  </div>
+</section>
+
+<!-- ==================== PAGE 5: MAIN WINDOW — LIGHT MODE ==================== -->
+<section class="page">
+  <div class="run-head">
+    <div class="run-brand">
+      <svg width="13" height="13" viewBox="0 0 40 40"><polygon points="20,2 36,11 36,29 20,38 4,29 4,11" fill="#1E181A" stroke="#FF7A1A" stroke-width="4"/></svg>
+      wPRangler
+    </div>
+    <div>3 · Main Window — List Mode (Light)</div>
+  </div>
+
+  <div class="kicker">3 · Primary Workspace — List Mode (Light)</div>
+  <h2 class="page-title">Two queues first, every filter one click away</h2>
+  <p class="lede">
+    On launch, wPRangler presents both default approval queues simultaneously on a flat, high-contrast
+    table surface — both sections open by default behind disclosure triangles — with a toolbar List/Grid
+    selector and standard Apple sidebar toggle.
+  </p>
+
+  <!-- Full-Width High-Fidelity macOS Light Mockup -->
+  <div style="position: relative;">
+    <span class="pin pin-abs" style="top: -8px; left: 54px;">1</span>
+    <span class="pin pin-abs violet" style="top: -8px; left: 175px;">2</span>
+    <span class="pin pin-abs" style="top: -8px; right: 16px;">3</span>
+    <span class="pin pin-abs ink" style="top: 38px; left: 146px;">4</span>
+    <span class="pin pin-abs" style="top: 38px; right: -9px;">5</span>
+    <span class="pin pin-abs ink" style="bottom: 14px; right: -9px;">6</span>
+
+    <div class="app-win">
+      <!-- Unified Toolbar -->
+      <div class="win-toolbar">
+        <div class="tb-group">
+          <div class="traffic"><i class="r"></i><i class="y"></i><i class="g"></i></div>
+          <span class="fb-btn icon-only" title="Toggle Sidebar">
+            <svg width="13" height="10" viewBox="0 0 15 12" fill="none" stroke="currentColor" stroke-width="1.25">
+              <rect x="0.8" y="0.8" width="13.4" height="10.4" rx="2"/>
+              <line x1="5.2" y1="1.1" x2="5.2" y2="10.9"/>
+              <line x1="2.4" y1="3.6" x2="3.8" y2="3.6" stroke-linecap="round"/>
+              <line x1="2.4" y1="5.8" x2="3.8" y2="5.8" stroke-linecap="round"/>
+              <line x1="2.4" y1="8.0" x2="3.8" y2="8.0" stroke-linecap="round"/>
+            </svg>
+          </span>
+          <span class="fb-btn">↻</span>
+          <span class="fb-btn">+ Repo</span>
+          <span class="fb-seg icon-seg" title="Display Format">
+            <span class="active">
+              <svg width="9" height="8" viewBox="0 0 12 10" fill="none" stroke="currentColor" stroke-width="1.35" stroke-linecap="round"><line x1="1" y1="2" x2="11" y2="2"/><line x1="1" y1="5" x2="11" y2="5"/><line x1="1" y1="8" x2="11" y2="8"/></svg>
+              List
+            </span>
+            <span>
+              <svg width="8" height="8" viewBox="0 0 10 10" fill="none" stroke="currentColor" stroke-width="1.25"><rect x="0.8" y="0.8" width="3.4" height="3.4" rx="0.7"/><rect x="5.8" y="0.8" width="3.4" height="3.4" rx="0.7"/><rect x="0.8" y="5.8" width="3.4" height="3.4" rx="0.7"/><rect x="5.8" y="5.8" width="3.4" height="3.4" rx="0.7"/></svg>
+              Grid
+            </span>
+          </span>
+        </div>
+        <div class="tb-group" style="flex: 1; justify-content: center;">
+          <div class="fb-search" style="width: 192px; justify-content: space-between;">
+            <span>🔍 Filter PRs, #id, label…</span>
+            <span style="font-family: var(--font-mono); font-size: 6.4pt;">⌘F</span>
+          </div>
+          <span class="fb-btn">Filters ▾</span>
+        </div>
+        <div class="tb-group">
+          <span class="fb-btn primary">Quick Review</span>
+        </div>
+      </div>
+
+      <!-- Body -->
+      <div class="win-body">
+        <!-- Sidebar -->
+        <div class="win-sidebar">
+          <div class="sb-sec">Default Queues</div>
+          <div class="sb-row selected">
+            <span class="sb-lbl">Dual Queues</span>
+            <span class="sb-cnt">11</span>
+          </div>
+          <div class="sb-row">
+            <span class="sb-lbl"><i class="sb-dot" style="background: var(--accent-fill);"></i>Needs My Approval</span>
+            <span class="sb-cnt">7</span>
+          </div>
+          <div class="sb-row">
+            <span class="sb-lbl"><i class="sb-dot" style="background: var(--info);"></i>My PRs Waiting</span>
+            <span class="sb-cnt">4</span>
+          </div>
+          <div class="sb-row">
+            <span class="sb-lbl">All Open PRs</span>
+            <span class="sb-cnt">23</span>
+          </div>
+
+          <div class="sb-sec">Smart Filters</div>
+          <div class="sb-row">
+            <span class="sb-lbl"><i class="sb-dot" style="background: var(--secondary);"></i>@mentions Me</span>
+            <span class="sb-cnt">3</span>
+          </div>
+          <div class="sb-row">
+            <span class="sb-lbl"><i class="sb-dot" style="background: var(--accent);"></i>Requesting Me</span>
+            <span class="sb-cnt">5</span>
+          </div>
+          <div class="sb-row">
+            <span class="sb-lbl"><i class="sb-dot" style="background: var(--warn);"></i>My Teams</span>
+            <span class="sb-cnt">4</span>
+          </div>
+          <div class="sb-row">
+            <span class="sb-lbl"><i class="sb-dot" style="background: var(--bad);"></i>Label: security</span>
+            <span class="sb-cnt">2</span>
+          </div>
+
+          <div class="sb-sec">corp · github.corp</div>
+          <div class="sb-row"><span class="sb-lbl">core/auth-svc</span><span class="sb-cnt">8</span></div>
+          <div class="sb-row"><span class="sb-lbl">platform/api-gw</span><span class="sb-cnt">6</span></div>
+          <div class="sb-row"><span class="sb-lbl">mobile/ios-shell</span><span class="sb-cnt">5</span></div>
+
+          <div class="sb-sec">personal · github.com</div>
+          <div class="sb-row"><span class="sb-lbl">bobby/wPRangler</span><span class="sb-cnt">4</span></div>
+        </div>
+
+        <!-- Flat Opaque Dual-Queue Table -->
+        <div class="win-main-opaque">
+          <!-- Queue 1 -->
+          <div class="queue-band">
+            <span class="disc-hdr">
+              <svg class="disc-tri" width="8" height="8" viewBox="0 0 10 10" fill="currentColor"><polygon points="1.5,2.5 8.5,2.5 5,7.8"/></svg>
+              PRs Needing My Approval · 7 open across 4 repos
+            </span>
+            <span style="color: var(--accent); font-weight: 700;">Default Set 1</span>
+          </div>
+          <table class="pr-tbl">
+            <thead>
+              <tr>
+                <th style="width: 10%;">PR</th>
+                <th style="width: 34%;">Title &amp; Repo</th>
+                <th style="width: 19%;">Trigger</th>
+                <th style="width: 14%;">Labels</th>
+                <th style="width: 13%;">Checks</th>
+                <th style="width: 10%;">Updated ▾</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr class="sel">
+                <td class="pr-key">#1482</td>
+                <td>
+                  <div class="pr-title-txt">Rotate OAuth signing keys without downtime</div>
+                  <div style="font-size: 6.4pt; color: var(--text-dim); font-family: var(--font-mono);">core/auth-svc · @elena</div>
+                </td>
+                <td><span class="chip ember">Direct</span> <span class="chip violet">@core-sec</span></td>
+                <td><span class="chip bad">security</span></td>
+                <td><span class="chip ok"><i class="dot-sm"></i> 4/4 ok</span></td>
+                <td class="td-mono" style="font-size: 6.8pt;">2h ago</td>
+              </tr>
+              <tr>
+                <td class="pr-key">#1479</td>
+                <td>
+                  <div class="pr-title-txt">Backoff retry policy for GHE secondary limits</div>
+                  <div style="font-size: 6.4pt; color: var(--text-dim); font-family: var(--font-mono);">platform/api-gw · @marcus</div>
+                </td>
+                <td><span class="chip violet">@platform-eng</span></td>
+                <td><span class="chip neutral">backend</span></td>
+                <td><span class="chip warn"><i class="dot-sm"></i> Pending</span></td>
+                <td class="td-mono" style="font-size: 6.8pt;">5h ago</td>
+              </tr>
+              <tr class="alt">
+                <td class="pr-key">#892</td>
+                <td>
+                  <div class="pr-title-txt">Enforce WhenUnlockedThisDeviceOnly Keychain ACL</div>
+                  <div style="font-size: 6.4pt; color: var(--text-dim); font-family: var(--font-mono);">mobile/ios-shell · @priya</div>
+                </td>
+                <td><span class="chip info">@mention</span></td>
+                <td><span class="chip bad">security</span></td>
+                <td><span class="chip bad"><i class="dot-sm"></i> 1 failed</span></td>
+                <td class="td-mono" style="font-size: 6.8pt;">1d ago</td>
+              </tr>
+              <tr>
+                <td class="pr-key">#1471</td>
+                <td>
+                  <div class="pr-title-txt">Consolidate token refresh telemetry spans</div>
+                  <div style="font-size: 6.4pt; color: var(--text-dim); font-family: var(--font-mono);">core/auth-svc · @devon</div>
+                </td>
+                <td><span class="chip ember">Direct</span></td>
+                <td><span class="chip neutral">ops</span></td>
+                <td><span class="chip ok"><i class="dot-sm"></i> 6/6 ok</span></td>
+                <td class="td-mono" style="font-size: 6.8pt;">2d ago</td>
+              </tr>
+            </tbody>
+          </table>
+
+          <!-- Queue 2 -->
+          <div class="queue-band">
+            <span class="disc-hdr">
+              <svg class="disc-tri" width="8" height="8" viewBox="0 0 10 10" fill="currentColor"><polygon points="1.5,2.5 8.5,2.5 5,7.8"/></svg>
+              My PRs Waiting for Approval · 4 open · @bobby
+            </span>
+            <span style="color: var(--info); font-weight: 700; white-space: nowrap;">Default Set 2</span>
+          </div>
+          <table class="pr-tbl">
+            <tbody>
+              <tr>
+                <td class="pr-key" style="width: 10%;">#1490</td>
+                <td style="width: 34%;">
+                  <div class="pr-title-txt">Pure SwiftUI dual-queue PR table and filter bar</div>
+                  <div style="font-size: 6.4pt; color: var(--text-dim); font-family: var(--font-mono);">bobby/wPRangler · feat/dual-queue</div>
+                </td>
+                <td style="width: 19%;"><span class="chip info">1 / 2 approved</span></td>
+                <td style="width: 14%;"><span class="chip neutral">ui</span></td>
+                <td style="width: 13%;"><span class="chip ok"><i class="dot-sm"></i> 3/3 ok</span></td>
+                <td class="td-mono" style="width: 10%; font-size: 6.8pt;">45m ago</td>
+              </tr>
+              <tr class="alt">
+                <td class="pr-key">#887</td>
+                <td>
+                  <div class="pr-title-txt">Add ETag conditional polling to URLSession client</div>
+                  <div style="font-size: 6.4pt; color: var(--text-dim); font-family: var(--font-mono);">platform/api-gw · fix/etag-cache</div>
+                </td>
+                <td><span class="chip warn">Changes req.</span></td>
+                <td><span class="chip neutral">perf</span></td>
+                <td><span class="chip ok"><i class="dot-sm"></i> 5/5 ok</span></td>
+                <td class="td-mono" style="font-size: 6.8pt;">1d ago</td>
+              </tr>
+              <tr>
+                <td class="pr-key">#1465</td>
+                <td>
+                  <div class="pr-title-txt">Parse ~/.config/gh/hosts.yml without YAML library</div>
+                  <div style="font-size: 6.4pt; color: var(--text-dim); font-family: var(--font-mono);">bobby/wPRangler · feat/home-scan</div>
+                </td>
+                <td><span class="chip neutral">0 / 1 approved</span></td>
+                <td><span class="chip violet">auth</span></td>
+                <td><span class="chip ok"><i class="dot-sm"></i> 3/3 ok</span></td>
+                <td class="td-mono" style="font-size: 6.8pt;">3d ago</td>
+              </tr>
+            </tbody>
+          </table>
+
+          <!-- Bottom Contextual Action Strip -->
+          <div class="list-action-bar" style="margin-top: auto;">
+            <div style="font-size: 7.2pt;">
+              <span class="pr-key">#1482</span>
+              <strong style="margin-left: 5px;">Rotate OAuth signing keys without downtime</strong>
+            </div>
+            <div class="tb-group">
+              <span class="fb-btn">Approve</span>
+              <span class="fb-btn">Embedded Web</span>
+              <span class="fb-btn">Open in Browser ↗</span>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Status Bar -->
+      <div class="win-statusbar">
+        <span><i class="dot-sm" style="color: var(--ok); margin-right: 4px;"></i>Synced 1 min ago · 2 accounts · 4 watched repos · ETag 304 cached</span>
+        <span style="color: var(--accent); font-weight: 700;">7 awaiting your review · 4 of yours waiting</span>
+      </div>
+    </div>
+  </div>
+
+  <!-- Numbered Callout Legend -->
+  <div class="callout-grid mt-12">
+    <div class="callout-item">
+      <span class="pin">1</span>
+      <div><strong>Standard Apple sidebar icon.</strong> Uses Apple's native <code>sidebar.left</code> glyph in the translucent unified toolbar to collapse or expand the navigation pane.</div>
+    </div>
+    <div class="callout-item">
+      <span class="pin violet">2</span>
+      <div><strong>List / Grid format selector.</strong> Switches live between the dense edge-to-edge table (here) and a multi-column card Grid (next page) without losing selection or filters.</div>
+    </div>
+    <div class="callout-item">
+      <span class="pin">3</span>
+      <div><strong>One ember primary action per window.</strong> <em>Quick Review</em> carries the ember gradient, dark ink label, and halo; every secondary button stays translucent glass.</div>
+    </div>
+    <div class="callout-item">
+      <span class="pin ink">4</span>
+      <div><strong>Disclosure triangles on each section header.</strong> Both <em>Needs My Approval</em> and <em>My PRs Waiting</em> open by default and fold independently on click to focus on one queue.</div>
+    </div>
+    <div class="callout-item">
+      <span class="pin">5</span>
+      <div><strong>Flat opaque table, edge to edge.</strong> Dense PR rows sit on solid <code>#FBF8F5</code> with zero wash; selected row takes ember wash and a 2pt leading spine.</div>
+    </div>
+    <div class="callout-item">
+      <span class="pin ink">6</span>
+      <div><strong>Actions sit right beneath the list.</strong> Selected PR exposes one-click <em>Approve</em>, <em>Embedded Web</em>, and <em>Open in Browser</em> — never hidden exclusively behind a context menu.</div>
+    </div>
+  </div>
+
+  <div class="run-foot">
+    <span>wPRangler Concept Paper · December 2026 · MIT License</span>
+    <span class="pg-num">5</span>
+  </div>
+</section>
+
+<!-- ==================== PAGE 6: MAIN WINDOW — GRID MODE (LIGHT) ==================== -->
+<section class="page">
+  <div class="run-head">
+    <div class="run-brand">
+      <svg width="13" height="13" viewBox="0 0 40 40"><polygon points="20,2 36,11 36,29 20,38 4,29 4,11" fill="#1E181A" stroke="#FF7A1A" stroke-width="4"/></svg>
+      wPRangler
+    </div>
+    <div>4 · Main Window — Grid Mode (Light)</div>
+  </div>
+
+  <div class="kicker">4 · High-Density Workspace — Grid Mode</div>
+  <h2 class="page-title">Switch to Grid to scan more PRs at once</h2>
+  <p class="lede">
+    Selecting <strong>Grid</strong> in the toolbar format selector lays out compact PR cards across three
+    responsive columns, fitting ten or more PRs across both queues on screen simultaneously. Both queue
+    headers retain open disclosure triangles so either section can be tucked away in one click.
+  </p>
+
+  <!-- Full-Width macOS Grid Mode Mockup -->
+  <div style="position: relative;">
+    <span class="pin pin-abs" style="top: -8px; left: 196px;">1</span>
+    <span class="pin pin-abs ink" style="top: 38px; left: 146px;">2</span>
+    <span class="pin pin-abs violet" style="top: 96px; right: -9px;">3</span>
+    <span class="pin pin-abs ink" style="top: 222px; left: 146px;">4</span>
+
+    <div class="app-win">
+      <!-- Unified Toolbar with Grid Selected -->
+      <div class="win-toolbar">
+        <div class="tb-group">
+          <div class="traffic"><i class="r"></i><i class="y"></i><i class="g"></i></div>
+          <span class="fb-btn icon-only" title="Toggle Sidebar">
+            <svg width="13" height="10" viewBox="0 0 15 12" fill="none" stroke="currentColor" stroke-width="1.25">
+              <rect x="0.8" y="0.8" width="13.4" height="10.4" rx="2"/>
+              <line x1="5.2" y1="1.1" x2="5.2" y2="10.9"/>
+              <line x1="2.4" y1="3.6" x2="3.8" y2="3.6" stroke-linecap="round"/>
+              <line x1="2.4" y1="5.8" x2="3.8" y2="5.8" stroke-linecap="round"/>
+              <line x1="2.4" y1="8.0" x2="3.8" y2="8.0" stroke-linecap="round"/>
+            </svg>
+          </span>
+          <span class="fb-btn">↻</span>
+          <span class="fb-btn">+ Repo</span>
+          <span class="fb-seg icon-seg" title="Display Format">
+            <span>
+              <svg width="9" height="8" viewBox="0 0 12 10" fill="none" stroke="currentColor" stroke-width="1.35" stroke-linecap="round"><line x1="1" y1="2" x2="11" y2="2"/><line x1="1" y1="5" x2="11" y2="5"/><line x1="1" y1="8" x2="11" y2="8"/></svg>
+              List
+            </span>
+            <span class="active">
+              <svg width="8" height="8" viewBox="0 0 10 10" fill="none" stroke="currentColor" stroke-width="1.25"><rect x="0.8" y="0.8" width="3.4" height="3.4" rx="0.7"/><rect x="5.8" y="0.8" width="3.4" height="3.4" rx="0.7"/><rect x="0.8" y="5.8" width="3.4" height="3.4" rx="0.7"/><rect x="5.8" y="5.8" width="3.4" height="3.4" rx="0.7"/></svg>
+              Grid
+            </span>
+          </span>
+        </div>
+        <div class="tb-group" style="flex: 1; justify-content: center;">
+          <div class="fb-search" style="width: 192px; justify-content: space-between;">
+            <span>🔍 Filter PRs, #id, label…</span>
+            <span style="font-family: var(--font-mono); font-size: 6.4pt;">⌘F</span>
+          </div>
+          <span class="fb-btn">Filters ▾</span>
+        </div>
+        <div class="tb-group">
+          <span class="fb-btn primary">Quick Review</span>
+        </div>
+      </div>
+
+      <div class="win-body">
+        <!-- Sidebar (Same State Preserved) -->
+        <div class="win-sidebar">
+          <div class="sb-sec">Default Queues</div>
+          <div class="sb-row selected"><span class="sb-lbl">Dual Queues</span><span class="sb-cnt">11</span></div>
+          <div class="sb-row"><span class="sb-lbl"><i class="sb-dot" style="background: var(--accent-fill);"></i>Needs My Approval</span><span class="sb-cnt">7</span></div>
+          <div class="sb-row"><span class="sb-lbl"><i class="sb-dot" style="background: var(--info);"></i>My PRs Waiting</span><span class="sb-cnt">4</span></div>
+          <div class="sb-row"><span class="sb-lbl">All Open PRs</span><span class="sb-cnt">23</span></div>
+
+          <div class="sb-sec">Smart Filters</div>
+          <div class="sb-row"><span class="sb-lbl"><i class="sb-dot" style="background: var(--secondary);"></i>@mentions Me</span><span class="sb-cnt">3</span></div>
+          <div class="sb-row"><span class="sb-lbl"><i class="sb-dot" style="background: var(--accent);"></i>Requesting Me</span><span class="sb-cnt">5</span></div>
+          <div class="sb-row"><span class="sb-lbl"><i class="sb-dot" style="background: var(--warn);"></i>My Teams</span><span class="sb-cnt">4</span></div>
+          <div class="sb-row"><span class="sb-lbl"><i class="sb-dot" style="background: var(--bad);"></i>Label: security</span><span class="sb-cnt">2</span></div>
+
+          <div class="sb-sec">corp · github.corp</div>
+          <div class="sb-row"><span class="sb-lbl">core/auth-svc</span><span class="sb-cnt">8</span></div>
+          <div class="sb-row"><span class="sb-lbl">platform/api-gw</span><span class="sb-cnt">6</span></div>
+          <div class="sb-row"><span class="sb-lbl">mobile/ios-shell</span><span class="sb-cnt">5</span></div>
+
+          <div class="sb-sec">personal · github.com</div>
+          <div class="sb-row"><span class="sb-lbl">bobby/wPRangler</span><span class="sb-cnt">4</span></div>
+        </div>
+
+        <!-- Opaque Main Pane with 3-Column Compact PR Card Grids -->
+        <div class="win-main-opaque">
+          <!-- Section 1: Open by Default -->
+          <div class="queue-band">
+            <span class="disc-hdr">
+              <svg class="disc-tri" width="8" height="8" viewBox="0 0 10 10" fill="currentColor"><polygon points="1.5,2.5 8.5,2.5 5,7.8"/></svg>
+              PRs Needing My Approval · 7 open
+            </span>
+            <span style="color: var(--accent); font-weight: 700;">6 shown · Default Set 1</span>
+          </div>
+
+          <div class="pr-grid">
+            <div class="pr-grid-card sel">
+              <div style="display: flex; justify-content: space-between; align-items: center;">
+                <span class="pr-key">#1482</span>
+                <span class="chip ok" style="font-size: 5.8pt;"><i class="dot-sm"></i> 4/4</span>
+              </div>
+              <div class="pr-grid-title">Rotate OAuth signing keys without downtime</div>
+              <div class="pr-grid-meta">core/auth-svc · @elena · 2h</div>
+              <div style="display: flex; gap: 3px; flex-wrap: wrap;">
+                <span class="chip ember" style="font-size: 5.7pt;">Direct</span>
+                <span class="chip bad" style="font-size: 5.7pt;">security</span>
+              </div>
+            </div>
+
+            <div class="pr-grid-card">
+              <div style="display: flex; justify-content: space-between; align-items: center;">
+                <span class="pr-key">#1479</span>
+                <span class="chip warn" style="font-size: 5.8pt;"><i class="dot-sm"></i> Pend</span>
+              </div>
+              <div class="pr-grid-title">Backoff retry policy for GHE secondary limits</div>
+              <div class="pr-grid-meta">platform/api-gw · @marcus · 5h</div>
+              <div style="display: flex; gap: 3px; flex-wrap: wrap;">
+                <span class="chip violet" style="font-size: 5.7pt;">@platform</span>
+                <span class="chip neutral" style="font-size: 5.7pt;">backend</span>
+              </div>
+            </div>
+
+            <div class="pr-grid-card">
+              <div style="display: flex; justify-content: space-between; align-items: center;">
+                <span class="pr-key">#892</span>
+                <span class="chip bad" style="font-size: 5.8pt;"><i class="dot-sm"></i> Fail</span>
+              </div>
+              <div class="pr-grid-title">Enforce WhenUnlocked Keychain ACL flag</div>
+              <div class="pr-grid-meta">mobile/ios-shell · @priya · 1d</div>
+              <div style="display: flex; gap: 3px; flex-wrap: wrap;">
+                <span class="chip info" style="font-size: 5.7pt;">@mention</span>
+                <span class="chip bad" style="font-size: 5.7pt;">security</span>
+              </div>
+            </div>
+
+            <div class="pr-grid-card">
+              <div style="display: flex; justify-content: space-between; align-items: center;">
+                <span class="pr-key">#1471</span>
+                <span class="chip ok" style="font-size: 5.8pt;"><i class="dot-sm"></i> 6/6</span>
+              </div>
+              <div class="pr-grid-title">Consolidate token refresh telemetry spans</div>
+              <div class="pr-grid-meta">core/auth-svc · @devon · 2d</div>
+              <div style="display: flex; gap: 3px;">
+                <span class="chip ember" style="font-size: 5.7pt;">Direct</span>
+                <span class="chip neutral" style="font-size: 5.7pt;">ops</span>
+              </div>
+            </div>
+
+            <div class="pr-grid-card">
+              <div style="display: flex; justify-content: space-between; align-items: center;">
+                <span class="pr-key">#1468</span>
+                <span class="chip ok" style="font-size: 5.8pt;"><i class="dot-sm"></i> 4/4</span>
+              </div>
+              <div class="pr-grid-title">Guard empty team slug responses on GHE 3.12</div>
+              <div class="pr-grid-meta">platform/api-gw · @hana · 2d</div>
+              <div style="display: flex; gap: 3px;">
+                <span class="chip violet" style="font-size: 5.7pt;">@core-sec</span>
+                <span class="chip neutral" style="font-size: 5.7pt;">bug</span>
+              </div>
+            </div>
+
+            <div class="pr-grid-card">
+              <div style="display: flex; justify-content: space-between; align-items: center;">
+                <span class="pr-key">#889</span>
+                <span class="chip ok" style="font-size: 5.8pt;"><i class="dot-sm"></i> 3/3</span>
+              </div>
+              <div class="pr-grid-title">Adopt OSLog redaction for auth error paths</div>
+              <div class="pr-grid-meta">mobile/ios-shell · @sam · 3d</div>
+              <div style="display: flex; gap: 3px;">
+                <span class="chip info" style="font-size: 5.7pt;">@mention</span>
+                <span class="chip neutral" style="font-size: 5.7pt;">logging</span>
+              </div>
+            </div>
+          </div>
+
+          <!-- Section 2: Open by Default -->
+          <div class="queue-band">
+            <span class="disc-hdr">
+              <svg class="disc-tri" width="8" height="8" viewBox="0 0 10 10" fill="currentColor"><polygon points="1.5,2.5 8.5,2.5 5,7.8"/></svg>
+              My PRs Waiting for Approval · 4 open · @bobby
+            </span>
+            <span style="color: var(--info); font-weight: 700; white-space: nowrap;">Default Set 2</span>
+          </div>
+
+          <div class="pr-grid">
+            <div class="pr-grid-card">
+              <div style="display: flex; justify-content: space-between; align-items: center;">
+                <span class="pr-key">#1490</span>
+                <span class="chip ok" style="font-size: 5.8pt;"><i class="dot-sm"></i> 3/3</span>
+              </div>
+              <div class="pr-grid-title">Pure SwiftUI dual-queue table &amp; grid view</div>
+              <div class="pr-grid-meta">bobby/wPRangler · 45m</div>
+              <div style="display: flex; gap: 3px;">
+                <span class="chip info" style="font-size: 5.7pt;">1/2 ok</span>
+                <span class="chip neutral" style="font-size: 5.7pt;">ui</span>
+              </div>
+            </div>
+
+            <div class="pr-grid-card">
+              <div style="display: flex; justify-content: space-between; align-items: center;">
+                <span class="pr-key">#887</span>
+                <span class="chip ok" style="font-size: 5.8pt;"><i class="dot-sm"></i> 5/5</span>
+              </div>
+              <div class="pr-grid-title">Add ETag conditional polling to URLSession</div>
+              <div class="pr-grid-meta">platform/api-gw · 1d</div>
+              <div style="display: flex; gap: 3px;">
+                <span class="chip warn" style="font-size: 5.7pt;">Changes</span>
+                <span class="chip neutral" style="font-size: 5.7pt;">perf</span>
+              </div>
+            </div>
+
+            <div class="pr-grid-card">
+              <div style="display: flex; justify-content: space-between; align-items: center;">
+                <span class="pr-key">#1465</span>
+                <span class="chip ok" style="font-size: 5.8pt;"><i class="dot-sm"></i> 3/3</span>
+              </div>
+              <div class="pr-grid-title">Parse ~/.config/gh/hosts.yml without YAML lib</div>
+              <div class="pr-grid-meta">bobby/wPRangler · 3d</div>
+              <div style="display: flex; gap: 3px;">
+                <span class="chip neutral" style="font-size: 5.7pt;">0/1 ok</span>
+                <span class="chip violet" style="font-size: 5.7pt;">auth</span>
+              </div>
+            </div>
+          </div>
+
+          <!-- Shared Bottom Action Bar -->
+          <div class="list-action-bar" style="margin-top: auto;">
+            <div style="font-size: 7.2pt;">
+              <span class="pr-key">#1482</span>
+              <strong style="margin-left: 5px;">Rotate OAuth signing keys without downtime</strong>
+            </div>
+            <div class="tb-group">
+              <span class="fb-btn">Approve</span>
+              <span class="fb-btn">Embedded Web</span>
+              <span class="fb-btn">Open in Browser ↗</span>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div class="win-statusbar">
+        <span><i class="dot-sm" style="color: var(--ok); margin-right: 4px;"></i>Grid view · 9 cards visible at once · Collapse either disclosure header to expand the other</span>
+        <span style="color: var(--accent); font-weight: 700;">7 awaiting your review · 4 of yours waiting</span>
+      </div>
+    </div>
+  </div>
+
+  <!-- Callouts & Collapsed Header Illustration -->
+  <div class="callout-grid mt-10">
+    <div class="callout-item">
+      <span class="pin">1</span>
+      <div><strong>Instant List / Grid switching.</strong> The toolbar format toggle adapts via SwiftUI <code>LazyVGrid</code> (<code>.adaptive(minimum: 185)</code>) so wide monitors show 3–4 columns while narrow windows reflow cleanly to 2.</div>
+    </div>
+    <div class="callout-item">
+      <span class="pin ink">2</span>
+      <div><strong>Independent disclosure triangles.</strong> Both queues open by default on launch; clicking <code>▾</code> rotates it to <code>▸</code> and collapses that section into a single compact count bar so the remaining queue fills the viewport.</div>
+    </div>
+    <div class="callout-item">
+      <span class="pin violet">3</span>
+      <div><strong>Information-dense cards, zero clutter.</strong> Each card packs violet PR key, CI dot+ratio, 2-line title, repo/author/age, and trigger + label chips into ~76pt height — doubling visible PRs compared to rows.</div>
+    </div>
+    <div class="callout-item">
+      <span class="pin ink">4</span>
+      <div><strong>Same keyboard &amp; selection model.</strong> Arrow keys navigate across grid cells, the selected card carries the ember wash + 2pt leading spine, and the bottom action strip stays anchored.</div>
+    </div>
+  </div>
+
+  <div class="run-foot">
+    <span>wPRangler Concept Paper · December 2026 · MIT License</span>
+    <span class="pg-num">6</span>
+  </div>
+</section>
+
+<!-- ==================== PAGE 7: DARK MODE & QUICK REVIEW ==================== -->
+<section class="page">
+  <div class="run-head">
+    <div class="run-brand">
+      <svg width="13" height="13" viewBox="0 0 40 40"><polygon points="20,2 36,11 36,29 20,38 4,29 4,11" fill="#1E181A" stroke="#FF7A1A" stroke-width="4"/></svg>
+      wPRangler
+    </div>
+    <div>5 · Detail &amp; Quick Review (Dark)</div>
+  </div>
+
+  <div class="kicker">5 · Dark Appearance &amp; In-App Quick Review</div>
+  <h2 class="page-title">Inspect, decide, and submit a review in two clicks</h2>
+  <p class="lede">
+    Flipping macOS to Dark Mode swaps every SwiftUI token cleanly — stronger ambient wash (28%/32%),
+    7% frosted inspector cards, and bright WCAG-passing status ink. Selecting any PR opens the detail
+    pane where v1 supports full metadata inspection and direct Approve / Request Changes / Comment reviews.
+  </p>
+
+  <!-- Full-Width Dark Mode Master-Detail + Quick Review Mockup -->
+  <div style="position: relative;">
+    <span class="pin pin-abs" style="top: -8px; right: -8px;">1</span>
+    <span class="pin pin-abs violet" style="top: 84px; right: 16px;">2</span>
+    <span class="pin pin-abs" style="top: 230px; left: 236px;">3</span>
+    <span class="pin pin-abs ink" style="bottom: 14px; right: -8px;">4</span>
+
+    <div class="app-win dark">
+      <!-- Toolbar -->
+      <div class="win-toolbar">
+        <div class="tb-group">
+          <div class="traffic"><i class="r"></i><i class="y"></i><i class="g"></i></div>
+          <span class="fb-btn icon-only" title="Toggle Sidebar">
+            <svg width="13" height="10" viewBox="0 0 15 12" fill="none" stroke="currentColor" stroke-width="1.25">
+              <rect x="0.8" y="0.8" width="13.4" height="10.4" rx="2"/>
+              <line x1="5.2" y1="1.1" x2="5.2" y2="10.9"/>
+              <line x1="2.4" y1="3.6" x2="3.8" y2="3.6" stroke-linecap="round"/>
+              <line x1="2.4" y1="5.8" x2="3.8" y2="5.8" stroke-linecap="round"/>
+              <line x1="2.4" y1="8.0" x2="3.8" y2="8.0" stroke-linecap="round"/>
+            </svg>
+          </span>
+          <span class="fb-btn">↻ Sync</span>
+          <span class="fb-seg icon-seg">
+            <span class="active">
+              <svg width="8" height="8" viewBox="0 0 12 10" fill="none" stroke="currentColor" stroke-width="1.35" stroke-linecap="round"><line x1="1" y1="2" x2="11" y2="2"/><line x1="1" y1="5" x2="11" y2="5"/><line x1="1" y1="8" x2="11" y2="8"/></svg>
+            </span>
+            <span>
+              <svg width="8" height="8" viewBox="0 0 10 10" fill="none" stroke="currentColor" stroke-width="1.25"><rect x="0.8" y="0.8" width="3.4" height="3.4" rx="0.7"/><rect x="5.8" y="0.8" width="3.4" height="3.4" rx="0.7"/><rect x="0.8" y="5.8" width="3.4" height="3.4" rx="0.7"/><rect x="5.8" y="5.8" width="3.4" height="3.4" rx="0.7"/></svg>
+            </span>
+          </span>
+        </div>
+        <div class="tb-group">
+          <span style="font-family: var(--font-mono); font-size: 7.4pt; color: var(--d-secondary);">core/auth-svc › #1482</span>
+          <span class="chip ok"><i class="dot-sm"></i> Open · Mergeable</span>
+        </div>
+        <div class="tb-group">
+          <span class="fb-btn">Open in Browser ↗</span>
+        </div>
+      </div>
+
+      <!-- Master List + Right Detail Inspector -->
+      <div class="win-body" style="min-height: 368px;">
+        <!-- Compact PR Queue Column -->
+        <div class="win-main-opaque" style="width: 242px; flex: none; border-right: 1px solid var(--d-line-strong);">
+          <div class="queue-band"><span class="disc-hdr"><svg class="disc-tri" width="7" height="7" viewBox="0 0 10 10" fill="currentColor"><polygon points="1.5,2.5 8.5,2.5 5,7.8"/></svg>Needs My Approval</span><span>7</span></div>
+          <div style="padding: 6px 8px; background: var(--d-accent-wash); border-left: 2.5px solid var(--d-accent); border-bottom: 1px solid var(--d-line);">
+            <div style="display: flex; justify-content: space-between; margin-bottom: 2px;">
+              <span class="pr-key">#1482</span>
+              <span style="font-size: 6.5pt; color: var(--d-text-dim);">2h · core/auth-svc</span>
+            </div>
+            <div style="font-weight: 700; color: var(--d-text); font-size: 7.6pt; margin-bottom: 4px;">Rotate OAuth signing keys without downtime</div>
+            <div style="display: flex; gap: 4px; flex-wrap: wrap;">
+              <span class="chip ember">Direct</span>
+              <span class="chip bad">security</span>
+              <span class="chip ok"><i class="dot-sm"></i> 4/4</span>
+            </div>
+          </div>
+
+          <div style="padding: 6px 8px; border-bottom: 1px solid var(--d-line);">
+            <div style="display: flex; justify-content: space-between; margin-bottom: 2px;">
+              <span class="pr-key">#1479</span>
+              <span style="font-size: 6.5pt; color: var(--d-text-dim);">5h · platform/api-gw</span>
+            </div>
+            <div style="color: var(--d-text-secondary); font-size: 7.5pt; margin-bottom: 4px;">Backoff retry policy for GHE secondary limits</div>
+            <div style="display: flex; gap: 4px;">
+              <span class="chip violet">@platform-eng</span>
+              <span class="chip warn"><i class="dot-sm"></i> Pending</span>
+            </div>
+          </div>
+
+          <div style="padding: 6px 8px; border-bottom: 1px solid var(--d-line); background: rgba(255,255,255,0.02);">
+            <div style="display: flex; justify-content: space-between; margin-bottom: 2px;">
+              <span class="pr-key">#892</span>
+              <span style="font-size: 6.5pt; color: var(--d-text-dim);">1d · mobile/ios-shell</span>
+            </div>
+            <div style="color: var(--d-text-secondary); font-size: 7.5pt; margin-bottom: 4px;">Enforce WhenUnlockedThisDeviceOnly Keychain ACL</div>
+            <div style="display: flex; gap: 4px;">
+              <span class="chip info">@mention</span>
+              <span class="chip bad"><i class="dot-sm"></i> CI Fail</span>
+            </div>
+          </div>
+
+          <div class="queue-band"><span class="disc-hdr"><svg class="disc-tri" width="7" height="7" viewBox="0 0 10 10" fill="currentColor"><polygon points="1.5,2.5 8.5,2.5 5,7.8"/></svg>My PRs Waiting</span><span>4</span></div>
+          <div style="padding: 6px 8px; border-bottom: 1px solid var(--d-line);">
+            <div style="display: flex; justify-content: space-between; margin-bottom: 2px;">
+              <span class="pr-key">#1490</span>
+              <span style="font-size: 6.5pt; color: var(--d-text-dim);">45m · bobby/wPRangler</span>
+            </div>
+            <div style="color: var(--d-text-secondary); font-size: 7.5pt; margin-bottom: 4px;">Pure SwiftUI dual-queue PR table and filter bar</div>
+            <div style="display: flex; gap: 4px;">
+              <span class="chip info">1/2 approved</span>
+              <span class="chip ok"><i class="dot-sm"></i> 3/3</span>
+            </div>
+          </div>
+
+          <div style="padding: 6px 8px; border-bottom: 1px solid var(--d-line);">
+            <div style="display: flex; justify-content: space-between; margin-bottom: 2px;">
+              <span class="pr-key">#887</span>
+              <span style="font-size: 6.5pt; color: var(--d-text-dim);">1d · platform/api-gw</span>
+            </div>
+            <div style="color: var(--d-text-secondary); font-size: 7.5pt;">Add ETag conditional polling to URLSession</div>
+          </div>
+        </div>
+
+        <!-- Right Detail & Quick Review Pane (Over Ambient Wash) -->
+        <div style="flex: 1; display: flex; flex-direction: column; min-width: 0;">
+          <!-- Header & Word Tabs -->
+          <div style="padding: 10px 14px 6px 14px;">
+            <div style="display: flex; justify-content: space-between; align-items: baseline;">
+              <div style="font-size: 11.5pt; font-weight: 750; color: #FFFFFF;">Rotate OAuth signing keys without downtime</div>
+              <span class="pr-key" style="font-size: 8.5pt;">#1482</span>
+            </div>
+            <div style="font-size: 7.2pt; color: var(--d-text-dim); margin-top: 3px; font-family: var(--font-mono);">
+              @elena wants to merge <span style="color: var(--d-secondary);">feat/key-rotation</span> → <span style="color: var(--d-text);">main</span> &nbsp;·&nbsp; <span style="color: var(--d-ok);">+214</span> <span style="color: var(--d-bad);">−48</span> · 9 files
+            </div>
+          </div>
+
+          <div class="word-tabs">
+            <div class="word-tab active">Overview</div>
+            <div class="word-tab">Checks <span class="chip ok" style="margin-left: 3px; font-size: 6pt;">4/4</span></div>
+            <div class="word-tab">Files <span class="chip neutral" style="margin-left: 3px; font-size: 6pt;">9</span></div>
+            <div class="word-tab">Embedded Web View</div>
+          </div>
+
+          <!-- Cards over Dark Wash -->
+          <div style="padding: 10px 14px; display: flex; flex-direction: column; gap: 9px; flex: 1;">
+            <!-- Summary & Reviewers Card -->
+            <div class="fb-card">
+              <div style="display: grid; grid-template-columns: 1.3fr 1fr; gap: 10px;">
+                <div>
+                  <div class="sb-sec" style="padding: 0; margin: 0 0 4px 0;">Summary</div>
+                  <div style="font-size: 7.5pt; line-height: 1.44; color: var(--d-text-secondary);">
+                    Introduces dual-key JWKS verification window (24h overlap) so signing keys rotate cleanly across
+                    active sessions without invalidating in-flight enterprise tokens. Verified against staging GHE.
+                  </div>
+                </div>
+                <div style="border-left: 1px solid var(--d-line); padding-left: 10px;">
+                  <div class="sb-sec" style="padding: 0; margin: 0 0 4px 0;">Reviewers &amp; Checks</div>
+                  <div style="font-size: 7.2pt; line-height: 1.55; color: var(--d-text-secondary);">
+                    <div><span class="chip ember">Requested</span> <code>@bobby</code> (you)</div>
+                    <div style="margin-top: 2px;"><span class="chip violet">Team</span> <code>@core-security</code></div>
+                    <div style="margin-top: 2px;"><span class="chip ok"><i class="dot-sm"></i> CI</span> unit-tests, lint, sec-scan, build</div>
+                  </div>
+                </div>
+              </div>
+            </div>
+
+            <!-- Quick Review Composer Card -->
+            <div class="fb-card" style="margin-top: auto;">
+              <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 7px;">
+                <div class="sb-sec" style="padding: 0; margin: 0;">Quick Review · Posting as @bobby (github.corp.internal)</div>
+                <div class="fb-seg">
+                  <span>Comment</span>
+                  <span>Request Changes</span>
+                  <span class="active">Approve</span>
+                </div>
+              </div>
+
+              <div style="background: var(--d-field); border: 1.5px solid var(--d-accent); box-shadow: 0 0 0 2.5px rgba(255,122,26,0.34); border-radius: 6px; padding: 7px 9px; font-size: 7.6pt; color: var(--d-text); min-height: 46px; line-height: 1.42;">
+                LGTM — verified the 24h JWKS overlap and fallback test cases in KeyRotationTests.swift. Ready to merge once staging soak completes.
+              </div>
+
+              <div style="display: flex; justify-content: space-between; align-items: center; margin-top: 8px;">
+                <span style="font-size: 6.9pt; color: var(--d-text-dim);">Need inline diff comments? Switch to <strong>Embedded Web View</strong> or press <code>⌘O</code>.</span>
+                <div class="tb-group">
+                  <span class="fb-btn">Clear</span>
+                  <span class="fb-btn primary">✓ Submit Approval</span>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div class="win-statusbar">
+        <span><i class="dot-sm" style="color: var(--d-ok); margin-right: 4px;"></i>Account: corp (github.corp.internal) · Rate limit 4,812 / 5,000</span>
+        <span style="color: var(--d-accent); font-weight: 700;">Review draft ready</span>
+      </div>
+    </div>
+  </div>
+
+  <div class="grid-3 mt-12">
+    <div class="doc-card warm">
+      <h4 class="card-h"><span class="pin" style="width:14px;height:14px;font-size:7pt;margin-right:4px;">1</span>Dark Wash Calibration</h4>
+      <p style="margin: 0; font-size: 8.1pt;">
+        Dark mode lifts ember wash to 28% and violet to 32% over <code>#141318</code> so windows stay warm and
+        unmistakably Freebird instead of turning into flat charcoal gray.
+      </p>
+    </div>
+    <div class="doc-card warm">
+      <h4 class="card-h"><span class="pin violet" style="width:14px;height:14px;font-size:7pt;margin-right:4px;">2</span>Word Tabs, Not Boxes</h4>
+      <p style="margin: 0; font-size: 8.1pt;">
+        Detail tabs follow Freebird's <code>.words</code> style — 2pt ember underline on the active tab, status count
+        chips in their own wash, and zero heavy tab boxes.
+      </p>
+    </div>
+    <div class="doc-card warm">
+      <h4 class="card-h"><span class="pin" style="width:14px;height:14px;font-size:7pt;margin-right:4px;">3</span><span class="pin ink" style="width:14px;height:14px;font-size:7pt;margin-right:4px;">4</span>Safe Review Submission</h4>
+      <p style="margin: 0; font-size: 8.1pt;">
+        Quick Review posts directly via <code>POST /pulls/{n}/reviews</code> using the PR's matched account token,
+        explicitly displaying which GitHub identity will sign the review.
+      </p>
+    </div>
+  </div>
+
+  <div class="run-foot">
+    <span>wPRangler Concept Paper · December 2026 · MIT License</span>
+    <span class="pg-num">7</span>
+  </div>
+</section>
+
+<!-- ==================== PAGE 8: EMBEDDED WEB VIEW & BROWSER HANDOFF ==================== -->
+<section class="page">
+  <div class="run-head">
+    <div class="run-brand">
+      <svg width="13" height="13" viewBox="0 0 40 40"><polygon points="20,2 36,11 36,29 20,38 4,29 4,11" fill="#1E181A" stroke="#FF7A1A" stroke-width="4"/></svg>
+      wPRangler
+    </div>
+    <div>6 · Web View &amp; v2 Workbench</div>
+  </div>
+
+  <div class="kicker">6 · Seamless PR Inspection in v1.0</div>
+  <h2 class="page-title">Embedded web view today, native diff workbench in v2</h2>
+  <p class="lede">
+    Rather than delaying v1 until a full native diff engine is built, wPRangler embeds Apple's first-party
+    <code>WKWebView</code> directly inside the PR detail pane alongside one-click handoff to the user's default
+    browser — keeping triage fast while granting 100% of GitHub's native review power immediately.
+  </p>
+
+  <!-- Embedded WebView Mockup -->
+  <div style="position: relative;">
+    <span class="pin pin-abs violet" style="top: 66px; left: -8px;">1</span>
+    <span class="pin pin-abs" style="top: -8px; right: 20px;">2</span>
+    <span class="pin pin-abs ink" style="top: 108px; right: -8px;">3</span>
+
+    <div class="app-win">
+      <div class="win-toolbar">
+        <div class="tb-group">
+          <div class="traffic"><i class="r"></i><i class="y"></i><i class="g"></i></div>
+          <span class="fb-btn">← Back to List</span>
+        </div>
+        <div class="tb-group">
+          <span class="pr-key">#1482</span>
+          <span style="font-weight: 600;">Rotate OAuth signing keys without downtime</span>
+        </div>
+        <div class="tb-group">
+          <span class="fb-btn">Quick Review</span>
+          <span class="fb-btn primary">Open in Browser ↗</span>
+        </div>
+      </div>
+
+      <!-- Word Tabs with Embedded Web View Selected -->
+      <div class="word-tabs">
+        <div class="word-tab">Overview</div>
+        <div class="word-tab">Checks <span class="chip ok" style="margin-left: 3px; font-size: 6pt;">4/4</span></div>
+        <div class="word-tab">Files <span class="chip neutral" style="margin-left: 3px; font-size: 6pt;">9</span></div>
+        <div class="word-tab active">Embedded Web View</div>
+      </div>
+
+      <!-- Slim Browser Strip over Flat Surface -->
+      <div style="display: flex; align-items: center; justify-content: space-between; padding: 5px 10px; background: var(--surface-sunken); border-bottom: 1px solid var(--line-strong); gap: 8px;">
+        <div class="tb-group">
+          <span class="fb-btn" style="height: 18px; padding: 0 6px;">‹</span>
+          <span class="fb-btn" style="height: 18px; padding: 0 6px;">›</span>
+          <span class="fb-btn" style="height: 18px; padding: 0 7px;">↻</span>
+        </div>
+        <div style="flex: 1; background: #FFFFFF; border: 1px solid var(--line-strong); border-radius: 5px; padding: 2px 8px; font-family: var(--font-mono); font-size: 7pt; color: var(--secondary);">
+          🔒 https://github.corp.internal/core/auth-svc/pull/1482/files
+        </div>
+        <div class="tb-group">
+          <span class="fb-btn" style="height: 18px;">Jump to Conversation</span>
+          <span class="fb-btn" style="height: 18px;">Copy URL</span>
+        </div>
+      </div>
+
+      <!-- Simulated WKWebView Content Surface (Opaque White) -->
+      <div style="background: #FFFFFF; padding: 12px 16px; min-height: 215px;">
+        <div style="display: flex; justify-content: space-between; align-items: center; padding-bottom: 8px; border-bottom: 1px solid #E5E7EB; margin-bottom: 10px;">
+          <div>
+            <span style="font-size: 10pt; font-weight: 700; color: #1F2328;">Files changed</span>
+            <span style="font-family: var(--font-mono); font-size: 7.4pt; color: #17794B; margin-left: 8px;">+214</span>
+            <span style="font-family: var(--font-mono); font-size: 7.4pt; color: #B03B30; margin-left: 4px;">−48</span>
+          </div>
+          <span style="font-size: 7.2pt; padding: 3px 9px; border-radius: 5px; background: #1F883D; color: #FFFFFF; font-weight: 600;">Review changes ▾</span>
+        </div>
+
+        <!-- Diff Box inside WKWebView -->
+        <div style="border: 1px solid #D0D7DE; border-radius: 6px; overflow: hidden; font-family: var(--font-mono); font-size: 7.2pt;">
+          <div style="background: #F6F8FA; padding: 5px 10px; border-bottom: 1px solid #D0D7DE; display: flex; justify-content: space-between; color: #1F2328; font-weight: 600;">
+            <span>Sources/AuthService/JWKSKeyRing.swift</span>
+            <span style="color: #656D76; font-weight: 400;">+18 −4</span>
+          </div>
+          <div style="line-height: 1.55;">
+            <div style="padding: 1px 10px; color: #656D76; background: #F6F8FA;">@@ -42,7 +42,11 @@ public actor JWKSKeyRing {</div>
+            <div style="padding: 1px 10px; color: #1F2328;">&nbsp;&nbsp;&nbsp;public func verify(token: String) async throws -&gt; Claims {</div>
+            <div style="padding: 1px 10px; background: #FFEBE9; color: #82071E;">−&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;return try activeKey.verify(token)</div>
+            <div style="padding: 1px 10px; background: #E6FFEC; color: #116329;">+&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;for key in [activeKey, previousKey].compactMap({ $0 }) {</div>
+            <div style="padding: 1px 10px; background: #E6FFEC; color: #116329;">+&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;if let claims = try? key.verify(token) { return claims }</div>
+            <div style="padding: 1px 10px; background: #E6FFEC; color: #116329;">+&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;}</div>
+            <div style="padding: 1px 10px; background: #E6FFEC; color: #116329;">+&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;throw VerificationError.invalidSignature</div>
+            <div style="padding: 1px 10px; color: #1F2328;">&nbsp;&nbsp;&nbsp;}</div>
+          </div>
+        </div>
+      </div>
+
+      <div class="win-statusbar">
+        <span>WKWebView · Enterprise SSO session persisted in Apple WebKit store · PAT never injected into DOM</span>
+        <span style="color: var(--secondary); font-weight: 600;">Press ⌘O for default browser</span>
+      </div>
+    </div>
+  </div>
+
+  <!-- Comparison Table & Security Notes -->
+  <table class="doc-table mt-12">
+    <thead>
+      <tr>
+        <th style="width: 24%;">Workflow</th>
+        <th style="width: 24%;">v1.0 · Native Triage</th>
+        <th style="width: 26%;">v1.0 · Embedded / Browser</th>
+        <th style="width: 26%;">v2.0 · Full Native Workbench</th>
+      </tr>
+    </thead>
+    <tbody>
+      <tr>
+        <td><strong>Queue triage &amp; filtering</strong></td>
+        <td class="td-ok">Full native SwiftUI</td>
+        <td>Not needed</td>
+        <td class="td-ok">Full native SwiftUI</td>
+      </tr>
+      <tr>
+        <td><strong>Approve / Comment / Request</strong></td>
+        <td class="td-ok">Quick Review composer</td>
+        <td class="td-ok">GitHub Web UI (fallback)</td>
+        <td class="td-ok">Batch pending reviews</td>
+      </tr>
+      <tr class="hl">
+        <td><strong>Multi-file code diffs &amp; threads</strong></td>
+        <td>File stat list (<code>+214 −48</code>)</td>
+        <td class="td-ok">Embedded WKWebView / Safari</td>
+        <td class="td-info">Native side-by-side Freebird diffs</td>
+      </tr>
+      <tr>
+        <td><strong>Enterprise SSO / Merge / Squash</strong></td>
+        <td>Read-only mergeability check</td>
+        <td class="td-ok">Embedded WKWebView / Browser</td>
+        <td class="td-info">Native merge + conflict drawer</td>
+      </tr>
+    </tbody>
+  </table>
+
+  <div class="grid-2 mt-10">
+    <div class="doc-card warm">
+      <h4 class="card-h"><span class="pin violet" style="width:14px;height:14px;font-size:7pt;margin-right:4px;">1</span>Strict Token / WebView Isolation</h4>
+      <p style="margin: 0; font-size: 8.2pt;">
+        API Personal Access Tokens stored in Keychain are <strong>never</strong> injected into <code>WKWebView</code>
+        headers or JavaScript. The embedded web view uses standard GitHub/Enterprise SSO cookies via Apple's
+        <code>WKWebsiteDataStore</code>, keeping API credentials strictly isolated from web content.
+      </p>
+    </div>
+    <div class="doc-card warm">
+      <h4 class="card-h"><span class="pin" style="width:14px;height:14px;font-size:7pt;margin-right:4px;">2</span><span class="pin ink" style="width:14px;height:14px;font-size:7pt;margin-right:4px;">3</span>User Choice: Embedded or Default Browser</h4>
+      <p style="margin: 0; font-size: 8.2pt;">
+        Preferences lets the user pick their preferred double-click action on any PR row: open in the
+        <strong>Embedded Web View</strong> tab inside wPRangler or launch directly in the system's
+        <strong>Default Browser</strong> (<code>NSWorkspace.shared.open</code> / <code>openURL</code>).
+      </p>
+    </div>
+  </div>
+
+  <div class="run-foot">
+    <span>wPRangler Concept Paper · December 2026 · MIT License</span>
+    <span class="pg-num">8</span>
+  </div>
+</section>
+
+<!-- ==================== PAGE 9: COMPOSABLE WIDE-SPREAD FILTERING ==================== -->
+<section class="page">
+  <div class="run-head">
+    <div class="run-brand">
+      <svg width="13" height="13" viewBox="0 0 40 40"><polygon points="20,2 36,11 36,29 20,38 4,29 4,11" fill="#1E181A" stroke="#FF7A1A" stroke-width="4"/></svg>
+      wPRangler
+    </div>
+    <div>7 · Wide-Spread Filtering</div>
+  </div>
+
+  <div class="kicker">7 · Composable Multi-Axis Filtering</div>
+  <h2 class="page-title">Slice across every repo, label, mention, and team</h2>
+  <p class="lede">
+    The two default queues cover 90% of daily triage, while the composable filter bar handles wide-spread
+    filtering across labels, <code>@mentions</code>, direct review requests, team/group requests, CI health,
+    and saved custom views — executing instantaneously in memory over synced PRs.
+  </p>
+
+  <!-- Filter Bar & Opaque Facet Popover Mockup -->
+  <div style="position: relative;">
+    <span class="pin pin-abs" style="top: 34px; left: -8px;">1</span>
+    <span class="pin pin-abs violet" style="top: 90px; right: -8px;">2</span>
+    <span class="pin pin-abs ink" style="bottom: 12px; right: -8px;">3</span>
+
+    <div class="app-win">
+      <!-- Toolbar -->
+      <div class="win-toolbar">
+        <div class="tb-group">
+          <div class="traffic"><i class="r"></i><i class="y"></i><i class="g"></i></div>
+          <span class="fb-btn icon-only" title="Toggle Sidebar">
+            <svg width="13" height="10" viewBox="0 0 15 12" fill="none" stroke="currentColor" stroke-width="1.25">
+              <rect x="0.8" y="0.8" width="13.4" height="10.4" rx="2"/>
+              <line x1="5.2" y1="1.1" x2="5.2" y2="10.9"/>
+              <line x1="2.4" y1="3.6" x2="3.8" y2="3.6" stroke-linecap="round"/>
+              <line x1="2.4" y1="5.8" x2="3.8" y2="5.8" stroke-linecap="round"/>
+              <line x1="2.4" y1="8.0" x2="3.8" y2="8.0" stroke-linecap="round"/>
+            </svg>
+          </span>
+          <span class="fb-seg icon-seg">
+            <span class="active">
+              <svg width="8" height="8" viewBox="0 0 12 10" fill="none" stroke="currentColor" stroke-width="1.35" stroke-linecap="round"><line x1="1" y1="2" x2="11" y2="2"/><line x1="1" y1="5" x2="11" y2="5"/><line x1="1" y1="8" x2="11" y2="8"/></svg>
+            </span>
+            <span>
+              <svg width="8" height="8" viewBox="0 0 10 10" fill="none" stroke="currentColor" stroke-width="1.25"><rect x="0.8" y="0.8" width="3.4" height="3.4" rx="0.7"/><rect x="5.8" y="0.8" width="3.4" height="3.4" rx="0.7"/><rect x="0.8" y="5.8" width="3.4" height="3.4" rx="0.7"/><rect x="5.8" y="5.8" width="3.4" height="3.4" rx="0.7"/></svg>
+            </span>
+          </span>
+        </div>
+        <div class="fb-search focused" style="width: 280px; justify-content: space-between;">
+          <span>🔍 oauth rotation</span>
+          <span style="font-size: 6.6pt; color: var(--accent); font-weight: 700;">4 matching</span>
+        </div>
+        <div class="tb-group">
+          <span class="fb-btn">Save Filter…</span>
+          <span class="fb-btn primary">Reset to Default</span>
+        </div>
+      </div>
+
+      <!-- Active Filter Token Bar -->
+      <div style="display: flex; align-items: center; gap: 5px; padding: 6px 10px; background: var(--surface-sunken); border-bottom: 1px solid var(--line-strong); flex-wrap: wrap;">
+        <span style="font-size: 6.7pt; font-weight: 700; text-transform: uppercase; letter-spacing: 0.08em; color: var(--text-dim); margin-right: 3px;">Active:</span>
+        <span class="chip ember">Queue: Needs My Approval ×</span>
+        <span class="chip bad">Label: security ×</span>
+        <span class="chip violet">Trigger: Requesting My Teams OR @mentions ×</span>
+        <span class="chip ok">CI: Passing ×</span>
+        <span class="fb-btn" style="height: 17px; font-size: 6.7pt; margin-left: auto;">+ Add Facet</span>
+      </div>
+
+      <!-- Opaque Main Area With Filter Popover Panel Shown Cleanly -->
+      <div class="win-main-opaque" style="padding: 10px 12px; position: relative;">
+        <!-- Two-Column Filter Popover (Opaque Surface — Respecting 2-Layer Budget) -->
+        <div style="background: #FFFFFF; border: 1.2px solid var(--line-strong); border-radius: 10px; box-shadow: 0 8px 22px rgba(20,19,24,0.12); padding: 11px 13px;">
+          <div style="display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 12px;">
+            <!-- Column 1: Review & Mention Triggers -->
+            <div>
+              <div class="sb-sec" style="padding: 0; margin: 0 0 6px 0;">Request &amp; Mention Triggers</div>
+              <div style="display: flex; flex-direction: column; gap: 5px; font-size: 7.4pt;">
+                <label style="display: flex; align-items: center; gap: 6px; font-weight: 600; color: var(--text);">
+                  <span style="display:inline-flex;align-items:center;justify-content:center;width:12px;height:12px;border-radius:3px;background:var(--accent-fill);color:#2B1405;font-size:7pt;font-weight:800;">✓</span>
+                  Requesting me directly
+                </label>
+                <label style="display: flex; align-items: center; gap: 6px; font-weight: 600; color: var(--text);">
+                  <span style="display:inline-flex;align-items:center;justify-content:center;width:12px;height:12px;border-radius:3px;background:var(--accent-fill);color:#2B1405;font-size:7pt;font-weight:800;">✓</span>
+                  Requesting a group / team I belong to
+                </label>
+                <label style="display: flex; align-items: center; gap: 6px; font-weight: 600; color: var(--text);">
+                  <span style="display:inline-flex;align-items:center;justify-content:center;width:12px;height:12px;border-radius:3px;background:var(--accent-fill);color:#2B1405;font-size:7pt;font-weight:800;">✓</span>
+                  @mentions me (body or comments)
+                </label>
+                <label style="display: flex; align-items: center; gap: 6px; color: var(--text-secondary);">
+                  <span style="display:inline-block;width:12px;height:12px;border-radius:3px;border:1px solid var(--line-strong);"></span>
+                  Authored by me (any identity)
+                </label>
+                <div style="margin-top: 4px; padding-top: 5px; border-top: 1px solid var(--line); display: flex; align-items: center; justify-content: space-between;">
+                  <span style="font-size: 6.7pt; color: var(--text-dim);">Match triggers:</span>
+                  <span class="fb-seg"><span class="active">Any (OR)</span><span>All (AND)</span></span>
+                </div>
+              </div>
+            </div>
+
+            <!-- Column 2: Labels & Teams -->
+            <div style="border-left: 1px solid var(--line); padding-left: 11px;">
+              <div class="sb-sec" style="padding: 0; margin: 0 0 6px 0;">Labels (Multi-Select)</div>
+              <div style="display: flex; gap: 4px; flex-wrap: wrap; margin-bottom: 8px;">
+                <span class="chip bad" style="border: 1px solid var(--bad);">✓ security</span>
+                <span class="chip neutral">backend</span>
+                <span class="chip neutral">ui</span>
+                <span class="chip neutral">bug</span>
+                <span class="chip neutral">ready-for-review</span>
+                <span class="chip neutral">dependencies</span>
+              </div>
+              <div class="sb-sec" style="padding: 0; margin: 4px 0 5px 0;">My Resolved Teams (6)</div>
+              <div style="display: flex; gap: 4px; flex-wrap: wrap;">
+                <span class="chip violet" style="border: 1px solid var(--secondary);">✓ @core-security</span>
+                <span class="chip violet">@platform-eng</span>
+                <span class="chip violet">@apple-clients</span>
+                <span class="chip neutral">@release-ops</span>
+              </div>
+            </div>
+
+            <!-- Column 3: Repos, State & CI -->
+            <div style="border-left: 1px solid var(--line); padding-left: 11px;">
+              <div class="sb-sec" style="padding: 0; margin: 0 0 6px 0;">State, Checks &amp; Scope</div>
+              <div style="display: flex; flex-direction: column; gap: 5px; font-size: 7.3pt;">
+                <div style="display: flex; justify-content: space-between; align-items: center;">
+                  <span style="color: var(--text-dim);">PR State</span>
+                  <span class="fb-seg"><span class="active">Open</span><span>Draft</span><span>Closed</span></span>
+                </div>
+                <div style="display: flex; justify-content: space-between; align-items: center;">
+                  <span style="color: var(--text-dim);">CI Status</span>
+                  <span class="fb-seg"><span class="active">Pass</span><span>Fail</span><span>Any</span></span>
+                </div>
+                <div style="display: flex; justify-content: space-between; align-items: center;">
+                  <span style="color: var(--text-dim);">Accounts</span>
+                  <span class="chip neutral">All Enabled (2) ▾</span>
+                </div>
+                <div style="display: flex; justify-content: space-between; align-items: center;">
+                  <span style="color: var(--text-dim);">Age</span>
+                  <span class="chip neutral">Any · Stale &gt; 5d</span>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Preview Result Count Bar -->
+        <div style="margin-top: 8px; display: flex; justify-content: space-between; font-size: 7.2pt; color: var(--text-dim); padding: 0 2px;">
+          <span>Matching <strong>4 pull requests</strong> across 2 accounts (filtered locally in &lt; 2 ms)</span>
+          <span>Click <strong>Save Filter…</strong> to pin this slice to the sidebar</span>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div class="grid-3 mt-10">
+    <div class="callout-item"><span class="pin">1</span><div><strong>Active filter tokens</strong> clear individually or reset to the two default queues in one click.</div></div>
+    <div class="callout-item"><span class="pin violet">2</span><div><strong>Opaque popover</strong> honors the two-layer translucency budget while exposing all 7 axes.</div></div>
+    <div class="callout-item"><span class="pin ink">3</span><div><strong>Local sub-2 ms evaluation</strong> filters synced PRs in memory with zero extra API calls.</div></div>
+  </div>
+
+  <!-- Exact Filtering Semantics Table -->
+  <table class="doc-table mt-10">
+    <thead>
+      <tr>
+        <th style="width: 21%;">Filter Axis</th>
+        <th style="width: 34%;">GitHub Data Source (Per Account)</th>
+        <th style="width: 45%;">Matching Rule &amp; Composition Semantics</th>
+      </tr>
+    </thead>
+    <tbody>
+      <tr class="hl">
+        <td><strong>Default Queue 1:<br>Needs My Approval</strong></td>
+        <td class="td-mono">requested_reviewers, requested_teams, reviews, mentions</td>
+        <td>Open, non-draft PR authored by someone else where user is directly requested, in a requested team, or <code>@mentioned</code>, and user's latest review is not <code>APPROVED</code>.</td>
+      </tr>
+      <tr class="hl">
+        <td><strong>Default Queue 2:<br>My PRs Waiting</strong></td>
+        <td class="td-mono">user.login, reviews[], draft</td>
+        <td>Open PR authored by any authenticated login across the user's configured accounts that has not yet met approval readiness (or is awaiting re-review).</td>
+      </tr>
+      <tr>
+        <td><strong>Label Filter</strong></td>
+        <td class="td-mono">labels[].name</td>
+        <td>Multi-select include or exclude (<code>-label:wip</code>). Multiple included labels combine with <strong>OR</strong> (or toggleable <strong>AND</strong>).</td>
+      </tr>
+      <tr>
+        <td><strong>@mentions</strong></td>
+        <td class="td-mono">title, body, issue_comments, review_comments</td>
+        <td>Word-boundary match on <code>@&lt;accountLogin&gt;</code> matched specifically against the identity belonging to that repository's GitHub host.</td>
+      </tr>
+      <tr>
+        <td><strong>Requesting Me</strong></td>
+        <td class="td-mono">requested_reviewers[].login</td>
+        <td>Exact match on the authenticated username for that account, preserved even if the user commented without approving.</td>
+      </tr>
+      <tr>
+        <td><strong>Requesting My Teams</strong></td>
+        <td class="td-mono">GET /user/teams × requested_teams[]</td>
+        <td>Resolves every org team slug the user belongs to per account (<code>org/slug</code>) and intersects against <code>requested_teams</code> on each PR.</td>
+      </tr>
+    </tbody>
+  </table>
+
+  <div class="run-foot">
+    <span>wPRangler Concept Paper · December 2026 · MIT License</span>
+    <span class="pg-num">9</span>
+  </div>
+</section>
+
+<!-- ==================== PAGE 10: MULTI-ACCOUNT KEYCHAIN & OPT-IN DOTFILES ==================== -->
+<section class="page">
+  <div class="run-head">
+    <div class="run-brand">
+      <svg width="13" height="13" viewBox="0 0 40 40"><polygon points="20,2 36,11 36,29 20,38 4,29 4,11" fill="#1E181A" stroke="#FF7A1A" stroke-width="4"/></svg>
+      wPRangler
+    </div>
+    <div>8 · Accounts &amp; Preferences</div>
+  </div>
+
+  <div class="kicker">8 · Multi-Account Auth &amp; Opt-In Home Directory Discovery</div>
+  <h2 class="page-title">Keychain by default; dotfiles only when you ask</h2>
+  <p class="lede">
+    Users add as many GitHub and GitHub Enterprise Server accounts as they need, storing every token in
+    Apple Keychain. On macOS, an explicit preference — strictly <strong>off by default</strong> — optionally
+    discovers tokens from the same standard Git/CLI home-directory files used by your Git framework.
+  </p>
+
+  <!-- Settings › Accounts Mockup -->
+  <div style="position: relative;">
+    <span class="pin pin-abs" style="top: 52px; right: -8px;">1</span>
+    <span class="pin pin-abs" style="top: 170px; right: -8px;">2</span>
+    <span class="pin pin-abs violet" style="top: 248px; right: -8px;">3</span>
+
+    <div class="app-win">
+      <div class="win-toolbar">
+        <div class="traffic"><i class="r"></i><i class="y"></i><i class="g"></i></div>
+        <span style="font-weight: 700; font-size: 8.2pt;">Settings — Accounts</span>
+        <span style="width: 40px;"></span>
+      </div>
+
+      <div class="win-body">
+        <!-- Settings Sidebar -->
+        <div class="win-sidebar" style="width: 122px;">
+          <div class="sb-row"><span class="sb-lbl">General</span></div>
+          <div class="sb-row"><span class="sb-lbl">Appearance</span></div>
+          <div class="sb-row selected"><span class="sb-lbl">Accounts</span></div>
+          <div class="sb-row"><span class="sb-lbl">Repositories</span></div>
+          <div class="sb-row"><span class="sb-lbl">Filtering</span></div>
+          <div class="sb-row"><span class="sb-lbl">Advanced</span></div>
+        </div>
+
+        <!-- Settings Form Content Over Ambient Wash -->
+        <div class="win-main-wash" style="display: flex; flex-direction: column; gap: 9px;">
+          <!-- Card 1: Keychain Accounts -->
+          <div class="fb-card">
+            <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 6px;">
+              <div class="sb-sec" style="padding: 0; margin: 0;">Keychain Accounts (Apple Security.framework)</div>
+              <div class="tb-group">
+                <span class="fb-btn">Test All</span>
+                <span class="fb-btn primary">+ Add Account…</span>
+              </div>
+            </div>
+
+            <div style="display: flex; flex-direction: column; gap: 5px;">
+              <div style="display: flex; justify-content: space-between; align-items: center; padding: 6px 8px; background: var(--surface-opaque); border: 1px solid var(--line); border-radius: 6px;">
+                <div>
+                  <strong style="font-size: 7.8pt;">Enterprise Corp</strong>
+                  <span class="pr-key" style="margin-left: 6px; font-size: 7pt;">github.corp.internal</span>
+                  <div style="font-size: 6.7pt; color: var(--text-dim); font-family: var(--font-mono);">@bobby · 4 teams synced · Stored in Keychain</div>
+                </div>
+                <div class="tb-group">
+                  <span class="chip ok"><i class="dot-sm"></i> Connected</span>
+                  <span class="fb-btn">Edit</span>
+                </div>
+              </div>
+
+              <div style="display: flex; justify-content: space-between; align-items: center; padding: 6px 8px; background: var(--surface-opaque); border: 1px solid var(--line); border-radius: 6px;">
+                <div>
+                  <strong style="font-size: 7.8pt;">Personal GitHub</strong>
+                  <span class="pr-key" style="margin-left: 6px; font-size: 7pt;">github.com</span>
+                  <div style="font-size: 6.7pt; color: var(--text-dim); font-family: var(--font-mono);">@bobby-dev · 2 teams synced · Stored in Keychain</div>
+                </div>
+                <div class="tb-group">
+                  <span class="chip ok"><i class="dot-sm"></i> Connected</span>
+                  <span class="fb-btn">Edit</span>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <!-- Card 2: Opt-In Home Directory Discovery (OFF by Default) -->
+          <div class="fb-card">
+            <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 5px;">
+              <div>
+                <div class="sb-sec" style="padding: 0; margin: 0 0 2px 0;">Home Directory Discovery (macOS Only)</div>
+                <div style="font-size: 7.5pt; color: var(--text); font-weight: 600;">Read GitHub tokens from home directory files</div>
+              </div>
+              <div style="display: flex; align-items: center; gap: 6px;">
+                <span class="chip neutral" style="font-weight: 700;">OFF BY DEFAULT</span>
+                <span class="fb-toggle"><i></i></span>
+              </div>
+            </div>
+            <div style="font-size: 7pt; color: var(--text-secondary); line-height: 1.4; margin-bottom: 6px;">
+              When enabled, wPRangler performs a read-only scan of <code>~/.config/gh/hosts.yml</code>,
+              <code>~/.git-credentials</code>, and <code>~/.netrc</code>. Tokens are never copied out or modified unless
+              you explicitly click <strong>Import to Keychain</strong>.
+            </div>
+            <div style="padding: 5px 8px; border-radius: 6px; background: var(--surface-sunken); border: 1px dashed var(--line-strong); font-size: 6.9pt; color: var(--text-dim); display: flex; justify-content: space-between; align-items: center;">
+              <span>When enabled → discovered hosts appear here with source path badge &amp; <code>Import to Keychain</code> action</span>
+              <span class="chip violet">Read-Only</span>
+            </div>
+          </div>
+
+          <!-- Card 3: Appearance Reminder -->
+          <div class="fb-card" style="padding: 7px 11px;">
+            <div style="display: flex; justify-content: space-between; align-items: center;">
+              <div>
+                <div class="sb-sec" style="padding: 0; margin: 0;">Settings › Appearance (No Custom Theming)</div>
+                <div style="font-size: 7pt; color: var(--text-dim);">Standard Apple appearance only — defaults to System.</div>
+              </div>
+              <div class="fb-seg"><span>Light</span><span>Dark</span><span class="active">System</span></div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Worked Example of Supported Home-Directory Files (Zero-Library Swift Parser) -->
+  <div class="grid-2 mt-12">
+    <div>
+      <h3 class="sec-h">Worked Example · Home-Directory Files Parsed</h3>
+      <pre class="code-box"><span class="c"># 1. ~/.config/gh/hosts.yml (pure Swift line parser)</span>
+<span class="k">github.corp.internal</span>:
+  <span class="s">user</span>: bobby
+  <span class="s">oauth_token</span>: <span class="v">ghp_••••••••••••••••••••9a2f</span>
+  <span class="s">git_protocol</span>: https
+
+<span class="c"># 2. ~/.git-credentials (RFC 3986 URL lines)</span>
+https://bobby:<span class="v">ghp_•••••••••••</span>@<span class="k">github.com</span>
+
+<span class="c"># 3. ~/.netrc (machine / login / password tokens)</span>
+<span class="k">machine</span> api.github.com <span class="s">login</span> bobby <span class="s">password</span> <span class="v">ghp_•••</span></pre>
+    </div>
+
+    <div class="doc-card warm">
+      <h4 class="card-h">Precedence &amp; Security Guarantees</h4>
+      <p style="font-size: 8.1pt; margin-bottom: 5px;">
+        <span class="pin" style="width:14px;height:14px;font-size:7pt;margin-right:4px;">1</span><strong>Keychain always wins.</strong> If a host + login already exists in Apple Keychain
+        (<code>kSecClassGenericPassword</code>, service <code>com.wprangler.github</code>,
+        <code>kSecAttrAccessibleWhenUnlockedThisDeviceOnly</code>), dotfile entries for that pair are ignored.
+      </p>
+      <p style="font-size: 8.1pt; margin-bottom: 5px;">
+        <span class="pin" style="width:14px;height:14px;font-size:7pt;margin-right:4px;">2</span><strong>Strict opt-in toggle.</strong> Turning the preference <em>Off</em> immediately zeroes
+        discovered tokens in memory while keeping Keychain-stored accounts untouched.
+      </p>
+      <p style="font-size: 8.1pt; margin: 0;">
+        <span class="pin violet" style="width:14px;height:14px;font-size:7pt;margin-right:4px;">3</span><strong>Read-only, zero external parsers.</strong> All three formats are parsed in ~140 lines of pure Swift
+        <code>Foundation</code> code — zero YAML libraries, and dotfiles are never modified.
+      </p>
+    </div>
+  </div>
+
+  <div class="run-foot">
+    <span>wPRangler Concept Paper · December 2026 · MIT License</span>
+    <span class="pg-num">10</span>
+  </div>
+</section>
+
+<!-- ==================== PAGE 11: IPADOS & IOS COMPANION ==================== -->
+<section class="page">
+  <div class="run-head">
+    <div class="run-brand">
+      <svg width="13" height="13" viewBox="0 0 40 40"><polygon points="20,2 36,11 36,29 20,38 4,29 4,11" fill="#1E181A" stroke="#FF7A1A" stroke-width="4"/></svg>
+      wPRangler
+    </div>
+    <div>9 · iPadOS &amp; iOS Companion</div>
+  </div>
+
+  <div class="kicker">9 · Universal Apple Platforms</div>
+  <h2 class="page-title">One SwiftUI codebase, adapted to every screen size</h2>
+  <p class="lede">
+    Following Part Six of the Freebird Style Guide, wPRangler adapts by horizontal size class — never by
+    hard-coded device checks. Compact widths (iPhone, narrow iPad Split View) present a single column with
+    opaque bottom sheets; regular widths (iPad, Mac) unlock the full split-view workbench.
+  </p>
+
+  <!-- Device Showcase Row: iPhone Light + iPhone Dark Sheet + iPad Light -->
+  <div style="display: flex; gap: 13px; align-items: stretch; margin-top: 8px;">
+    <!-- iPhone Light: Dual Queues -->
+    <div class="device-phone" style="display: flex; flex-direction: column;">
+      <div class="ios-status">
+        <span>9:41</span>
+        <div class="ios-island"></div>
+        <span>5G ▮</span>
+      </div>
+      <div style="padding: 4px 10px 6px 10px; display: flex; justify-content: space-between; align-items: center;">
+        <span style="font-size: 13pt; font-weight: 800; letter-spacing: -0.02em;">wPRangler</span>
+        <div style="display: flex; gap: 7px; color: var(--accent); font-weight: 700; font-size: 8pt;">
+          <span>Filter</span>
+          <span>⚙</span>
+        </div>
+      </div>
+
+      <div style="padding: 0 9px 7px 9px;">
+        <div class="fb-seg" style="width: 100%; display: grid; grid-template-columns: 1fr 1fr; text-align: center;">
+          <span class="active" style="padding: 2.5px 3px; font-size: 6.5pt; white-space: nowrap;">Needs Me (7)</span>
+          <span style="padding: 2.5px 3px; font-size: 6.5pt; white-space: nowrap;">My PRs (4)</span>
+        </div>
+      </div>
+
+      <div style="background: var(--surface-opaque); flex: 1; border-top: 1px solid var(--line);">
+        <div style="padding: 6px 9px; background: var(--accent-wash); border-left: 2.5px solid var(--accent); border-bottom: 1px solid var(--line);">
+          <div style="display: flex; justify-content: space-between;">
+            <span class="pr-key">#1482</span>
+            <span class="chip ok" style="font-size: 5.8pt;">4/4 ok</span>
+          </div>
+          <div style="font-weight: 700; margin: 2px 0;">Rotate OAuth signing keys</div>
+          <div style="font-size: 6.3pt; color: var(--text-dim);">core/auth-svc · @core-sec</div>
+        </div>
+        <div style="padding: 6px 9px; border-bottom: 1px solid var(--line);">
+          <div style="display: flex; justify-content: space-between;">
+            <span class="pr-key">#1479</span>
+            <span class="chip warn" style="font-size: 5.8pt;">Pending</span>
+          </div>
+          <div style="font-weight: 500; margin: 2px 0;">GHE secondary rate backoff</div>
+          <div style="font-size: 6.3pt; color: var(--text-dim);">platform/api-gw · @platform</div>
+        </div>
+        <div style="padding: 6px 9px; border-bottom: 1px solid var(--line);">
+          <div style="display: flex; justify-content: space-between;">
+            <span class="pr-key">#892</span>
+            <span class="chip bad" style="font-size: 5.8pt;">CI Fail</span>
+          </div>
+          <div style="font-weight: 500; margin: 2px 0;">Keychain ACL hardening</div>
+          <div style="font-size: 6.3pt; color: var(--text-dim);">mobile/ios-shell · @mention</div>
+        </div>
+        <div style="padding: 6px 9px; border-bottom: 1px solid var(--line);">
+          <div style="display: flex; justify-content: space-between;">
+            <span class="pr-key">#1471</span>
+            <span class="chip ok" style="font-size: 5.8pt;">6/6 ok</span>
+          </div>
+          <div style="font-weight: 500; margin: 2px 0;">Token telemetry spans</div>
+          <div style="font-size: 6.3pt; color: var(--text-dim);">core/auth-svc · Direct</div>
+        </div>
+      </div>
+
+      <div style="height: 14px; display: flex; align-items: center; justify-content: center; background: var(--surface-opaque);">
+        <div style="width: 58px; height: 3px; border-radius: 99px; background: #1D1D20;"></div>
+      </div>
+    </div>
+
+    <!-- iPhone Dark: Quick Review Bottom Sheet -->
+    <div class="device-phone dark" style="display: flex; flex-direction: column;">
+      <div class="ios-status">
+        <span>9:41</span>
+        <div class="ios-island"></div>
+        <span>5G ▮</span>
+      </div>
+      <div style="padding: 4px 10px 8px 10px; opacity: 0.45;">
+        <div style="font-size: 7pt; color: var(--d-accent);">‹ Needs Me</div>
+        <div style="font-weight: 700; font-size: 9pt; margin-top: 2px;">#1482 · Rotate OAuth…</div>
+        <div style="font-size: 6.5pt; color: var(--d-text-dim);">core/auth-svc · +214 −48</div>
+      </div>
+
+      <!-- Opaque Sheet over Scrim (Radius 16, Grabber) -->
+      <div style="flex: 1; background: var(--d-surface-opaque); border-top-left-radius: 15px; border-top-right-radius: 15px; border-top: 1px solid var(--d-line-strong); padding: 7px 10px 10px 10px; display: flex; flex-direction: column; gap: 7px;">
+        <div style="width: 28px; height: 3px; border-radius: 99px; background: rgba(255,255,255,0.28); margin: 0 auto 2px auto;"></div>
+        <div style="display: flex; justify-content: space-between; align-items: center;">
+          <strong style="font-size: 8.4pt;">Quick Review</strong>
+          <span class="pr-key">#1482</span>
+        </div>
+        <div class="fb-seg" style="width: 100%; display: grid; grid-template-columns: 1fr 1fr 1fr; text-align: center; background: var(--d-surface-sunken);">
+          <span style="padding: 3px 2px; font-size: 6.4pt; color: var(--d-text-secondary);">Note</span>
+          <span style="padding: 3px 2px; font-size: 6.4pt; color: var(--d-text-secondary);">Changes</span>
+          <span class="active" style="padding: 3px 2px; font-size: 6.4pt;">Approve</span>
+        </div>
+        <div style="background: var(--d-field); border: 1.2px solid var(--d-accent); border-radius: 6px; padding: 6px; font-size: 6.8pt; color: var(--d-text); min-height: 44px; line-height: 1.38;">
+          LGTM — verified 24h key overlap.
+        </div>
+        <div class="fb-btn" style="justify-content: center; height: 22px; background: var(--d-surface); color: var(--d-text); border-color: var(--d-line-strong);">Open Embedded Web View</div>
+        <div class="fb-btn primary" style="justify-content: center; height: 24px; margin-top: auto;">✓ Submit Approval</div>
+      </div>
+
+      <div style="height: 12px; display: flex; align-items: center; justify-content: center; background: var(--d-surface-opaque);">
+        <div style="width: 58px; height: 3px; border-radius: 99px; background: #ECECEF;"></div>
+      </div>
+    </div>
+
+    <!-- iPad Regular Width: 3-Pane Split -->
+    <div class="device-ipad" style="min-width: 0;">
+      <div class="ios-status" style="background: var(--bar); border-bottom: 1px solid var(--line); padding: 0 8px; font-size: 6.2pt;">
+        <span>9:41</span>
+        <span style="color: var(--text-dim); font-weight: 600;">iPad · Regular (44pt Touch)</span>
+        <span>Wi-Fi 100%</span>
+      </div>
+      <div style="display: flex; flex: 1; min-width: 0;">
+        <!-- Mini Sidebar -->
+        <div style="width: 72px; flex-shrink: 0; padding: 6px 4px; border-right: 1px solid var(--line); background: rgba(255,255,255,0.34);">
+          <div class="sb-sec" style="font-size: 5.1pt; padding: 0 3px;">Queues</div>
+          <div class="sb-row selected" style="font-size: 5.9pt; padding: 3.5px 4px; gap: 2px;"><span>Needs Me</span><span class="sb-cnt" style="font-size: 5.7pt;">7</span></div>
+          <div class="sb-row" style="font-size: 5.9pt; padding: 3.5px 4px; gap: 2px;"><span>My PRs</span><span class="sb-cnt" style="font-size: 5.7pt;">4</span></div>
+          <div class="sb-sec" style="font-size: 5.1pt; padding: 0 3px;">Filters</div>
+          <div class="sb-row" style="font-size: 5.9pt; padding: 3px 4px; gap: 2px;"><span>@me</span><span class="sb-cnt" style="font-size: 5.7pt;">3</span></div>
+          <div class="sb-row" style="font-size: 5.9pt; padding: 3px 4px; gap: 2px;"><span>Teams</span><span class="sb-cnt" style="font-size: 5.7pt;">4</span></div>
+          <div class="sb-row" style="font-size: 5.9pt; padding: 3px 4px; gap: 2px;"><span>security</span><span class="sb-cnt" style="font-size: 5.7pt;">2</span></div>
+        </div>
+        <!-- PR List -->
+        <div style="width: 96px; flex-shrink: 0; background: var(--surface-opaque); border-right: 1px solid var(--line-strong);">
+          <div class="queue-band" style="font-size: 5.2pt; padding: 4px 5px;"><span class="disc-hdr" style="gap: 3px;"><svg class="disc-tri" width="6" height="6" viewBox="0 0 10 10" fill="currentColor"><polygon points="1.5,2.5 8.5,2.5 5,7.8"/></svg>Needs Me · 7</span></div>
+          <div style="padding: 5px; background: var(--accent-wash); border-left: 2px solid var(--accent); border-bottom: 1px solid var(--line);">
+            <div class="pr-key" style="font-size: 6pt;">#1482</div>
+            <div style="font-weight: 700; font-size: 6.2pt; margin-top: 1px;">Rotate OAuth keys</div>
+          </div>
+          <div style="padding: 5px; border-bottom: 1px solid var(--line);">
+            <div class="pr-key" style="font-size: 6pt;">#1479</div>
+            <div style="font-size: 6.2pt; margin-top: 1px;">GHE retry backoff</div>
+          </div>
+          <div style="padding: 5px; border-bottom: 1px solid var(--line);">
+            <div class="pr-key" style="font-size: 6pt;">#892</div>
+            <div style="font-size: 6.2pt; margin-top: 1px;">Keychain ACL fix</div>
+          </div>
+          <div class="queue-band" style="font-size: 5.2pt; padding: 4px 5px;"><span class="disc-hdr" style="gap: 3px;"><svg class="disc-tri" width="6" height="6" viewBox="0 0 10 10" fill="currentColor"><polygon points="1.5,2.5 8.5,2.5 5,7.8"/></svg>My PRs · 4</span></div>
+          <div style="padding: 5px;">
+            <div class="pr-key" style="font-size: 6pt;">#1490</div>
+            <div style="font-size: 6.2pt; margin-top: 1px;">Dual-queue list</div>
+          </div>
+        </div>
+        <!-- Detail Pane -->
+        <div style="flex: 1; min-width: 0; padding: 7px 7px; display: flex; flex-direction: column; gap: 6px;">
+          <div style="display: flex; justify-content: space-between; align-items: flex-start; gap: 4px;">
+            <strong style="font-size: 7.4pt; line-height: 1.2;">Rotate OAuth signing keys</strong>
+            <span class="chip ok" style="font-size: 5.5pt; flex-shrink: 0;">4/4 ok</span>
+          </div>
+          <div class="fb-card" style="padding: 5px 6px; font-size: 6.1pt; line-height: 1.4; color: var(--text-secondary);">
+            <strong>core/auth-svc</strong> · @elena · +214 −48<br>
+            Req: <code>@bobby</code>, <code>@core-sec</code>
+          </div>
+          <div class="fb-card" style="padding: 6px 6px; flex: 1; display: flex; flex-direction: column; justify-content: space-between;">
+            <div style="font-size: 6.1pt; line-height: 1.38; color: var(--text-dim);">Open <strong>Web View</strong> for inline diffs or approve below:</div>
+            <div style="display: flex; gap: 4px; margin-top: 6px;">
+              <span class="fb-btn" style="flex: 1; justify-content: center; font-size: 6pt; padding: 0 4px;">Web View</span>
+              <span class="fb-btn primary" style="flex: 1; justify-content: center; font-size: 6pt; padding: 0 4px;">Approve</span>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Platform Capability Matrix -->
+  <table class="doc-table mt-14">
+    <thead>
+      <tr>
+        <th style="width: 22%;">Capability</th>
+        <th style="width: 26%;">macOS (15+)</th>
+        <th style="width: 26%;">iPadOS (18+)</th>
+        <th style="width: 26%;">iOS / iPhone (18+)</th>
+      </tr>
+    </thead>
+    <tbody>
+      <tr>
+        <td><strong>Shell &amp; Navigation</strong></td>
+        <td><code>NavigationSplitView</code> + unified toolbar + 22pt status bar</td>
+        <td><code>NavigationSplitView</code> (3-pane regular, 1-col in Split View)</td>
+        <td><code>NavigationStack</code> + segmented queue switch + opaque sheets</td>
+      </tr>
+      <tr class="hl">
+        <td><strong>Token Storage</strong></td>
+        <td>Apple Keychain (primary)</td>
+        <td>Apple Keychain (primary)</td>
+        <td>Apple Keychain (primary)</td>
+      </tr>
+      <tr>
+        <td><strong>$HOME Dotfile Scan</strong></td>
+        <td><strong>Opt-in (OFF by default)</strong> in Settings › Accounts</td>
+        <td>Not applicable (iPadOS sandbox)</td>
+        <td>Not applicable (iOS sandbox)</td>
+      </tr>
+      <tr>
+        <td><strong>PR Web &amp; Browser</strong></td>
+        <td>Inline <code>WKWebView</code> tab + <code>NSWorkspace</code> browser handoff</td>
+        <td>Inline <code>WKWebView</code> tab + Safari / default browser</td>
+        <td>Modal <code>WKWebView</code> sheet + <code>SFSafariViewController</code> / Safari</td>
+      </tr>
+      <tr>
+        <td><strong>Touch &amp; Keyboard</strong></td>
+        <td>Full keyboard shortcuts (<code>⌘F</code>, <code>⌘R</code>, <code>⌘O</code>, arrows)</td>
+        <td>44×44pt touch hit boxes + hardware keyboard shortcuts</td>
+        <td>44×44pt touch targets, swipe actions, pull-to-refresh</td>
+      </tr>
+    </tbody>
+  </table>
+
+  <div class="run-foot">
+    <span>wPRangler Concept Paper · December 2026 · MIT License</span>
+    <span class="pg-num">11</span>
+  </div>
+</section>
+
+<!-- ==================== PAGE 12: ZERO-DEPENDENCY ARCHITECTURE ==================== -->
+<section class="page">
+  <div class="run-head">
+    <div class="run-brand">
+      <svg width="13" height="13" viewBox="0 0 40 40"><polygon points="20,2 36,11 36,29 20,38 4,29 4,11" fill="#1E181A" stroke="#FF7A1A" stroke-width="4"/></svg>
+      wPRangler
+    </div>
+    <div>10 · Architecture</div>
+  </div>
+
+  <div class="kicker">10 · Zero-Dependency Software Architecture</div>
+  <h2 class="page-title">Small, isolated layers built strictly on Apple SDKs</h2>
+  <p class="lede">
+    Every responsibility sits behind a focused Swift protocol so network transport, Keychain persistence,
+    dotfile discovery, and filtering can be unit-tested offline without touching live GitHub servers or
+    importing a single third-party library.
+  </p>
+
+  <!-- Layered Architecture SVG Diagram -->
+  <div class="doc-card warm" style="padding: 12px 14px;">
+    <svg width="100%" viewBox="0 0 680 218" xmlns="http://www.w3.org/2000/svg" style="display: block;">
+      <!-- Layer 1: Presentation -->
+      <rect x="6" y="6" width="668" height="56" rx="8" fill="#FFFFFF" stroke="rgba(0,0,0,0.14)" stroke-width="1"/>
+      <text x="16" y="21" font-family="-apple-system, sans-serif" font-size="8" font-weight="700" fill="#C44A08" letter-spacing="1">PRESENTATION LAYER · SWIFTUI + OBSERVATION</text>
+      <rect x="16" y="28" width="148" height="26" rx="5" fill="#FFF1E6" stroke="#FF7A1A" stroke-width="1"/>
+      <text x="90" y="44" text-anchor="middle" font-family="-apple-system, sans-serif" font-size="9" font-weight="600" fill="#2B1405">Adaptive Shell &amp; Queues</text>
+      <rect x="174" y="28" width="142" height="26" rx="5" fill="#FBF8F5" stroke="rgba(0,0,0,0.16)"/>
+      <text x="245" y="44" text-anchor="middle" font-family="-apple-system, sans-serif" font-size="9" font-weight="600" fill="#1D1D20">Filter Bar &amp; Popover</text>
+      <rect x="326" y="28" width="164" height="26" rx="5" fill="#FBF8F5" stroke="rgba(0,0,0,0.16)"/>
+      <text x="408" y="44" text-anchor="middle" font-family="-apple-system, sans-serif" font-size="9" font-weight="600" fill="#1D1D20">Quick Review &amp; WKWebView</text>
+      <rect x="500" y="28" width="164" height="26" rx="5" fill="#F0ECFF" stroke="#7353E0"/>
+      <text x="582" y="44" text-anchor="middle" font-family="-apple-system, sans-serif" font-size="9" font-weight="600" fill="#5B3FC4">WPRTheme (Light/Dark/Sys)</text>
+
+      <!-- Arrows 1->2 -->
+      <path d="M180 62 V78 M340 62 V78 M500 62 V78" stroke="#6B6F78" stroke-width="1.3" stroke-dasharray="3,2"/>
+      <polygon points="180,81 176,75 184,75" fill="#6B6F78"/>
+      <polygon points="340,81 336,75 344,75" fill="#6B6F78"/>
+      <polygon points="500,81 496,75 504,75" fill="#6B6F78"/>
+
+      <!-- Layer 2: Domain & State -->
+      <rect x="6" y="82" width="668" height="56" rx="8" fill="#FFFFFF" stroke="rgba(0,0,0,0.14)" stroke-width="1"/>
+      <text x="16" y="97" font-family="-apple-system, sans-serif" font-size="8" font-weight="700" fill="#5B3FC4" letter-spacing="1">DOMAIN &amp; STATE LAYER · PURE SWIFT (ZERO UI / NETWORK COUPLING)</text>
+      <rect x="16" y="104" width="152" height="26" rx="5" fill="#FBF8F5" stroke="rgba(0,0,0,0.16)"/>
+      <text x="92" y="120" text-anchor="middle" font-family="-apple-system, sans-serif" font-size="9" font-weight="600" fill="#1D1D20">PRStore (@Observable)</text>
+      <rect x="178" y="104" width="158" height="26" rx="5" fill="#FFF1E6" stroke="#FF7A1A"/>
+      <text x="257" y="120" text-anchor="middle" font-family="-apple-system, sans-serif" font-size="9" font-weight="600" fill="#2B1405">PRFilterEngine (Pure)</text>
+      <rect x="346" y="104" width="154" height="26" rx="5" fill="#FBF8F5" stroke="rgba(0,0,0,0.16)"/>
+      <text x="423" y="120" text-anchor="middle" font-family="-apple-system, sans-serif" font-size="9" font-weight="600" fill="#1D1D20">AccountCoordinator</text>
+      <rect x="510" y="104" width="154" height="26" rx="5" fill="#FBF8F5" stroke="rgba(0,0,0,0.16)"/>
+      <text x="587" y="120" text-anchor="middle" font-family="-apple-system, sans-serif" font-size="9" font-weight="600" fill="#1D1D20">TeamResolver &amp; Sync</text>
+
+      <!-- Arrows 2->3 -->
+      <path d="M120 138 V154 M290 138 V154 M460 138 V154 M600 138 V154" stroke="#6B6F78" stroke-width="1.3"/>
+      <polygon points="120,157 116,151 124,151" fill="#6B6F78"/>
+      <polygon points="290,157 286,151 294,151" fill="#6B6F78"/>
+      <polygon points="460,157 456,151 464,151" fill="#6B6F78"/>
+      <polygon points="600,157 596,151 604,151" fill="#6B6F78"/>
+
+      <!-- Layer 3: Apple Infrastructure -->
+      <rect x="6" y="158" width="668" height="54" rx="8" fill="#181517"/>
+      <text x="16" y="173" font-family="-apple-system, sans-serif" font-size="8" font-weight="700" fill="#FFA51F" letter-spacing="1">INFRASTRUCTURE ADAPTERS · APPLE FIRST-PARTY FRAMEWORKS ONLY</text>
+      <rect x="16" y="180" width="166" height="24" rx="5" fill="rgba(255,255,255,0.08)" stroke="rgba(255,255,255,0.18)"/>
+      <text x="99" y="195" text-anchor="middle" font-family="-apple-system, sans-serif" font-size="8.5" font-weight="600" fill="#ECECEF">GitHubAPIClient (URLSession)</text>
+      <rect x="192" y="180" width="162" height="24" rx="5" fill="rgba(255,122,26,0.20)" stroke="#FF8A33"/>
+      <text x="273" y="195" text-anchor="middle" font-family="-apple-system, sans-serif" font-size="8.5" font-weight="600" fill="#FFFFFF">KeychainStore (Security)</text>
+      <rect x="364" y="180" width="164" height="24" rx="5" fill="rgba(160,139,255,0.18)" stroke="#A08BFF"/>
+      <text x="446" y="195" text-anchor="middle" font-family="-apple-system, sans-serif" font-size="8.5" font-weight="600" fill="#FFFFFF">HomeDotfileScanner (macOS)</text>
+      <rect x="538" y="180" width="126" height="24" rx="5" fill="rgba(255,255,255,0.08)" stroke="rgba(255,255,255,0.18)"/>
+      <text x="601" y="195" text-anchor="middle" font-family="-apple-system, sans-serif" font-size="8.5" font-weight="600" fill="#ECECEF">LocalCache (JSON)</text>
+    </svg>
+  </div>
+
+  <!-- Apple-Only Framework Audit Table -->
+  <h3 class="sec-h mt-12">Security &amp; Compliance Framework Audit (Complete Import List)</h3>
+  <table class="doc-table">
+    <thead>
+      <tr>
+        <th style="width: 22%;">Apple Framework</th>
+        <th style="width: 14%;">Origin</th>
+        <th style="width: 64%;">Exact Usage Inside wPRangler</th>
+      </tr>
+    </thead>
+    <tbody>
+      <tr>
+        <td class="td-mono">SwiftUI + Observation</td>
+        <td class="td-ok">Apple SDK</td>
+        <td>All UI views, <code>WPRTheme</code> tokens, adaptive macOS/iPadOS/iOS navigation, reactive state.</td>
+      </tr>
+      <tr>
+        <td class="td-mono">Foundation (URLSession)</td>
+        <td class="td-ok">Apple SDK</td>
+        <td>GitHub REST v3 / GraphQL HTTPS client, <code>ETag</code> conditional caching, Codable JSON cache, pure-Swift dotfile parsers.</td>
+      </tr>
+      <tr class="hl">
+        <td class="td-mono">Security</td>
+        <td class="td-ok">Apple SDK</td>
+        <td><code>SecItemAdd / CopyMatching / Update / Delete</code> for all GitHub Personal Access Tokens.</td>
+      </tr>
+      <tr>
+        <td class="td-mono">WebKit</td>
+        <td class="td-ok">Apple SDK</td>
+        <td><code>WKWebView</code> embedded PR viewer tab; isolated from Keychain API tokens.</td>
+      </tr>
+      <tr>
+        <td class="td-mono">OSLog / UserNotifications</td>
+        <td class="td-ok">Apple SDK</td>
+        <td>Redacted privacy-safe diagnostics (tokens never logged) and optional local review notifications.</td>
+      </tr>
+      <tr>
+        <td class="td-mono">Third-Party Packages</td>
+        <td class="td-ok">0 (None)</td>
+        <td><strong>Zero external dependencies.</strong> No SwiftPM remote URLs, no binary XCFrameworks, no ActiveUI.</td>
+      </tr>
+    </tbody>
+  </table>
+
+  <div class="grid-2 mt-12">
+    <div class="doc-card warm">
+      <h4 class="card-h">Rate-Limit &amp; Enterprise Network Hygiene</h4>
+      <p style="margin: 0; font-size: 8.2pt;">
+        Every repository poll attaches <code>If-None-Match</code> using the last response's <code>ETag</code> —
+        unchanged repos return <code>304 Not Modified</code> at <strong>zero rate-limit cost</strong>. Because
+        <code>URLSession</code> uses Apple's native TLS stack, corporate root CAs, MDM proxies, and VPN split
+        tunnels work out of the box without configuration.
+      </p>
+    </div>
+    <div class="doc-card warm">
+      <h4 class="card-h">GitHub API Endpoints Consumed (v1)</h4>
+      <p style="margin: 0; font-size: 8.1pt; font-family: var(--font-mono); line-height: 1.55;">
+        GET /user &amp; GET /user/teams<br>
+        GET /repos/{owner}/{repo}/pulls?state=open<br>
+        GET /repos/{owner}/{repo}/pulls/{n}/reviews<br>
+        GET /repos/{owner}/{repo}/commits/{sha}/check-runs<br>
+        POST /repos/{owner}/{repo}/pulls/{n}/reviews
+      </p>
+    </div>
+  </div>
+
+  <div class="run-foot">
+    <span>wPRangler Concept Paper · December 2026 · MIT License</span>
+    <span class="pg-num">12</span>
+  </div>
+</section>
+
+<!-- ==================== PAGE 13: DATA MODEL, ROADMAP & OPEN QUESTIONS ==================== -->
+<section class="page">
+  <div class="run-head">
+    <div class="run-brand">
+      <svg width="13" height="13" viewBox="0 0 40 40"><polygon points="20,2 36,11 36,29 20,38 4,29 4,11" fill="#1E181A" stroke="#FF7A1A" stroke-width="4"/></svg>
+      wPRangler
+    </div>
+    <div>11 · Data Model &amp; Roadmap</div>
+  </div>
+
+  <div class="kicker">11 · Persistence, Phased Delivery &amp; Sign-Off</div>
+  <h2 class="page-title">Clean data boundaries and a clear path to v1.0</h2>
+  <p class="lede">
+    Secrets live strictly in Keychain, watched repository config and cached PR metadata sit in Application
+    Support JSON (safe for instant offline launch), and delivery splits cleanly into four v1 engineering phases
+    followed by the v2 native diff workbench.
+  </p>
+
+  <!-- Core Entities Table -->
+  <table class="doc-table">
+    <thead>
+      <tr>
+        <th style="width: 19%;">Model Entity</th>
+        <th style="width: 45%;">Key Fields</th>
+        <th style="width: 20%;">Storage</th>
+        <th style="width: 16%;">Owner</th>
+      </tr>
+    </thead>
+    <tbody>
+      <tr class="hl">
+        <td class="td-mono">GitHubAccount</td>
+        <td><code>id</code>, <code>label</code>, <code>apiBaseURL</code>, <code>login</code>, <code>source</code> (<code>keychain</code> | <code>dotfile</code>), <code>isEnabled</code></td>
+        <td>Metadata JSON + <strong>Keychain secret</strong></td>
+        <td>User / App</td>
+      </tr>
+      <tr>
+        <td class="td-mono">WatchedRepo</td>
+        <td><code>id</code>, <code>accountID</code>, <code>owner</code>, <code>name</code>, <code>lastETag</code>, <code>lastSyncedAt</code></td>
+        <td>App Support JSON</td>
+        <td>User</td>
+      </tr>
+      <tr>
+        <td class="td-mono">PullRequest</td>
+        <td><code>number</code>, <code>title</code>, <code>author</code>, <code>labels[]</code>, <code>requestedReviewers[]</code>, <code>requestedTeams[]</code>, <code>mentionsMe</code>, <code>ciState</code>, <code>reviewSummary</code>, <code>htmlURL</code></td>
+        <td>Local Cache JSON</td>
+        <td>GitHub API</td>
+      </tr>
+      <tr>
+        <td class="td-mono">TeamMembership</td>
+        <td><code>accountID</code>, <code>org</code>, <code>slug</code>, <code>name</code> (refreshed per sync)</td>
+        <td>Local Cache JSON</td>
+        <td>GitHub API</td>
+      </tr>
+      <tr>
+        <td class="td-mono">FilterSpec</td>
+        <td><code>queue</code>, <code>labels</code>, <code>triggers</code> (<code>direct</code>, <code>team</code>, <code>mention</code>), <code>triggerMode</code>, <code>repoIDs</code>, <code>ciStates</code>, <code>searchText</code></td>
+        <td>App Support (Saved)</td>
+        <td>User</td>
+      </tr>
+    </tbody>
+  </table>
+
+  <!-- Delivery Roadmap (Hollow Planned Bars per Spec Standard) -->
+  <h3 class="sec-h mt-12">Planned Delivery Phases (Hollow Bars — Awaiting Concept Sign-Off)</h3>
+  <div class="doc-card warm" style="padding: 8px 12px;">
+    <div class="rm-row" style="border-bottom: 1.2px solid var(--text); font-size: 7pt; font-weight: 700; text-transform: uppercase; letter-spacing: 0.08em; color: var(--text-dim); padding-top: 2px;">
+      <span>Phase</span>
+      <span style="display: flex; justify-content: space-between;"><span>Wk 1–2</span><span>Wk 3–4</span><span>Wk 5–6</span><span>Wk 7–8</span><span>v2.0</span></span>
+      <span style="text-align: right;">Milestone</span>
+    </div>
+    <div class="rm-row">
+      <strong>1 · Foundations &amp; Auth</strong>
+      <div class="rm-track"><div class="rm-bar" style="left: 0%; width: 24%;"></div></div>
+      <span style="text-align: right; font-size: 7.4pt; color: var(--text-dim);">Keychain + Theme</span>
+    </div>
+    <div class="rm-row">
+      <strong>2 · Sync &amp; Filter Engine</strong>
+      <div class="rm-track"><div class="rm-bar" style="left: 20%; width: 26%;"></div></div>
+      <span style="text-align: right; font-size: 7.4pt; color: var(--text-dim);">Dual Queues Live</span>
+    </div>
+    <div class="rm-row">
+      <strong>3 · Mac, iPad &amp; iOS Views</strong>
+      <div class="rm-track"><div class="rm-bar" style="left: 42%; width: 28%;"></div></div>
+      <span style="text-align: right; font-size: 7.4pt; color: var(--text-dim);">Review + WebView</span>
+    </div>
+    <div class="rm-row">
+      <strong>4 · Hardening &amp; v1.0 Ship</strong>
+      <div class="rm-track"><div class="rm-bar" style="left: 66%; width: 16%;"></div></div>
+      <span style="text-align: right; font-size: 7.4pt; color: var(--accent); font-weight: 700;">v1.0 Release</span>
+    </div>
+    <div class="rm-row" style="border-bottom: none; padding-bottom: 2px;">
+      <strong style="color: var(--secondary);">5 · v2.0 Native Diffs</strong>
+      <div class="rm-track"><div class="rm-bar v2" style="left: 82%; width: 18%;"></div></div>
+      <span style="text-align: right; font-size: 7.4pt; color: var(--secondary); font-weight: 700;">v2.0 Workbench</span>
+    </div>
+  </div>
+
+  <!-- Open Questions & Sign-Off -->
+  <div class="grid-asym mt-12">
+    <div class="doc-card">
+      <h4 class="card-h">Open Questions Before Phase 1 Engineering</h4>
+      <p style="font-size: 8.2pt; margin-bottom: 5px;">
+        <strong>1. GitHub API protocol (REST v3 vs. GraphQL):</strong> REST v3 works identically across older
+        GitHub Enterprise Server builds and supports 0-cost ETag 304 caching; GraphQL fetches PR + reviews +
+        checks in fewer round trips. <em>Recommendation:</em> REST v3 primary for universal GHE compatibility.
+      </p>
+      <p style="font-size: 8.2pt; margin-bottom: 5px;">
+        <strong>2. iCloud Keychain sync for iPad/iPhone:</strong> Should tokens default to device-only
+        (<code>ThisDeviceOnly</code>, strictest for corporate devices) with an optional user toggle to allow
+        iCloud Keychain sync for personal accounts? <em>Recommendation:</em> Device-only default.
+      </p>
+      <p style="font-size: 8.2pt; margin: 0;">
+        <strong>3. macOS Menu Bar companion:</strong> Should v1.0 include an optional macOS menu bar badge
+        showing the count of PRs needing your approval? <em>Recommendation:</em> Optional toggle in Settings › General.
+      </p>
+    </div>
+
+    <div class="dark-plate" style="display: flex; flex-direction: column; justify-content: space-between;">
+      <div>
+        <div class="plate-kicker">License &amp; Next Step</div>
+        <p style="font-size: 8.6pt; line-height: 1.48; margin-bottom: 8px;">
+          All code, specifications, and build scripts for <strong>wPRangler</strong> are released under the
+          <strong>MIT License</strong> (see repository root <code>LICENSE</code>).
+        </p>
+        <p style="font-size: 8.4pt; line-height: 1.45;">
+          Once this Concept Paper and the three open questions are approved, Phase 1 creates the universal
+          SwiftUI app target, <code>WPRTheme</code>, <code>KeychainTokenStore</code>, and the opt-in
+          <code>HomeDotfileScanner</code> with full unit test coverage.
+        </p>
+      </div>
+      <div style="margin-top: 10px; padding-top: 8px; border-top: 1px solid rgba(255,255,255,0.14); font-family: var(--font-mono); font-size: 7.3pt; color: #FFA51F;">
+        Status: Concept Paper v1.0 · Ready for Review
+      </div>
+    </div>
+  </div>
+
+  <div class="run-foot">
+    <span>wPRangler Concept Paper · December 2026 · MIT License</span>
+    <span class="pg-num">13</span>
+  </div>
+</section>
+
+</body>
+</html>
