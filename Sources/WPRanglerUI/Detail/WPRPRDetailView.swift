@@ -1,0 +1,324 @@
+// SPDX-License-Identifier: MIT
+
+import SwiftUI
+import WPRanglerCore
+
+/// Tabs available inside the PR Detail Inspector (styled as Freebird `.words` tabs).
+public enum PRDetailTab: String, CaseIterable, Identifiable, Sendable {
+    case overview
+    case checks
+    case files
+    case webView
+
+    public var id: String { rawValue }
+
+    public var title: String {
+        switch self {
+        case .overview: return "Overview"
+        case .checks: return "Checks"
+        case .files: return "Files"
+        case .webView: return "Embedded Web View"
+        }
+    }
+}
+
+/// Pull Request detail inspector displaying metadata, CI checks, changed files summary,
+/// embedded `WKWebView`, and the in-app Quick Review composer over the Freebird wash.
+public struct WPRPRDetailView: View {
+    @Environment(\.colorScheme) private var colorScheme
+    @Environment(\.colorSchemeContrast) private var contrast
+
+    @Bindable public var store: PRStore
+    public let evaluated: EvaluatedPullRequest
+    @Binding public var activeTab: PRDetailTab
+    public var onOpenInBrowser: (URL) -> Void
+
+    public init(
+        store: PRStore,
+        evaluated: EvaluatedPullRequest,
+        activeTab: Binding<PRDetailTab>,
+        onOpenInBrowser: @escaping (URL) -> Void
+    ) {
+        self.store = store
+        self.evaluated = evaluated
+        self._activeTab = activeTab
+        self.onOpenInBrowser = onOpenInBrowser
+    }
+
+    private var pr: PullRequest { evaluated.pullRequest }
+
+    public var body: some View {
+        let palette = WPRPalette(colorScheme: colorScheme, contrast: contrast)
+
+        VStack(spacing: 0) {
+            // Header
+            VStack(alignment: .leading, spacing: 5) {
+                HStack(alignment: .firstTextBaseline) {
+                    Text(pr.title)
+                        .font(WPRMetrics.titleFont)
+                        .foregroundStyle(palette.text)
+                        .lineLimit(2)
+                    Spacer()
+                    Text("#\(pr.number)")
+                        .font(.system(size: 14, weight: .bold, design: .monospaced))
+                        .foregroundStyle(palette.secondary)
+                }
+
+                HStack(spacing: 8) {
+                    Text("@\(pr.authorLogin)")
+                        .font(WPRMetrics.monoSmallFont)
+                        .foregroundStyle(palette.textSecondary)
+                    Text("\(pr.headBranch) → \(pr.baseBranch)")
+                        .font(WPRMetrics.monoSmallFont)
+                        .foregroundStyle(palette.secondary)
+                        .lineLimit(1)
+                    if pr.additions > 0 || pr.deletions > 0 {
+                        Text("+\(pr.additions)")
+                            .font(WPRMetrics.monoSmallFont)
+                            .foregroundStyle(palette.ok)
+                        Text("−\(pr.deletions)")
+                            .font(WPRMetrics.monoSmallFont)
+                            .foregroundStyle(palette.bad)
+                    }
+                    Spacer()
+                    Button("Open in Browser ↗") {
+                        onOpenInBrowser(pr.htmlURL)
+                    }
+                    .buttonStyle(WPRGlassButtonStyle(compact: true))
+                }
+            }
+            .padding(.horizontal, 16)
+            .padding(.top, 12)
+            .padding(.bottom, 8)
+
+            // Freebird .words tab bar (2pt ember underline on active tab)
+            HStack(spacing: 18) {
+                ForEach(PRDetailTab.allCases) { tab in
+                    let isSelected = (activeTab == tab)
+                    Button {
+                        activeTab = tab
+                    } label: {
+                        HStack(spacing: 5) {
+                            Text(tab.title)
+                                .font(.system(size: 12.5, weight: isSelected ? .semibold : .regular))
+                                .foregroundStyle(isSelected ? palette.text : palette.textSecondary)
+                            if tab == .checks && !pr.checkRuns.isEmpty {
+                                WPRChip("\(pr.passingCheckCount)/\(pr.checkRuns.count)", tone: pr.ciStatus == .failing ? .bad : (pr.ciStatus == .passing ? .ok : .warn))
+                            } else if tab == .files && pr.changedFileCount > 0 {
+                                WPRChip("\(pr.changedFileCount)", tone: .neutral)
+                            }
+                        }
+                        .padding(.vertical, 7)
+                        .overlay(alignment: .bottom) {
+                            if isSelected {
+                                Rectangle()
+                                    .fill(palette.accent)
+                                    .frame(height: 2)
+                            }
+                        }
+                    }
+                    .buttonStyle(.plain)
+                }
+                Spacer()
+            }
+            .padding(.horizontal, 16)
+            .background(palette.bar)
+            .overlay(alignment: .bottom) {
+                Rectangle().fill(palette.lineStrong).frame(height: 1)
+            }
+
+            // Tab body
+            switch activeTab {
+            case .overview:
+                overviewContent(palette: palette)
+            case .checks:
+                checksContent(palette: palette)
+            case .files:
+                filesContent(palette: palette)
+            case .webView:
+                WPREmbeddedWebView(pullRequest: pr, onOpenInBrowser: onOpenInBrowser)
+            }
+        }
+        .task(id: pr.id) {
+            await store.loadChangedFilesIfNeeded(for: pr)
+        }
+    }
+
+    private func overviewContent(palette: WPRPalette) -> some View {
+        ScrollView {
+            VStack(alignment: .leading, spacing: 12) {
+                // Summary & Metadata Card
+                WPRCard {
+                    VStack(alignment: .leading, spacing: 10) {
+                        WPRSectionLabel("Summary")
+                        Text(pr.body.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty ? "No description provided." : pr.body)
+                            .font(WPRMetrics.bodyFont)
+                            .foregroundStyle(palette.textSecondary)
+                            .textSelection(.enabled)
+
+                        Divider().overlay(palette.line)
+
+                        // Reviewers, Teams, Labels, and CI Summary
+                        VStack(alignment: .leading, spacing: 7) {
+                            WPRSectionLabel("Reviewers, Teams & Labels")
+                            FlowChipLayout(spacing: 6) {
+                                if evaluated.involvement.isDirectlyRequested {
+                                    WPRChip("Requested: You", tone: .ember)
+                                }
+                                ForEach(pr.requestedTeams) { team in
+                                    WPRChip(team.displayHandle, tone: .violet, monospaced: true)
+                                }
+                                if evaluated.involvement.mentionsMe {
+                                    WPRChip("@mentions you", tone: .info)
+                                }
+                                ForEach(pr.labels) { label in
+                                    WPRChip(label.name, tone: PRFormattingHelpers.labelTone(for: label.name))
+                                }
+                                PRFormattingHelpers.ciChip(for: pr)
+                            }
+                        }
+
+                        if !pr.reviews.isEmpty {
+                            Divider().overlay(palette.line)
+                            VStack(alignment: .leading, spacing: 6) {
+                                WPRSectionLabel("Submitted Reviews (\(pr.reviews.count))")
+                                ForEach(pr.reviews) { review in
+                                    HStack(alignment: .top, spacing: 8) {
+                                        WPRChip(
+                                            review.state == .approved ? "Approved" : (review.state == .changesRequested ? "Changes" : "Comment"),
+                                            tone: review.state == .approved ? .ok : (review.state == .changesRequested ? .warn : .info),
+                                            showDot: true
+                                        )
+                                        Text("@\(review.authorLogin)")
+                                            .font(WPRMetrics.monoSmallFont)
+                                            .foregroundStyle(palette.text)
+                                        if !review.body.isEmpty {
+                                            Text(review.body)
+                                                .font(WPRMetrics.secondaryFont)
+                                                .foregroundStyle(palette.textSecondary)
+                                                .lineLimit(2)
+                                        }
+                                        Spacer()
+                                    }
+                                }
+                            }
+                        }
+                    }
+                }
+
+                // In-App Quick Review Composer
+                WPRQuickReviewView(
+                    store: store,
+                    pullRequest: pr,
+                    onOpenEmbeddedWeb: { activeTab = .webView }
+                )
+            }
+            .padding(16)
+        }
+    }
+
+    private func checksContent(palette: WPRPalette) -> some View {
+        ScrollView {
+            VStack(spacing: 0) {
+                if pr.checkRuns.isEmpty {
+                    Text("No CI check runs reported for commit \(pr.headSHA.prefix(7)).")
+                        .font(WPRMetrics.secondaryFont)
+                        .foregroundStyle(palette.textDim)
+                        .padding(16)
+                } else {
+                    ForEach(pr.checkRuns) { run in
+                        HStack(spacing: 10) {
+                            WPRChip(
+                                run.normalizedStatus.displayLabel,
+                                tone: run.normalizedStatus == .passing ? .ok : (run.normalizedStatus == .failing ? .bad : .warn),
+                                showDot: true
+                            )
+                            Text(run.name)
+                                .font(WPRMetrics.bodySemiboldFont)
+                                .foregroundStyle(palette.text)
+                            Spacer()
+                            if let detailsURL = run.detailsURL {
+                                Button("View ↗") {
+                                    onOpenInBrowser(detailsURL)
+                                }
+                                .buttonStyle(WPRGlassButtonStyle(compact: true))
+                            }
+                        }
+                        .padding(.horizontal, 16)
+                        .padding(.vertical, 9)
+                        .background(palette.surfaceOpaque)
+                        .overlay(alignment: .bottom) {
+                            Rectangle().fill(palette.line).frame(height: 1)
+                        }
+                    }
+                }
+            }
+        }
+        .background(palette.surfaceOpaque)
+    }
+
+    private func filesContent(palette: WPRPalette) -> some View {
+        VStack(spacing: 0) {
+            // Notice strip pointing to Embedded Web View for full v1 diff reading
+            HStack(spacing: 8) {
+                Circle().fill(palette.info).frame(width: 7, height: 7)
+                Text("v1 lists changed files here. Open Embedded Web View for full inline diffs and line comments (native diffs arrive in v2).")
+                    .font(WPRMetrics.secondaryFont)
+                    .foregroundStyle(palette.textSecondary)
+                Spacer()
+                Button("Open Files in Web View") {
+                    activeTab = .webView
+                }
+                .buttonStyle(WPRGlassButtonStyle(compact: true))
+            }
+            .padding(.horizontal, 14)
+            .padding(.vertical, 8)
+            .background(palette.infoWash)
+            .overlay(alignment: .bottom) {
+                Rectangle().fill(palette.lineStrong).frame(height: 1)
+            }
+
+            ScrollView {
+                VStack(spacing: 0) {
+                    if pr.changedFiles.isEmpty {
+                        Text("\(pr.changedFileCount) file(s) changed (+\(pr.additions) −\(pr.deletions)). Switch to Embedded Web View to inspect the diff.")
+                            .font(WPRMetrics.secondaryFont)
+                            .foregroundStyle(palette.textDim)
+                            .padding(16)
+                    } else {
+                        ForEach(pr.changedFiles) { file in
+                            HStack(spacing: 10) {
+                                Text(file.filename)
+                                    .font(WPRMetrics.monoSmallFont)
+                                    .foregroundStyle(palette.text)
+                                    .lineLimit(1)
+                                    .truncationMode(.middle)
+                                Spacer()
+                                Text("+\(file.additions)")
+                                    .font(WPRMetrics.monoSmallFont)
+                                    .foregroundStyle(palette.ok)
+                                Text("−\(file.deletions)")
+                                    .font(WPRMetrics.monoSmallFont)
+                                    .foregroundStyle(palette.bad)
+                                Text(file.statusLetter)
+                                    .font(.system(size: 11, weight: .bold, design: .monospaced))
+                                    .foregroundStyle(
+                                        file.statusLetter == "A" ? palette.ok :
+                                        (file.statusLetter == "D" ? palette.bad : palette.info)
+                                    )
+                                    .frame(width: 16)
+                            }
+                            .padding(.horizontal, 16)
+                            .padding(.vertical, 8)
+                            .background(palette.surfaceOpaque)
+                            .overlay(alignment: .bottom) {
+                                Rectangle().fill(palette.line).frame(height: 1)
+                            }
+                        }
+                    }
+                }
+            }
+            .background(palette.surfaceOpaque)
+        }
+    }
+}

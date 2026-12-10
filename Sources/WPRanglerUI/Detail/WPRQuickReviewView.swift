@@ -1,0 +1,153 @@
+// SPDX-License-Identifier: MIT
+
+import SwiftUI
+import WPRanglerCore
+
+/// In-app Quick Review composer allowing engineers to submit Approve, Request Changes,
+/// or Comment reviews directly against GitHub while explicitly showing which account signs it.
+public struct WPRQuickReviewView: View {
+    @Environment(\.colorScheme) private var colorScheme
+    @Environment(\.colorSchemeContrast) private var contrast
+
+    @Bindable public var store: PRStore
+    public let pullRequest: PullRequest
+    public var onOpenEmbeddedWeb: (() -> Void)?
+    public var onCompleted: (() -> Void)?
+
+    @State private var event: QuickReviewEvent = .approve
+    @State private var bodyText: String = ""
+    @State private var isSubmitting: Bool = false
+    @State private var errorMessage: String?
+    @State private var confirmationMessage: String?
+
+    public init(
+        store: PRStore,
+        pullRequest: PullRequest,
+        onOpenEmbeddedWeb: (() -> Void)? = nil,
+        onCompleted: (() -> Void)? = nil
+    ) {
+        self.store = store
+        self.pullRequest = pullRequest
+        self.onOpenEmbeddedWeb = onOpenEmbeddedWeb
+        self.onCompleted = onCompleted
+    }
+
+    private var signingAccount: GitHubAccount? {
+        store.allAccounts.first(where: { $0.id == pullRequest.accountID })
+    }
+
+    public var body: some View {
+        let palette = WPRPalette(colorScheme: colorScheme, contrast: contrast)
+
+        WPRCard {
+            VStack(alignment: .leading, spacing: 10) {
+                HStack(alignment: .center) {
+                    VStack(alignment: .leading, spacing: 2) {
+                        WPRSectionLabel("Quick Review")
+                        if let account = signingAccount {
+                            Text("Posting as @\(account.login.isEmpty ? account.label : account.login) (\(account.host))")
+                                .font(WPRMetrics.monoSmallFont)
+                                .foregroundStyle(palette.textDim)
+                        }
+                    }
+                    Spacer()
+                    WPRSegmentedControl(
+                        options: QuickReviewEvent.allCases,
+                        selection: $event
+                    ) { choice in
+                        Text(choice.displayTitle)
+                    }
+                }
+
+                // Review note editor with Freebird field styling
+                TextEditor(text: $bodyText)
+                    .font(WPRMetrics.bodyFont)
+                    .foregroundStyle(palette.text)
+                    .scrollContentBackground(.hidden)
+                    .frame(minHeight: 74, maxHeight: 120)
+                    .padding(8)
+                    .background(
+                        RoundedRectangle(cornerRadius: WPRMetrics.radiusField, style: .continuous)
+                            .fill(palette.field)
+                    )
+                    .overlay(
+                        RoundedRectangle(cornerRadius: WPRMetrics.radiusField, style: .continuous)
+                            .strokeBorder(palette.lineStrong, lineWidth: 1)
+                    )
+                    .accessibilityLabel("Review comment")
+
+                if let errorMessage {
+                    Text(errorMessage)
+                        .font(WPRMetrics.secondaryFont)
+                        .foregroundStyle(palette.bad)
+                }
+
+                if let confirmationMessage {
+                    HStack(spacing: 6) {
+                        Circle().fill(palette.ok).frame(width: 6, height: 6)
+                        Text(confirmationMessage)
+                            .font(WPRMetrics.secondaryFont)
+                            .foregroundStyle(palette.ok)
+                    }
+                }
+
+                HStack {
+                    if let onOpenEmbeddedWeb {
+                        Button("Need inline diffs? Open Web View", action: onOpenEmbeddedWeb)
+                            .buttonStyle(.plain)
+                            .font(WPRMetrics.captionFont)
+                            .foregroundStyle(palette.secondary)
+                    }
+                    Spacer()
+                    Button("Clear") {
+                        bodyText = ""
+                        errorMessage = nil
+                    }
+                    .buttonStyle(WPRGlassButtonStyle())
+                    .disabled(isSubmitting)
+
+                    Button {
+                        submitReview()
+                    } label: {
+                        HStack(spacing: 5) {
+                            if isSubmitting {
+                                ProgressView().controlSize(.small)
+                            }
+                            Text(event.submitButtonTitle)
+                        }
+                    }
+                    .buttonStyle(WPRPrimaryButtonStyle())
+                    .disabled(isSubmitting)
+                }
+            }
+        }
+    }
+
+    private func submitReview() {
+        let trimmed = bodyText.trimmingCharacters(in: .whitespacesAndNewlines)
+        if (event == .requestChanges || event == .comment) && trimmed.isEmpty {
+            errorMessage = "Please add a short review note before submitting \(event.displayTitle.lowercased())."
+            return
+        }
+
+        errorMessage = nil
+        confirmationMessage = nil
+        isSubmitting = true
+
+        Task {
+            defer { isSubmitting = false }
+            do {
+                try await store.submitQuickReview(
+                    for: pullRequest,
+                    event: event,
+                    body: trimmed
+                )
+                bodyText = ""
+                confirmationMessage = "\(event.displayTitle) submitted on #\(pullRequest.number)."
+                onCompleted?()
+            } catch {
+                errorMessage = error.localizedDescription
+            }
+        }
+    }
+}
