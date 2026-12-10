@@ -47,6 +47,9 @@ public final class PRAutoRefreshScheduler {
         intervalSeconds: Int,
         onTick: @escaping @MainActor () async -> Void
     ) {
+        if intervalSeconds > 0 && isRunning && activeIntervalSeconds == intervalSeconds {
+            return
+        }
         stop()
         guard intervalSeconds > 0 else { return }
 

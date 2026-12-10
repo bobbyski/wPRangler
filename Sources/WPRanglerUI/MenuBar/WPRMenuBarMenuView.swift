@@ -13,22 +13,20 @@ public struct WPRMenuBarMenuView: View {
     @Environment(\.colorScheme) private var colorScheme
     @Environment(\.colorSchemeContrast) private var contrast
     @Environment(\.dismiss) private var dismiss
+    @Environment(\.openSettings) private var openSettings
 
     @Bindable public var store: PRStore
     public var onOpenMainWindow: () -> Void
     public var onFocusPullRequest: (String) -> Void
-    public var onOpenSettings: () -> Void
 
     public init(
         store: PRStore,
         onOpenMainWindow: @escaping () -> Void,
-        onFocusPullRequest: @escaping (String) -> Void,
-        onOpenSettings: @escaping () -> Void
+        onFocusPullRequest: @escaping (String) -> Void
     ) {
         self.store = store
         self.onOpenMainWindow = onOpenMainWindow
         self.onFocusPullRequest = onFocusPullRequest
-        self.onOpenSettings = onOpenSettings
     }
 
     public var body: some View {
@@ -286,7 +284,8 @@ public struct WPRMenuBarMenuView: View {
             Spacer()
 
             Button("Settings…") {
-                onOpenSettings()
+                NSApplication.shared.activate(ignoringOtherApps: true)
+                openSettings()
                 dismiss()
             }
             .buttonStyle(WPRGlassButtonStyle(compact: true))

@@ -12,76 +12,33 @@ import WPRanglerUI
 /// Built strictly on Apple first-party frameworks with zero external dependencies.
 @main
 struct wPRanglerApp: App {
-    private static let mainWindowID = "main"
-    private static let aboutWindowID = "about"
+    fileprivate static let mainWindowID = "main"
+    fileprivate static let aboutWindowID = "about"
 
     @State private var store = PRStore()
-    @State private var hasConfiguredLifecycle = false
-    @Environment(\.openWindow) private var openWindow
-    #if os(macOS)
-    @Environment(\.openSettings) private var openSettings
-    #endif
 
     var body: some Scene {
         WindowGroup(id: Self.mainWindowID) {
-            WPRRootView(store: store)
+            WPRMainSceneContainer(store: store)
                 #if os(macOS)
                 .frame(minWidth: 880, minHeight: 560)
                 #endif
-                .task {
-                    configureAppLifecycle()
-                }
         }
         #if os(macOS)
         .windowStyle(.hiddenTitleBar)
         .commands {
-            CommandGroup(replacing: .appInfo) {
-                Button("About wPRangler") {
-                    NSApplication.shared.activate(ignoringOtherApps: true)
-                    openWindow(id: Self.aboutWindowID)
-                }
-            }
-
-            CommandGroup(replacing: .newItem) {
-                Button("Refresh All Repositories") {
-                    Task { await store.syncAll() }
-                }
-                .keyboardShortcut("r", modifiers: .command)
-
-                Button("Reset Filters to Default Queues") {
-                    store.resetFiltersToDefault()
-                }
-                .keyboardShortcut("0", modifiers: .command)
-
-                Divider()
-
-                Button("Toggle List / Grid View") {
-                    store.preferences.displayFormat = store.preferences.displayFormat == .list ? .grid : .list
-                    store.persistState()
-                }
-                .keyboardShortcut("g", modifiers: [.command, .shift])
-
-                Button("Open Selected PR in Browser") {
-                    if let url = store.selectedPR?.pullRequest.htmlURL {
-                        WPRPlatformBridge.openInDefaultBrowser(url)
-                    }
-                }
-                .keyboardShortcut("o", modifiers: .command)
-                .disabled(store.selectedPR == nil)
-            }
+            WPRAppCommands(store: store)
         }
         #endif
 
         #if os(macOS)
         Window("About wPRangler", id: Self.aboutWindowID) {
-            WPRAboutView()
-                .preferredColorScheme(store.preferences.appearance.swiftUIColorScheme)
+            WPRAboutSceneContainer(store: store)
         }
         .windowResizability(.contentSize)
 
         Settings {
-            WPRSettingsView(store: store)
-                .preferredColorScheme(store.preferences.appearance.swiftUIColorScheme)
+            WPRSettingsSceneContainer(store: store)
         }
 
         MenuBarExtra(
@@ -90,55 +47,143 @@ struct wPRanglerApp: App {
                 set: { store.preferences.showMenuBarBadge = $0; store.persistState() }
             )
         ) {
-            WPRMenuBarMenuView(
-                store: store,
-                onOpenMainWindow: {
-                    activateMainWindow()
-                },
-                onFocusPullRequest: { prID in
-                    store.focusPullRequest(id: prID)
-                    activateMainWindow()
-                },
-                onOpenSettings: {
-                    NSApplication.shared.activate(ignoringOtherApps: true)
-                    openSettings()
-                }
-            )
-            .task {
-                configureAppLifecycle()
-            }
+            WPRMenuBarSceneContainer(store: store)
         } label: {
-            HStack(spacing: 3) {
-                Image(systemName: store.areAlertsMuted ? "bell.slash" : "arrow.triangle.pull")
-                if store.needsMyApprovalCount > 0 {
-                    Text("\(store.needsMyApprovalCount)")
-                        .monospacedDigit()
-                }
-            }
-            .accessibilityLabel("wPRangler: \(store.needsMyApprovalCount) pull requests awaiting approval")
+            WPRMenuBarLabel(store: store)
         }
         .menuBarExtraStyle(.window)
         #endif
     }
+}
 
-    private func configureAppLifecycle() {
-        guard !hasConfiguredLifecycle else { return }
-        hasConfiguredLifecycle = true
-        store.onFocusPullRequest = { _ in
-            activateMainWindow()
-        }
-        store.startAutoRefresh()
-        Task {
-            await store.refreshNotificationAuthorizationStatus()
-        }
+// MARK: - Scene Container Views
+
+/// Root view container that wires app lifecycle hooks inside a `View` environment
+/// (where `@Environment(\.openWindow)` and `.task` are guaranteed valid).
+private struct WPRMainSceneContainer: View {
+    let store: PRStore
+    @Environment(\.openWindow) private var openWindow
+
+    var body: some View {
+        WPRRootView(store: store)
+            .task {
+                store.onFocusPullRequest = { _ in
+                    Self.activateMainWindow(openWindow: openWindow)
+                }
+                store.startAutoRefresh()
+                await store.refreshNotificationAuthorizationStatus()
+            }
     }
 
-    private func activateMainWindow() {
+    static func activateMainWindow(openWindow: OpenWindowAction) {
         #if os(macOS)
         NSApplication.shared.activate(ignoringOtherApps: true)
         if NSApplication.shared.windows.first(where: { $0.isVisible && $0.canBecomeMain }) == nil {
-            openWindow(id: Self.mainWindowID)
+            openWindow(id: wPRanglerApp.mainWindowID)
         }
         #endif
     }
 }
+
+#if os(macOS)
+/// Dedicated `Commands` conformance isolated from `App.body` `@State` tracking.
+private struct WPRAppCommands: Commands {
+    let store: PRStore
+    @Environment(\.openWindow) private var openWindow
+
+    var body: some Commands {
+        CommandGroup(replacing: .appInfo) {
+            Button("About wPRangler") {
+                NSApplication.shared.activate(ignoringOtherApps: true)
+                openWindow(id: wPRanglerApp.aboutWindowID)
+            }
+        }
+
+        CommandGroup(replacing: .newItem) {
+            Button("Refresh All Repositories") {
+                Task { await store.syncAll() }
+            }
+            .keyboardShortcut("r", modifiers: .command)
+
+            Button("Reset Filters to Default Queues") {
+                store.resetFiltersToDefault()
+            }
+            .keyboardShortcut("0", modifiers: .command)
+
+            Divider()
+
+            Button("Toggle List / Grid View") {
+                store.preferences.displayFormat = store.preferences.displayFormat == .list ? .grid : .list
+                store.persistState()
+            }
+            .keyboardShortcut("g", modifiers: [.command, .shift])
+
+            Button("Open Selected PR in Browser") {
+                if let url = store.selectedPR?.pullRequest.htmlURL {
+                    WPRPlatformBridge.openInDefaultBrowser(url)
+                }
+            }
+            .keyboardShortcut("o", modifiers: .command)
+            .disabled(store.selectedPRID == nil)
+        }
+    }
+}
+
+private struct WPRAboutSceneContainer: View {
+    let store: PRStore
+
+    var body: some View {
+        WPRAboutView()
+            .preferredColorScheme(store.preferences.appearance.swiftUIColorScheme)
+    }
+}
+
+private struct WPRSettingsSceneContainer: View {
+    let store: PRStore
+
+    var body: some View {
+        WPRSettingsView(store: store)
+            .preferredColorScheme(store.preferences.appearance.swiftUIColorScheme)
+    }
+}
+
+private struct WPRMenuBarSceneContainer: View {
+    let store: PRStore
+    @Environment(\.openWindow) private var openWindow
+
+    var body: some View {
+        WPRMenuBarMenuView(
+            store: store,
+            onOpenMainWindow: {
+                WPRMainSceneContainer.activateMainWindow(openWindow: openWindow)
+            },
+            onFocusPullRequest: { prID in
+                store.focusPullRequest(id: prID)
+                WPRMainSceneContainer.activateMainWindow(openWindow: openWindow)
+            }
+        )
+        .task {
+            store.onFocusPullRequest = { _ in
+                WPRMainSceneContainer.activateMainWindow(openWindow: openWindow)
+            }
+            store.startAutoRefresh()
+            await store.refreshNotificationAuthorizationStatus()
+        }
+    }
+}
+
+private struct WPRMenuBarLabel: View {
+    let store: PRStore
+
+    var body: some View {
+        HStack(spacing: 3) {
+            Image(systemName: store.areAlertsMuted ? "bell.slash" : "arrow.triangle.pull")
+            if store.needsMyApprovalCount > 0 {
+                Text("\(store.needsMyApprovalCount)")
+                    .monospacedDigit()
+            }
+        }
+        .accessibilityLabel("wPRangler: \(store.needsMyApprovalCount) pull requests awaiting approval")
+    }
+}
+#endif
