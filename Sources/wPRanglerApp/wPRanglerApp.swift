@@ -49,7 +49,9 @@ struct wPRanglerApp: App {
                 .disabled(store.selectedPR == nil)
             }
         }
+        #endif
 
+        #if os(macOS)
         Settings {
             WPRSettingsView(store: store)
                 .preferredColorScheme(store.preferences.appearance.swiftUIColorScheme)

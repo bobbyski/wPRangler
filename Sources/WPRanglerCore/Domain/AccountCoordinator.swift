@@ -27,7 +27,11 @@ public final class AccountCoordinator: @unchecked Sendable {
         tokenStore: TokenStoreProtocol = KeychainTokenStore(),
         dotfileScanner: HomeDotfileScanning = HomeDotfileScanner(),
         homeDirectoryProvider: @escaping @Sendable () -> URL = {
+            #if os(macOS)
             FileManager.default.homeDirectoryForCurrentUser
+            #else
+            URL(fileURLWithPath: NSHomeDirectory(), isDirectory: true)
+            #endif
         }
     ) {
         self.tokenStore = tokenStore
