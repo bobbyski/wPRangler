@@ -213,16 +213,19 @@ public struct WPRWorkspaceView: View {
                         onOpenQuickReview(selected)
                     }
                     .buttonStyle(WPRGlassButtonStyle(compact: true))
+                    .lineLimit(1)
 
                     Button("Embedded Web") {
                         onOpenEmbeddedWeb(selected)
                     }
                     .buttonStyle(WPRGlassButtonStyle(compact: true))
+                    .lineLimit(1)
 
                     Button("Open in Browser ↗") {
                         onOpenInBrowser(selected)
                     }
                     .buttonStyle(WPRGlassButtonStyle(compact: true))
+                    .lineLimit(1)
                 }
                 .padding(.horizontal, 12)
                 .padding(.vertical, 7)
@@ -282,7 +285,11 @@ public struct WPRWorkspaceView: View {
                 if let lastSyncedAt = store.lastSyncedAt {
                     Text("· \(PRFormattingHelpers.shortRelativeAge(from: lastSyncedAt))")
                 }
-                Text("· \(store.allAccounts.filter(\.isEnabled).count) accounts · \(store.watchedRepositories.count) repos")
+                if !store.statusMessage.localizedCaseInsensitiveContains("repos") {
+                    Text("· \(store.allAccounts.filter(\.isEnabled).count) accounts · \(store.watchedRepositories.count) repos")
+                } else {
+                    Text("· \(store.allAccounts.filter(\.isEnabled).count) accounts")
+                }
             }
             .font(WPRMetrics.captionFont)
             .foregroundStyle(palette.textDim)

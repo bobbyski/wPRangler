@@ -54,16 +54,16 @@ public struct WPRQuickReviewView: View {
 
         WPRCard {
             VStack(alignment: .leading, spacing: 10) {
-                HStack(alignment: .center) {
+                VStack(alignment: .leading, spacing: 8) {
                     VStack(alignment: .leading, spacing: 2) {
                         WPRSectionLabel("Quick Review")
                         if let account = signingAccount {
                             Text("Posting as @\(account.login.isEmpty ? account.label : account.login) (\(account.host))")
                                 .font(WPRMetrics.monoSmallFont)
                                 .foregroundStyle(palette.textDim)
+                                .lineLimit(1)
                         }
                     }
-                    Spacer()
                     WPRSegmentedControl(
                         options: QuickReviewEvent.allCases,
                         selection: $event
@@ -86,6 +86,7 @@ public struct WPRQuickReviewView: View {
                     .overlay(
                         RoundedRectangle(cornerRadius: WPRMetrics.radiusField, style: .continuous)
                             .strokeBorder(palette.lineStrong, lineWidth: 1)
+                            .allowsHitTesting(false)
                     )
                     .accessibilityLabel("Review comment")
 

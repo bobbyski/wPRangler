@@ -226,6 +226,8 @@ public struct WPRSegmentedControl<Option: Identifiable & Hashable>: View {
                     labelBuilder(option)
                         .font(.system(size: 11.5, weight: isSelected ? .semibold : .medium))
                         .foregroundStyle(isSelected ? palette.textOnAccent : palette.textSecondary)
+                        .lineLimit(1)
+                        .fixedSize(horizontal: true, vertical: false)
                         .padding(.horizontal, 8)
                         .padding(.vertical, 4)
                         .background(

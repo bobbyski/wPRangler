@@ -68,13 +68,26 @@ public protocol HomeDotfileScanning: Sendable {
 /// - Strictly read-only; never creates, touches, or writes to any file in `$HOME`.
 /// - Zero external YAML or regex library dependencies.
 public struct HomeDotfileScanner: HomeDotfileScanning, Sendable {
+    /// Public non-GitHub Git hosting domains ignored when scanning generic `.git-credentials` and `.netrc` files.
+    private static let excludedNonGitHubHosts: Set<String> = [
+        "bitbucket.org",
+        "gitlab.com",
+        "dev.azure.com",
+        "ssh.dev.azure.com",
+        "codeberg.org",
+        "git.sr.ht",
+        "heroku.com",
+        "git.heroku.com"
+    ]
+
     /// Creates a read-only home-directory dotfile scanner.
     public init() {}
 
     /// Scans `$HOME` (or a test fixture directory) for GitHub credentials in precedence order.
     ///
     /// Reads `~/.config/gh/hosts.yml`, `~/.git-credentials`, and `~/.netrc` without modifying any files,
-    /// discarding empty tokens and keeping the highest-precedence entry for each ``DiscoveredHomeCredential/identityKey``.
+    /// discarding empty tokens, excluding known non-GitHub public SaaS hosts (such as `bitbucket.org` and
+    /// `gitlab.com`), and keeping the highest-precedence entry for each ``DiscoveredHomeCredential/identityKey``.
     ///
     /// - Parameter homeDirectoryURL: Root directory containing the candidate dotfiles.
     /// - Returns: Unique ``DiscoveredHomeCredential`` entries ordered from highest to lowest precedence.
@@ -84,6 +97,8 @@ public struct HomeDotfileScanner: HomeDotfileScanning, Sendable {
 
         func appendUnique(_ items: [DiscoveredHomeCredential]) {
             for item in items where !item.token.isEmpty {
+                let loweredHost = item.host.lowercased()
+                guard !Self.excludedNonGitHubHosts.contains(loweredHost) else { continue }
                 let key = item.identityKey
                 if seenKeys.insert(key).inserted {
                     discovered.append(item)

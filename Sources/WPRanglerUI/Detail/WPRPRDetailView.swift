@@ -103,6 +103,8 @@ public struct WPRPRDetailView: View {
                         onOpenInBrowser(pr.htmlURL)
                     }
                     .buttonStyle(WPRGlassButtonStyle(compact: true))
+                    .lineLimit(1)
+                    .fixedSize(horizontal: true, vertical: false)
                 }
             }
             .padding(.horizontal, 16)
@@ -120,6 +122,7 @@ public struct WPRPRDetailView: View {
                             Text(tab.title)
                                 .font(.system(size: 12.5, weight: isSelected ? .semibold : .regular))
                                 .foregroundStyle(isSelected ? palette.text : palette.textSecondary)
+                                .lineLimit(1)
                             if tab == .checks && !pr.checkRuns.isEmpty {
                                 WPRChip("\(pr.passingCheckCount)/\(pr.checkRuns.count)", tone: pr.ciStatus == .failing ? .bad : (pr.ciStatus == .passing ? .ok : .warn))
                             } else if tab == .files && pr.changedFileCount > 0 {

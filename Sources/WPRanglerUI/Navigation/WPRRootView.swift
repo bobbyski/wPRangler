@@ -125,7 +125,7 @@ public struct WPRRootView: View {
                             activeTab: $activeDetailTab,
                             onOpenInBrowser: { WPRPlatformBridge.openInDefaultBrowser($0) }
                         )
-                        .frame(minWidth: 380, idealWidth: 450, maxWidth: 560)
+                        .frame(minWidth: 350, idealWidth: 410, maxWidth: 490)
                     }
                 }
             }

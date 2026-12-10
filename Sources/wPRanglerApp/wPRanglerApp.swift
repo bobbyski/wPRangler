@@ -28,6 +28,7 @@ struct wPRanglerApp: App {
                 #endif
         }
         #if os(macOS)
+        .defaultSize(width: 1260, height: 780)
         .windowStyle(.hiddenTitleBar)
         .commands {
             WPRAppCommands(store: store)
