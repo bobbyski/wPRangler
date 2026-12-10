@@ -11,6 +11,7 @@ public enum WPRSettingsSection: String, CaseIterable, Identifiable {
     case accounts = "Accounts"
     case repositories = "Repositories"
     case filters = "Saved Filters"
+    case about = "About"
 
     public var id: String { rawValue }
 }
@@ -100,6 +101,11 @@ public struct WPRSettingsView: View {
                         repositoriesPane(palette: palette)
                     case .filters:
                         savedFiltersPane(palette: palette)
+                    case .about:
+                        ScrollView {
+                            WPRAboutView()
+                                .frame(maxWidth: .infinity)
+                        }
                     }
                 }
                 .frame(maxWidth: .infinity, maxHeight: .infinity)

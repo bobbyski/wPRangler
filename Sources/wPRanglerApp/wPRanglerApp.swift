@@ -13,6 +13,7 @@ import WPRanglerUI
 @main
 struct wPRanglerApp: App {
     private static let mainWindowID = "main"
+    private static let aboutWindowID = "about"
 
     @State private var store = PRStore()
     @State private var hasConfiguredLifecycle = false
@@ -34,6 +35,13 @@ struct wPRanglerApp: App {
         #if os(macOS)
         .windowStyle(.hiddenTitleBar)
         .commands {
+            CommandGroup(replacing: .appInfo) {
+                Button("About wPRangler") {
+                    NSApplication.shared.activate(ignoringOtherApps: true)
+                    openWindow(id: Self.aboutWindowID)
+                }
+            }
+
             CommandGroup(replacing: .newItem) {
                 Button("Refresh All Repositories") {
                     Task { await store.syncAll() }
@@ -65,6 +73,12 @@ struct wPRanglerApp: App {
         #endif
 
         #if os(macOS)
+        Window("About wPRangler", id: Self.aboutWindowID) {
+            WPRAboutView()
+                .preferredColorScheme(store.preferences.appearance.swiftUIColorScheme)
+        }
+        .windowResizability(.contentSize)
+
         Settings {
             WPRSettingsView(store: store)
                 .preferredColorScheme(store.preferences.appearance.swiftUIColorScheme)

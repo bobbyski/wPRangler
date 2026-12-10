@@ -7,6 +7,7 @@
 	objects = {
 
 /* Begin PBXBuildFile section */
+		322EDD5EDF67BD1A64459B68 /* Assets.xcassets in Resources */ = {isa = PBXBuildFile; fileRef = 24FA32DE327AF5018E7E40C8 /* Assets.xcassets */; };
 		693E423846BE64241184664C /* WPRanglerCore in Frameworks */ = {isa = PBXBuildFile; productRef = 1E68612A7DDEF54B13E01307 /* WPRanglerCore */; };
 		DED295FF960A17C219766D89 /* WPRanglerUI in Frameworks */ = {isa = PBXBuildFile; productRef = 8346C69F5D771AA9347047E5 /* WPRanglerUI */; };
 		E845944A9D88521305D157DD /* wPRanglerApp.swift in Sources */ = {isa = PBXBuildFile; fileRef = 1CEBFFB43B2FC302D864BAA7 /* wPRanglerApp.swift */; };
@@ -14,8 +15,9 @@
 
 /* Begin PBXFileReference section */
 		1CEBFFB43B2FC302D864BAA7 /* wPRanglerApp.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = wPRanglerApp.swift; sourceTree = "<group>"; };
+		24FA32DE327AF5018E7E40C8 /* Assets.xcassets */ = {isa = PBXFileReference; lastKnownFileType = folder.assetcatalog; path = Assets.xcassets; sourceTree = "<group>"; };
 		7AA55CA7E4075EC7EBA70E8E /* wPRangler */ = {isa = PBXFileReference; lastKnownFileType = folder; name = wPRangler; path = .; sourceTree = SOURCE_ROOT; };
-		CEA370F8CA6F934433ADA69A /* wPRangler.app */ = {isa = PBXFileReference; includeInIndex = 0; lastKnownFileType = wrapper.application; path = wPRangler.app; sourceTree = BUILT_PRODUCTS_DIR; };
+		CEA370F8CA6F934433ADA69A /* wPRangler.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = wPRangler.app; sourceTree = BUILT_PRODUCTS_DIR; };
 /* End PBXFileReference section */
 
 /* Begin PBXFrameworksBuildPhase section */
@@ -59,6 +61,7 @@
 		C28B194A5B5F8BFDA4D68C72 /* wPRanglerApp */ = {
 			isa = PBXGroup;
 			children = (
+				24FA32DE327AF5018E7E40C8 /* Assets.xcassets */,
 				1CEBFFB43B2FC302D864BAA7 /* wPRanglerApp.swift */,
 			);
 			path = wPRanglerApp;
@@ -80,6 +83,7 @@
 			buildConfigurationList = 0A201EF190D228CDBA186933 /* Build configuration list for PBXNativeTarget "wPRangler" */;
 			buildPhases = (
 				47B5A8D717CF2BEB103A00F6 /* Sources */,
+				C6C8A681661C9543735DF6D6 /* Resources */,
 				4B9F1A0AE6C19892B2D83A3C /* Frameworks */,
 			);
 			buildRules = (
@@ -131,6 +135,17 @@
 		};
 /* End PBXProject section */
 
+/* Begin PBXResourcesBuildPhase section */
+		C6C8A681661C9543735DF6D6 /* Resources */ = {
+			isa = PBXResourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				322EDD5EDF67BD1A64459B68 /* Assets.xcassets in Resources */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+/* End PBXResourcesBuildPhase section */
+
 /* Begin PBXSourcesBuildPhase section */
 		47B5A8D717CF2BEB103A00F6 /* Sources */ = {
 			isa = PBXSourcesBuildPhase;
@@ -150,6 +165,7 @@
 				CODE_SIGN_IDENTITY = "iPhone Developer";
 				CODE_SIGN_STYLE = Automatic;
 				CURRENT_PROJECT_VERSION = 1;
+				DEVELOPMENT_TEAM = 4G3PGPSVTU;
 				ENABLE_APP_SANDBOX = NO;
 				GENERATE_INFOPLIST_FILE = YES;
 				INFOPLIST_KEY_CFBundleDisplayName = wPRangler;
@@ -247,6 +263,7 @@
 				CODE_SIGN_IDENTITY = "iPhone Developer";
 				CODE_SIGN_STYLE = Automatic;
 				CURRENT_PROJECT_VERSION = 1;
+				DEVELOPMENT_TEAM = 4G3PGPSVTU;
 				ENABLE_APP_SANDBOX = NO;
 				GENERATE_INFOPLIST_FILE = YES;
 				INFOPLIST_KEY_CFBundleDisplayName = wPRangler;
