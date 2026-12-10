@@ -126,7 +126,7 @@ public struct WPRPRCommentsView: View {
             }
 
             if unresolvedCount > 0 && resolvedCount > 0 {
-                Text("· \(resolvedCount) resolved")
+                Text(verbatim: "· \(resolvedCount) resolved")
                     .font(WPRMetrics.captionFont)
                     .foregroundStyle(palette.textDim)
                     .lineLimit(1)
@@ -183,7 +183,7 @@ public struct WPRPRCommentsView: View {
                     Text("No Unresolved Comments")
                         .font(WPRMetrics.bodySemiboldFont)
                         .foregroundStyle(palette.text)
-                    Text("\(resolvedCount) resolved review \(resolvedCount == 1 ? "thread is" : "threads are") hidden.")
+                    Text(verbatim: "\(resolvedCount) resolved review \(resolvedCount == 1 ? "thread is" : "threads are") hidden.")
                         .font(WPRMetrics.captionFont)
                         .foregroundStyle(palette.textDim)
                     Button("Show Resolved") {
@@ -195,7 +195,7 @@ public struct WPRPRCommentsView: View {
                     Text("No Comments Yet")
                         .font(WPRMetrics.bodySemiboldFont)
                         .foregroundStyle(palette.text)
-                    Text("Start a conversation or leave feedback on #\(pullRequest.number) using the composer below.")
+                    Text(verbatim: "Start a conversation or leave feedback on \(pullRequest.displayNumber) using the composer below.")
                         .font(WPRMetrics.captionFont)
                         .foregroundStyle(palette.textDim)
                         .multilineTextAlignment(.center)

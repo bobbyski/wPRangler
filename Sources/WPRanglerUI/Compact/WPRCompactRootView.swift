@@ -105,7 +105,12 @@ public struct WPRCompactRootView: View {
                                             store: store,
                                             evaluated: item,
                                             activeTab: $activeDetailTab,
-                                            onOpenInBrowser: { WPRPlatformBridge.openInDefaultBrowser($0) }
+                                            onOpenInBrowser: { url in
+                                                WPRPlatformBridge.openInDefaultBrowser(
+                                                    url,
+                                                    browser: store.preferredBrowser(for: item.pullRequest.accountID)
+                                                )
+                                            }
                                         )
                                     }
                                 } label: {
@@ -178,7 +183,7 @@ public struct WPRCompactRootView: View {
                 WPRWindowBackground()
                 VStack(alignment: .leading, spacing: 12) {
                     HStack {
-                        Text("#\(pr.number) · \(pr.title)")
+                        Text(verbatim: "\(pr.displayNumber) · \(pr.title)")
                             .font(WPRMetrics.headingFont)
                             .foregroundStyle(palette.text)
                             .lineLimit(1)
@@ -202,7 +207,7 @@ public struct WPRCompactRootView: View {
         let pr = item.pullRequest
         return VStack(alignment: .leading, spacing: 5) {
             HStack {
-                Text("#\(pr.number)")
+                Text(pr.displayNumber)
                     .font(WPRMetrics.monoFont)
                     .foregroundStyle(palette.secondary)
                 Spacer()

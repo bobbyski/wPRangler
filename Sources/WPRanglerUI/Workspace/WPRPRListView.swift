@@ -1,16 +1,26 @@
 // SPDX-License-Identifier: MIT
 
+#if os(macOS)
+import AppKit
+#endif
 import SwiftUI
 import WPRanglerCore
 
 /// Dense flat-opaque pull request table rows rendered edge-to-edge (List Mode).
 ///
-/// Follows Freebird Section 12: flat `--surface-opaque` background, violet monospaced PR keys,
-/// alternating subtle tint, and ember wash + 2.5pt leading spine on the selected row.
+/// Follows Freebird Section 12: flat `--surface-opaque` background, violet monospaced PR keys
+/// without locale commas (`#12345`), alternating subtle tint, and ember wash + 2.5pt leading
+/// spine on the selected row.
 ///
-/// Columns adapt responsively to the available workspace width so the title & repository column
-/// always stays wide and legible even when both the sidebar and detail inspector are open.
+/// Table columns are interactively resizable by dragging the column header dividers (double-click
+/// any divider to reset its default width) and persist across launches via `@AppStorage`.
 public struct WPRPRListView: View {
+    private static let defaultPRWidth: CGFloat = 68
+    private static let defaultTriggerWidth: CGFloat = 124
+    private static let defaultLabelsWidth: CGFloat = 210
+    private static let defaultChecksWidth: CGFloat = 86
+    private static let defaultUpdatedWidth: CGFloat = 66
+
     @Environment(\.colorScheme) private var colorScheme
     @Environment(\.colorSchemeContrast) private var contrast
 
@@ -23,7 +33,18 @@ public struct WPRPRListView: View {
     /// Action invoked when the user double-clicks a pull request row.
     public var onDoubleClick: (PullRequest) -> Void
 
-    @State private var containerWidth: CGFloat = 720
+    @AppStorage("wpr.col.prWidth") private var storedPRWidth: Double = Double(defaultPRWidth)
+    @AppStorage("wpr.col.triggerWidth") private var storedTriggerWidth: Double = Double(defaultTriggerWidth)
+    @AppStorage("wpr.col.labelsWidth") private var storedLabelsWidth: Double = Double(defaultLabelsWidth)
+    @AppStorage("wpr.col.checksWidth") private var storedChecksWidth: Double = Double(defaultChecksWidth)
+    @AppStorage("wpr.col.updatedWidth") private var storedUpdatedWidth: Double = Double(defaultUpdatedWidth)
+
+    @State private var containerWidth: CGFloat = 820
+    @State private var prDragStart: CGFloat?
+    @State private var triggerDragStart: CGFloat?
+    @State private var labelsDragStart: CGFloat?
+    @State private var checksDragStart: CGFloat?
+    @State private var updatedDragStart: CGFloat?
 
     /// Creates a flat-opaque pull request table view.
     ///
@@ -44,48 +65,132 @@ public struct WPRPRListView: View {
         self.onDoubleClick = onDoubleClick
     }
 
-    /// Shows the dedicated trigger/reviews column when the list pane is wide enough.
-    private var showsTriggerColumn: Bool { containerWidth >= 680 }
+    private var prWidth: CGFloat { min(max(CGFloat(storedPRWidth), 52), 110) }
+    private var triggerWidth: CGFloat { min(max(CGFloat(storedTriggerWidth), 84), 220) }
+    private var labelsWidth: CGFloat { min(max(CGFloat(storedLabelsWidth), 96), 380) }
+    private var checksWidth: CGFloat { min(max(CGFloat(storedChecksWidth), 68), 150) }
+    private var updatedWidth: CGFloat { min(max(CGFloat(storedUpdatedWidth), 52), 120) }
 
-    /// Shows the dedicated labels column when the list pane has medium or wide width.
-    private var showsLabelsColumn: Bool { containerWidth >= 540 }
+    /// Shows the dedicated labels column whenever the list has enough room to keep the title legible.
+    private var showsLabelsColumn: Bool { containerWidth >= 480 }
 
-    /// Renders the column header bar followed by pull request rows or an empty-state message.
+    /// Shows the dedicated trigger/reviews column when the list has wide workspace width.
+    private var showsTriggerColumn: Bool {
+        let needed = prWidth + 160 + triggerWidth + (showsLabelsColumn ? labelsWidth : 0) + checksWidth + updatedWidth + 68
+        return containerWidth >= min(needed, 680)
+    }
+
+    /// Effective labels column width scaled smoothly so the flexible title column always stays readable.
+    private var effectiveLabelsWidth: CGFloat {
+        guard showsLabelsColumn else { return 0 }
+        let otherFixed = prWidth + (showsTriggerColumn ? triggerWidth : 0) + checksWidth + updatedWidth + 64
+        let maxBudget = max(96, containerWidth - otherFixed - 150)
+        return min(labelsWidth, maxBudget)
+    }
+
+    /// Renders the resizable column header bar followed by pull request rows or an empty-state message.
     public var body: some View {
         let palette = WPRPalette(colorScheme: colorScheme, contrast: contrast)
+        let activeLabelsWidth = effectiveLabelsWidth
 
         VStack(spacing: 0) {
-            // Table column header (strictly single-line so titles never wrap vertically)
-            HStack(spacing: 8) {
+            // Resizable table column header
+            HStack(spacing: 0) {
                 Text("PR")
                     .lineLimit(1)
-                    .frame(width: 48, alignment: .leading)
+                    .frame(width: prWidth, alignment: .leading)
+
+                WPRColumnResizeHandle(
+                    palette: palette,
+                    coordinateSpaceName: "wprListHeader",
+                    onDragChanged: { deltaX in
+                        let start = prDragStart ?? prWidth
+                        if prDragStart == nil { prDragStart = start }
+                        storedPRWidth = Double(min(max(start + deltaX, 52), 110))
+                    },
+                    onDragEnded: { prDragStart = nil },
+                    onReset: { storedPRWidth = Double(Self.defaultPRWidth) }
+                )
+
                 Text("TITLE & REPOSITORY")
                     .lineLimit(1)
                     .truncationMode(.tail)
-                    .frame(minWidth: 150, maxWidth: .infinity, alignment: .leading)
+                    .frame(minWidth: 140, maxWidth: .infinity, alignment: .leading)
+
                 if showsTriggerColumn {
+                    WPRColumnResizeHandle(
+                        palette: palette,
+                        coordinateSpaceName: "wprListHeader",
+                        onDragChanged: { deltaX in
+                            let start = triggerDragStart ?? triggerWidth
+                            if triggerDragStart == nil { triggerDragStart = start }
+                            storedTriggerWidth = Double(min(max(start - deltaX, 84), 220))
+                        },
+                        onDragEnded: { triggerDragStart = nil },
+                        onReset: { storedTriggerWidth = Double(Self.defaultTriggerWidth) }
+                    )
+
                     Text(showApprovalProgress ? "REVIEWS" : "TRIGGER")
                         .lineLimit(1)
-                        .frame(width: 120, alignment: .leading)
+                        .frame(width: triggerWidth, alignment: .leading)
                 }
+
                 if showsLabelsColumn {
+                    WPRColumnResizeHandle(
+                        palette: palette,
+                        coordinateSpaceName: "wprListHeader",
+                        onDragChanged: { deltaX in
+                            let start = labelsDragStart ?? activeLabelsWidth
+                            if labelsDragStart == nil { labelsDragStart = start }
+                            storedLabelsWidth = Double(min(max(start - deltaX, 96), 380))
+                        },
+                        onDragEnded: { labelsDragStart = nil },
+                        onReset: { storedLabelsWidth = Double(Self.defaultLabelsWidth) }
+                    )
+
                     Text("LABELS")
                         .lineLimit(1)
-                        .frame(width: 108, alignment: .leading)
+                        .frame(width: activeLabelsWidth, alignment: .leading)
                 }
+
+                WPRColumnResizeHandle(
+                    palette: palette,
+                    coordinateSpaceName: "wprListHeader",
+                    onDragChanged: { deltaX in
+                        let start = checksDragStart ?? checksWidth
+                        if checksDragStart == nil { checksDragStart = start }
+                        storedChecksWidth = Double(min(max(start - deltaX, 68), 150))
+                    },
+                    onDragEnded: { checksDragStart = nil },
+                    onReset: { storedChecksWidth = Double(Self.defaultChecksWidth) }
+                )
+
                 Text("CHECKS")
                     .lineLimit(1)
-                    .frame(width: 74, alignment: .leading)
+                    .frame(width: checksWidth, alignment: .leading)
+
+                WPRColumnResizeHandle(
+                    palette: palette,
+                    coordinateSpaceName: "wprListHeader",
+                    onDragChanged: { deltaX in
+                        let start = updatedDragStart ?? updatedWidth
+                        if updatedDragStart == nil { updatedDragStart = start }
+                        storedUpdatedWidth = Double(min(max(start - deltaX, 52), 120))
+                    },
+                    onDragEnded: { updatedDragStart = nil },
+                    onReset: { storedUpdatedWidth = Double(Self.defaultUpdatedWidth) }
+                )
+
                 Text("UPDATED")
                     .lineLimit(1)
-                    .frame(width: 58, alignment: .trailing)
+                    .frame(width: updatedWidth, alignment: .trailing)
             }
             .font(.system(size: 10, weight: .bold))
             .tracking(0.7)
             .foregroundStyle(palette.textDim)
             .padding(.horizontal, 12)
-            .padding(.vertical, 6)
+            .frame(height: 26)
+            .coordinateSpace(name: "wprListHeader")
             .background(palette.surfaceOpaque)
             .overlay(alignment: .bottom) {
                 Rectangle().fill(palette.lineStrong).frame(height: 1)
@@ -110,6 +215,11 @@ public struct WPRPRListView: View {
                         showApprovalProgress: showApprovalProgress,
                         showsTriggerColumn: showsTriggerColumn,
                         showsLabelsColumn: showsLabelsColumn,
+                        prWidth: prWidth,
+                        triggerWidth: triggerWidth,
+                        labelsWidth: activeLabelsWidth,
+                        checksWidth: checksWidth,
+                        updatedWidth: updatedWidth,
                         palette: palette
                     )
                     .onTapGesture {
@@ -132,6 +242,61 @@ public struct WPRPRListView: View {
     }
 }
 
+/// Interactive horizontal column-resize handle embedded inside the table header row.
+private struct WPRColumnResizeHandle: View {
+    let palette: WPRPalette
+    let coordinateSpaceName: String
+    let onDragChanged: (CGFloat) -> Void
+    let onDragEnded: () -> Void
+    let onReset: () -> Void
+
+    @State private var isHovering: Bool = false
+    @State private var isDragging: Bool = false
+
+    private var isActive: Bool { isHovering || isDragging }
+
+    var body: some View {
+        ZStack {
+            Rectangle()
+                .fill(isActive ? palette.accent : palette.line)
+                .frame(width: isActive ? 2 : 1, height: isActive ? 16 : 12)
+        }
+        .frame(width: 9, height: 22)
+        .contentShape(Rectangle())
+        #if os(macOS)
+        .onHover { hovering in
+            if hovering && !isHovering {
+                NSCursor.resizeLeftRight.push()
+            } else if !hovering && isHovering {
+                NSCursor.pop()
+            }
+            isHovering = hovering
+        }
+        .onDisappear {
+            if isHovering {
+                NSCursor.pop()
+                isHovering = false
+            }
+        }
+        #endif
+        .gesture(
+            DragGesture(minimumDistance: 1, coordinateSpace: .named(coordinateSpaceName))
+                .onChanged { value in
+                    isDragging = true
+                    onDragChanged(value.translation.width)
+                }
+                .onEnded { _ in
+                    isDragging = false
+                    onDragEnded()
+                }
+        )
+        .onTapGesture(count: 2) {
+            onReset()
+        }
+        .help("Drag to resize column (double-click to reset)")
+    }
+}
+
 /// Single horizontal table row rendered inside ``WPRPRListView``.
 private struct PRListRow: View {
     let item: EvaluatedPullRequest
@@ -140,17 +305,26 @@ private struct PRListRow: View {
     let showApprovalProgress: Bool
     let showsTriggerColumn: Bool
     let showsLabelsColumn: Bool
+    let prWidth: CGFloat
+    let triggerWidth: CGFloat
+    let labelsWidth: CGFloat
+    let checksWidth: CGFloat
+    let updatedWidth: CGFloat
     let palette: WPRPalette
+
+    private static let columnHandleGap: CGFloat = 9
 
     var body: some View {
         let pr = item.pullRequest
-        HStack(spacing: 8) {
-            // Violet monospaced PR key
-            Text("#\(pr.number)")
+        HStack(spacing: 0) {
+            // Violet monospaced PR key (strictly no commas: #12345)
+            Text(pr.displayNumber)
                 .font(WPRMetrics.monoFont)
                 .foregroundStyle(palette.secondary)
                 .lineLimit(1)
-                .frame(width: 48, alignment: .leading)
+                .frame(width: prWidth, alignment: .leading)
+
+            Spacer().frame(width: Self.columnHandleGap)
 
             // Title + repo/author subtitle (folds hidden secondary chips inline when narrow)
             VStack(alignment: .leading, spacing: 3) {
@@ -178,38 +352,46 @@ private struct PRListRow: View {
                     }
                 }
             }
-            .frame(minWidth: 150, maxWidth: .infinity, alignment: .leading)
+            .frame(minWidth: 140, maxWidth: .infinity, alignment: .leading)
 
             // Trigger or review tally column (wide widths)
             if showsTriggerColumn {
+                Spacer().frame(width: Self.columnHandleGap)
                 HStack(spacing: 4) {
                     triggerBadges(for: pr)
                 }
-                .frame(width: 120, alignment: .leading)
+                .frame(width: triggerWidth, alignment: .leading)
                 .clipped()
             }
 
-            // Labels column (medium & wide widths)
+            // Labels column (wider default + user-resizable)
             if showsLabelsColumn {
+                Spacer().frame(width: Self.columnHandleGap)
                 HStack(spacing: 4) {
-                    ForEach(pr.labels.prefix(2)) { label in
+                    ForEach(pr.labels.prefix(4)) { label in
                         WPRChip(label.name, tone: PRFormattingHelpers.labelTone(for: label.name))
                     }
+                    if pr.labels.count > 4 {
+                        WPRChip("+\(pr.labels.count - 4)", tone: .neutral)
+                    }
                 }
-                .frame(width: 108, alignment: .leading)
+                .frame(width: labelsWidth, alignment: .leading)
                 .clipped()
             }
 
             // CI checks column
+            Spacer().frame(width: Self.columnHandleGap)
             PRFormattingHelpers.ciChip(for: pr)
-                .frame(width: 74, alignment: .leading)
+                .frame(width: checksWidth, alignment: .leading)
+                .clipped()
 
             // Relative updated age
+            Spacer().frame(width: Self.columnHandleGap)
             Text(PRFormattingHelpers.shortRelativeAge(from: pr.updatedAt))
                 .font(WPRMetrics.monoSmallFont)
                 .foregroundStyle(palette.textDim)
                 .lineLimit(1)
-                .frame(width: 58, alignment: .trailing)
+                .frame(width: updatedWidth, alignment: .trailing)
         }
         .padding(.horizontal, 12)
         .padding(.vertical, 8)

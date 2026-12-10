@@ -80,7 +80,7 @@ public struct WPRPRDetailView: View {
                         .foregroundStyle(palette.text)
                         .lineLimit(2)
                     Spacer()
-                    Text("#\(pr.number)")
+                    Text(pr.displayNumber)
                         .font(.system(size: 14, weight: .bold, design: .monospaced))
                         .foregroundStyle(palette.secondary)
                 }
@@ -94,15 +94,16 @@ public struct WPRPRDetailView: View {
                         .foregroundStyle(palette.secondary)
                         .lineLimit(1)
                     if pr.additions > 0 || pr.deletions > 0 {
-                        Text("+\(pr.additions)")
+                        Text(verbatim: "+\(pr.additions)")
                             .font(WPRMetrics.monoSmallFont)
                             .foregroundStyle(palette.ok)
-                        Text("−\(pr.deletions)")
+                        Text(verbatim: "−\(pr.deletions)")
                             .font(WPRMetrics.monoSmallFont)
                             .foregroundStyle(palette.bad)
                     }
                     Spacer()
-                    Button("Open in Browser ↗") {
+                    let browser = store.preferredBrowser(for: pr.accountID)
+                    Button(browser == .system ? "Open in Browser ↗" : "Open in \(browser.displayTitle) ↗") {
                         onOpenInBrowser(pr.htmlURL)
                     }
                     .buttonStyle(WPRGlassButtonStyle(compact: true))
@@ -171,7 +172,13 @@ public struct WPRPRDetailView: View {
             case .files:
                 filesContent(palette: palette)
             case .webView:
-                WPREmbeddedWebView(pullRequest: pr, onOpenInBrowser: onOpenInBrowser)
+                let account = store.allAccounts.first(where: { $0.id == pr.accountID })
+                WPREmbeddedWebView(
+                    pullRequest: pr,
+                    accountLabel: account.map { "\($0.label) (\($0.host))" },
+                    preferredBrowser: account?.preferredBrowser ?? .system,
+                    onOpenInBrowser: onOpenInBrowser
+                )
             }
         }
         .task(id: pr.id) {
@@ -321,7 +328,7 @@ public struct WPRPRDetailView: View {
             ScrollView {
                 VStack(spacing: 0) {
                     if pr.changedFiles.isEmpty {
-                        Text("\(pr.changedFileCount) file(s) changed (+\(pr.additions) −\(pr.deletions)). Switch to Embedded Web View to inspect the diff.")
+                        Text(verbatim: "\(pr.changedFileCount) file(s) changed (+\(pr.additions) −\(pr.deletions)). Switch to Embedded Web View to inspect the diff.")
                             .font(WPRMetrics.secondaryFont)
                             .foregroundStyle(palette.textDim)
                             .padding(16)
@@ -334,10 +341,10 @@ public struct WPRPRDetailView: View {
                                     .lineLimit(1)
                                     .truncationMode(.middle)
                                 Spacer()
-                                Text("+\(file.additions)")
+                                Text(verbatim: "+\(file.additions)")
                                     .font(WPRMetrics.monoSmallFont)
                                     .foregroundStyle(palette.ok)
-                                Text("−\(file.deletions)")
+                                Text(verbatim: "−\(file.deletions)")
                                     .font(WPRMetrics.monoSmallFont)
                                     .foregroundStyle(palette.bad)
                                 Text(file.statusLetter)

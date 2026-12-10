@@ -156,7 +156,10 @@ public struct WPRRootView: View {
                             isDetailVisible = true
                         },
                         onOpenInBrowser: { pr in
-                            WPRPlatformBridge.openInDefaultBrowser(pr.htmlURL)
+                            WPRPlatformBridge.openInDefaultBrowser(
+                                pr.htmlURL,
+                                browser: store.preferredBrowser(for: pr.accountID)
+                            )
                         },
                         onAddAccount: { isAddAccountPresented = true },
                         onAddRepo: { isAddRepoPresented = true }
@@ -191,7 +194,12 @@ public struct WPRRootView: View {
                             store: store,
                             evaluated: selected,
                             activeTab: $activeDetailTab,
-                            onOpenInBrowser: { WPRPlatformBridge.openInDefaultBrowser($0) }
+                            onOpenInBrowser: { url in
+                                WPRPlatformBridge.openInDefaultBrowser(
+                                    url,
+                                    browser: store.preferredBrowser(for: selected.pullRequest.accountID)
+                                )
+                            }
                         )
                         .frame(width: clampedDetailWidth)
                     }

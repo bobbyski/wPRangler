@@ -52,6 +52,7 @@ public final class AccountCoordinator: @unchecked Sendable {
     ///   - login: Authenticated GitHub username (may be empty if unverified).
     ///   - token: Personal Access Token to persist in Keychain.
     ///   - syncToiCloudKeychain: Whether to opt the Keychain item into iCloud Keychain sync.
+    ///   - preferredBrowser: External browser used when opening PRs for this account.
     /// - Returns: The newly created ``GitHubAccount`` metadata record.
     /// - Throws: `TokenStoreError` if persisting the token to Keychain fails.
     public func addKeychainAccount(
@@ -59,7 +60,8 @@ public final class AccountCoordinator: @unchecked Sendable {
         host: String,
         login: String,
         token: String,
-        syncToiCloudKeychain: Bool = false
+        syncToiCloudKeychain: Bool = false,
+        preferredBrowser: AccountBrowserPreference = .system
     ) throws -> GitHubAccount {
         let account = GitHubAccount(
             label: label,
@@ -69,7 +71,8 @@ public final class AccountCoordinator: @unchecked Sendable {
             sourcePath: nil,
             isEnabled: true,
             syncToiCloudKeychain: syncToiCloudKeychain,
-            connectionStatus: login.isEmpty ? .untested : .connected
+            connectionStatus: login.isEmpty ? .untested : .connected,
+            preferredBrowser: preferredBrowser
         )
         try tokenStore.saveToken(token, for: account.id, synchronizable: syncToiCloudKeychain)
         return account

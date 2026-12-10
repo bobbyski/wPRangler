@@ -95,4 +95,37 @@ struct AccountCoordinatorTests {
         #expect(try tokenStore.readToken(for: promoted.id) == "ghp_imported_secret")
         #expect(tokenStore.isSynchronizable(for: promoted.id) == false)
     }
+
+    @Test("Per-account browser preference persists cleanly and PR displayNumber omits commas")
+    func accountBrowserPreferenceAndPRNumberFormatting() throws {
+        #expect(AccountBrowserPreference.allCases == [.system, .safari, .chrome, .firefox, .edge])
+        #expect(AccountBrowserPreference.system.macOSBundleIdentifier == nil)
+        #expect(AccountBrowserPreference.safari.macOSBundleIdentifier == "com.apple.Safari")
+        #expect(AccountBrowserPreference.chrome.macOSBundleIdentifier == "com.google.Chrome")
+        #expect(AccountBrowserPreference.firefox.macOSBundleIdentifier == "org.mozilla.firefox")
+        #expect(AccountBrowserPreference.edge.macOSBundleIdentifier == "com.microsoft.edgemac")
+
+        let account = GitHubAccount(
+            label: "Enterprise",
+            host: "github.corp.internal",
+            login: "bobby",
+            preferredBrowser: .chrome
+        )
+        let data = try JSONEncoder().encode(account)
+        let decoded = try JSONDecoder().decode(GitHubAccount.self, from: data)
+        #expect(decoded.preferredBrowser == .chrome)
+
+        // Verify PR numbers >= 1000 never include locale grouping commas.
+        let pr = PullRequest(
+            accountID: account.id,
+            repositoryID: UUID(),
+            repositoryFullName: "core/auth-svc",
+            number: 12345,
+            title: "Large PR number test",
+            authorLogin: "bobby",
+            htmlURL: URL(string: "https://github.corp.internal/core/auth-svc/pull/12345")!
+        )
+        #expect(pr.displayNumber == "#12345")
+        #expect(!pr.displayNumber.contains(","))
+    }
 }

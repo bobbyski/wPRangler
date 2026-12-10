@@ -13,16 +13,22 @@ import UIKit
 /// Embedded Apple `WKWebView` panel for inspecting full GitHub pull request diffs,
 /// conversation threads, and merge controls inside wPRangler.
 ///
-/// Security guarantee: Keychain API Personal Access Tokens are NEVER injected into
-/// `WKWebView` headers, cookies, or DOM scripts. The web view uses Apple's standard
-/// `WKWebsiteDataStore.default()` for normal GitHub / Enterprise SSO browser sessions.
+/// Security & multi-account isolation guarantees:
+/// - Keychain API Personal Access Tokens are NEVER injected into `WKWebView` headers, cookies, or DOM scripts.
+/// - Each ``GitHubAccount`` gets its own persistent, completely isolated `WKWebsiteDataStore(forIdentifier: accountID)`
+///   cookie & session container so engineers stay signed into multiple GitHub / GHE accounts simultaneously without
+///   ever logging out and back in.
 public struct WPREmbeddedWebView: View {
     @Environment(\.colorScheme) private var colorScheme
     @Environment(\.colorSchemeContrast) private var contrast
 
     /// Pull request whose GitHub web page is displayed in the embedded browser.
     public let pullRequest: PullRequest
-    /// Callback invoked when the user hands off the current URL to the system default browser.
+    /// Optional human-readable label for the account owning this isolated cookie container.
+    public let accountLabel: String?
+    /// Preferred external browser configured for the owning account (used to label the handoff button).
+    public let preferredBrowser: AccountBrowserPreference
+    /// Callback invoked when the user hands off the current URL to the account's external browser.
     public var onOpenInBrowser: (URL) -> Void
 
     @State private var currentURL: URL
@@ -30,19 +36,33 @@ public struct WPREmbeddedWebView: View {
     @State private var canGoForward: Bool = false
     @State private var isLoading: Bool = false
     @State private var navigationTrigger = WebNavigationCommand()
+    @State private var sessionEpoch: UUID = UUID()
 
     /// Creates an embedded web inspector initialized at the pull request's HTML URL.
     ///
     /// - Parameters:
     ///   - pullRequest: The pull request to load initially and reload whenever its ID changes.
+    ///   - accountLabel: Optional display label of the account whose isolated cookie store is active.
+    ///   - preferredBrowser: External browser preference for the owning account; defaults to `.system`.
     ///   - onOpenInBrowser: Closure invoked with the active URL when opening in the external browser.
-    public init(pullRequest: PullRequest, onOpenInBrowser: @escaping (URL) -> Void) {
+    public init(
+        pullRequest: PullRequest,
+        accountLabel: String? = nil,
+        preferredBrowser: AccountBrowserPreference = .system,
+        onOpenInBrowser: @escaping (URL) -> Void
+    ) {
         self.pullRequest = pullRequest
+        self.accountLabel = accountLabel
+        self.preferredBrowser = preferredBrowser
         self.onOpenInBrowser = onOpenInBrowser
         self._currentURL = State(initialValue: pullRequest.htmlURL)
     }
 
-    /// Navigation toolbar, native `WKWebView` canvas, and token-isolation assurance footer.
+    private var openButtonTitle: String {
+        preferredBrowser == .system ? "Open in Browser ↗" : "Open in \(preferredBrowser.displayTitle) ↗"
+    }
+
+    /// Navigation toolbar, isolated per-account `WKWebView` canvas, and session-isolation footer.
     public var body: some View {
         let palette = WPRPalette(colorScheme: colorScheme, contrast: contrast)
 
@@ -96,6 +116,7 @@ public struct WPREmbeddedWebView: View {
                 .overlay(
                     RoundedRectangle(cornerRadius: WPRMetrics.radiusField, style: .continuous)
                         .strokeBorder(palette.lineStrong, lineWidth: 1)
+                        .allowsHitTesting(false)
                 )
 
                 Button("Files Diff") {
@@ -104,16 +125,19 @@ public struct WPREmbeddedWebView: View {
                     navigationTrigger = WebNavigationCommand(action: .load(filesURL))
                 }
                 .buttonStyle(WPRGlassButtonStyle(compact: true))
+                .lineLimit(1)
 
                 Button("Copy URL") {
                     WPRPlatformBridge.copyToClipboard(currentURL.absoluteString)
                 }
                 .buttonStyle(WPRGlassButtonStyle(compact: true))
+                .lineLimit(1)
 
-                Button("Open in Browser ↗") {
+                Button(openButtonTitle) {
                     onOpenInBrowser(currentURL)
                 }
                 .buttonStyle(WPRPrimaryButtonStyle())
+                .lineLimit(1)
             }
             .padding(.horizontal, 10)
             .padding(.vertical, 6)
@@ -122,8 +146,9 @@ public struct WPREmbeddedWebView: View {
                 Rectangle().fill(palette.lineStrong).frame(height: 1)
             }
 
-            // Native WKWebView surface
+            // Native WKWebView surface isolated per accountID cookie container
             WPRWebViewRepresentable(
+                accountID: pullRequest.accountID,
                 initialURL: pullRequest.htmlURL,
                 command: navigationTrigger,
                 currentURL: $currentURL,
@@ -131,17 +156,33 @@ public struct WPREmbeddedWebView: View {
                 canGoForward: $canGoForward,
                 isLoading: $isLoading
             )
+            // Recreates the WKWebView with the target account's dedicated WKWebsiteDataStore whenever account changes.
+            .id("\(pullRequest.accountID.uuidString)-\(sessionEpoch.uuidString)")
             .onChange(of: pullRequest.id) { _, _ in
                 currentURL = pullRequest.htmlURL
                 navigationTrigger = WebNavigationCommand(action: .load(pullRequest.htmlURL))
             }
 
-            // Token isolation assurance footer
-            HStack {
-                Text("WKWebView · Standard SSO session · Keychain API tokens are never injected into web pages")
+            // Per-account cookie isolation & token safety footer
+            HStack(spacing: 8) {
+                let sessionDesc = accountLabel.map { "Isolated cookie store for \($0)" } ?? "Isolated per-account cookie store"
+                Text("WKWebView · \(sessionDesc) · Keychain API tokens are never injected")
                     .font(WPRMetrics.captionFont)
                     .foregroundStyle(palette.textDim)
+                    .lineLimit(1)
+                    .truncationMode(.middle)
                 Spacer()
+                Button("Clear Cookies") {
+                    Task {
+                        await WPRPlatformBridge.clearIsolatedWebSession(for: pullRequest.accountID)
+                        sessionEpoch = UUID()
+                        currentURL = pullRequest.htmlURL
+                    }
+                }
+                .buttonStyle(.plain)
+                .font(.system(size: 10.5, weight: .medium))
+                .foregroundStyle(palette.secondary)
+                .help("Clear cookies and website data for this account's isolated embedded browser session")
             }
             .padding(.horizontal, 10)
             .padding(.vertical, 4)
@@ -182,8 +223,9 @@ struct WebNavigationCommand: Equatable {
 }
 
 #if os(macOS)
-/// macOS `NSViewRepresentable` wrapper around `WKWebView` using the default website data store.
+/// macOS `NSViewRepresentable` wrapper around `WKWebView` backed by a persistent per-account `WKWebsiteDataStore`.
 private struct WPRWebViewRepresentable: NSViewRepresentable {
+    let accountID: UUID
     let initialURL: URL
     let command: WebNavigationCommand
     @Binding var currentURL: URL
@@ -197,7 +239,7 @@ private struct WPRWebViewRepresentable: NSViewRepresentable {
 
     func makeNSView(context: Context) -> WKWebView {
         let config = WKWebViewConfiguration()
-        config.websiteDataStore = .default()
+        config.websiteDataStore = WKWebsiteDataStore(forIdentifier: accountID)
         let webView = WKWebView(frame: .zero, configuration: config)
         webView.navigationDelegate = context.coordinator
         webView.load(URLRequest(url: initialURL))
@@ -264,8 +306,9 @@ private struct WPRWebViewRepresentable: NSViewRepresentable {
     }
 }
 #else
-/// iOS/iPadOS `UIViewRepresentable` wrapper around `WKWebView` using the default website data store.
+/// iOS/iPadOS `UIViewRepresentable` wrapper around `WKWebView` backed by a persistent per-account `WKWebsiteDataStore`.
 private struct WPRWebViewRepresentable: UIViewRepresentable {
+    let accountID: UUID
     let initialURL: URL
     let command: WebNavigationCommand
     @Binding var currentURL: URL
@@ -279,7 +322,7 @@ private struct WPRWebViewRepresentable: UIViewRepresentable {
 
     func makeUIView(context: Context) -> WKWebView {
         let config = WKWebViewConfiguration()
-        config.websiteDataStore = .default()
+        config.websiteDataStore = WKWebsiteDataStore(forIdentifier: accountID)
         let webView = WKWebView(frame: .zero, configuration: config)
         webView.navigationDelegate = context.coordinator
         webView.load(URLRequest(url: initialURL))
@@ -340,7 +383,8 @@ private struct WPRWebViewRepresentable: UIViewRepresentable {
 }
 #endif
 
-/// Minimal cross-platform Apple SDK helpers for clipboard copy and default browser handoff.
+/// Minimal cross-platform Apple SDK helpers for clipboard copy, per-account browser handoff,
+/// and isolated `WKWebsiteDataStore` management.
 public enum WPRPlatformBridge {
     /// Copies plain text to the system pasteboard (`NSPasteboard` on macOS, `UIPasteboard` on iOS/iPadOS).
     ///
@@ -355,15 +399,34 @@ public enum WPRPlatformBridge {
         #endif
     }
 
-    /// Opens a URL in the user's system default web browser.
+    /// Opens a URL in the specified account's preferred browser on macOS (falling back to the system default
+    /// browser if the chosen app is not installed) or in the system browser on iOS/iPadOS.
     ///
-    /// - Parameter url: The destination URL to open externally.
+    /// - Parameters:
+    ///   - url: The destination URL to open externally.
+    ///   - browser: Target ``AccountBrowserPreference`` (`system`, `safari`, `chrome`, `firefox`, or `edge`).
     @MainActor
-    public static func openInDefaultBrowser(_ url: URL) {
+    public static func openInDefaultBrowser(_ url: URL, browser: AccountBrowserPreference = .system) {
         #if os(macOS)
+        if let bundleID = browser.macOSBundleIdentifier,
+           let appURL = NSWorkspace.shared.urlForApplication(withBundleIdentifier: bundleID) {
+            let config = NSWorkspace.OpenConfiguration()
+            NSWorkspace.shared.open([url], withApplicationAt: appURL, configuration: config) { _, _ in }
+            return
+        }
         NSWorkspace.shared.open(url)
         #else
         UIApplication.shared.open(url)
         #endif
+    }
+
+    /// Clears cookies, local storage, and cached session data inside an account's isolated `WKWebsiteDataStore`.
+    ///
+    /// - Parameter accountID: Identifier of the ``GitHubAccount`` whose embedded browser session should be cleared.
+    @MainActor
+    public static func clearIsolatedWebSession(for accountID: UUID) async {
+        let dataStore = WKWebsiteDataStore(forIdentifier: accountID)
+        let allTypes = WKWebsiteDataStore.allWebsiteDataTypes()
+        await dataStore.removeData(ofTypes: allTypes, modifiedSince: .distantPast)
     }
 }

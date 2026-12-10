@@ -121,40 +121,70 @@ public struct WPRAccountsSettingsView: View {
         }
     }
 
-    /// Renders a Keychain-backed account row with connection status, team count, Test, and Remove actions.
+    /// Renders a Keychain-backed account row with connection status, browser preference, isolated cookie clear, Test, and Remove actions.
     private func accountRow(_ account: GitHubAccount, palette: WPRPalette) -> some View {
-        HStack(spacing: 10) {
-            VStack(alignment: .leading, spacing: 2) {
-                HStack(spacing: 6) {
-                    Text(account.label)
-                        .font(WPRMetrics.bodySemiboldFont)
-                        .foregroundStyle(palette.text)
-                    Text(account.host)
+        VStack(alignment: .leading, spacing: 8) {
+            HStack(spacing: 10) {
+                VStack(alignment: .leading, spacing: 2) {
+                    HStack(spacing: 6) {
+                        Text(account.label)
+                            .font(WPRMetrics.bodySemiboldFont)
+                            .foregroundStyle(palette.text)
+                        Text(account.host)
+                            .font(WPRMetrics.monoSmallFont)
+                            .foregroundStyle(palette.secondary)
+                    }
+                    let teamCount = store.teamMemberships.filter { $0.accountID == account.id }.count
+                    Text(verbatim: "@\(account.login.isEmpty ? "unverified" : account.login) · \(teamCount) teams · Stored in Keychain")
                         .font(WPRMetrics.monoSmallFont)
-                        .foregroundStyle(palette.secondary)
+                        .foregroundStyle(palette.textDim)
                 }
-                let teamCount = store.teamMemberships.filter { $0.accountID == account.id }.count
-                Text("@\(account.login.isEmpty ? "unverified" : account.login) · \(teamCount) teams · Stored in Keychain")
-                    .font(WPRMetrics.monoSmallFont)
-                    .foregroundStyle(palette.textDim)
-            }
-            Spacer()
+                Spacer()
 
-            WPRChip(
-                account.connectionStatus.label,
-                tone: account.connectionStatus == .connected ? .ok : (account.connectionStatus == .authFailed ? .bad : .neutral),
-                showDot: true
-            )
+                WPRChip(
+                    account.connectionStatus.label,
+                    tone: account.connectionStatus == .connected ? .ok : (account.connectionStatus == .authFailed ? .bad : .neutral),
+                    showDot: true
+                )
 
-            Button("Test") {
-                Task { await store.testAccountConnection(account) }
-            }
-            .buttonStyle(WPRGlassButtonStyle(compact: true))
+                Button("Test") {
+                    Task { await store.testAccountConnection(account) }
+                }
+                .buttonStyle(WPRGlassButtonStyle(compact: true))
 
-            Button("Remove") {
-                store.removeAccount(account)
+                Button("Remove") {
+                    store.removeAccount(account)
+                }
+                .buttonStyle(WPRGlassButtonStyle(isDestructive: true, compact: true))
             }
-            .buttonStyle(WPRGlassButtonStyle(isDestructive: true, compact: true))
+
+            HStack(spacing: 8) {
+                #if os(macOS)
+                Text("External Browser")
+                    .font(WPRMetrics.captionFont)
+                    .foregroundStyle(palette.textSecondary)
+
+                WPRSegmentedControl(
+                    options: AccountBrowserPreference.allCases,
+                    selection: Binding(
+                        get: { store.preferredBrowser(for: account.id) },
+                        set: { store.updateAccountBrowser(account.id, browser: $0) }
+                    )
+                ) { option in
+                    Text(option.displayTitle)
+                }
+                #endif
+
+                Spacer()
+
+                Button("Clear Web Cookies") {
+                    Task {
+                        await WPRPlatformBridge.clearIsolatedWebSession(for: account.id)
+                    }
+                }
+                .buttonStyle(WPRGlassButtonStyle(compact: true))
+                .help("Clear isolated embedded WKWebView cookies and session data for \(account.label)")
+            }
         }
         .padding(10)
         .background(
@@ -164,33 +194,55 @@ public struct WPRAccountsSettingsView: View {
         .overlay(
             RoundedRectangle(cornerRadius: WPRMetrics.radiusControl, style: .continuous)
                 .strokeBorder(palette.line, lineWidth: 1)
+                .allowsHitTesting(false)
         )
     }
 
-    /// Renders a read-only home-directory-discovered credential row with an Import to Keychain action.
+    /// Renders a read-only home-directory-discovered credential row with browser preference and Import to Keychain action.
     private func discoveredRow(_ discovered: GitHubAccount, palette: WPRPalette) -> some View {
-        HStack(spacing: 10) {
-            VStack(alignment: .leading, spacing: 2) {
-                HStack(spacing: 6) {
-                    Text(discovered.host)
-                        .font(WPRMetrics.monoFont)
-                        .foregroundStyle(palette.secondary)
-                    WPRChip(discovered.source.displayBadge, tone: .violet, monospaced: true)
+        VStack(alignment: .leading, spacing: 8) {
+            HStack(spacing: 10) {
+                VStack(alignment: .leading, spacing: 2) {
+                    HStack(spacing: 6) {
+                        Text(discovered.host)
+                            .font(WPRMetrics.monoFont)
+                            .foregroundStyle(palette.secondary)
+                        WPRChip(discovered.source.displayBadge, tone: .violet, monospaced: true)
+                    }
+                    Text("Login: \(discovered.login.isEmpty ? "(resolved on sync)" : "@\(discovered.login)") · Read-Only")
+                        .font(WPRMetrics.captionFont)
+                        .foregroundStyle(palette.textDim)
                 }
-                Text("Login: \(discovered.login.isEmpty ? "(resolved on sync)" : "@\(discovered.login)") · Read-Only")
+                Spacer()
+                Button("Import to Keychain") {
+                    do {
+                        importError = nil
+                        try store.importDiscoveredAccount(discovered)
+                    } catch {
+                        importError = error.localizedDescription
+                    }
+                }
+                .buttonStyle(WPRGlassButtonStyle(compact: true))
+            }
+
+            #if os(macOS)
+            HStack(spacing: 8) {
+                Text("External Browser")
                     .font(WPRMetrics.captionFont)
-                    .foregroundStyle(palette.textDim)
-            }
-            Spacer()
-            Button("Import to Keychain") {
-                do {
-                    importError = nil
-                    try store.importDiscoveredAccount(discovered)
-                } catch {
-                    importError = error.localizedDescription
+                    .foregroundStyle(palette.textSecondary)
+
+                WPRSegmentedControl(
+                    options: AccountBrowserPreference.allCases,
+                    selection: Binding(
+                        get: { store.preferredBrowser(for: discovered.id) },
+                        set: { store.updateAccountBrowser(discovered.id, browser: $0) }
+                    )
+                ) { option in
+                    Text(option.displayTitle)
                 }
+                Spacer()
             }
-            .buttonStyle(WPRGlassButtonStyle(compact: true))
+            #endif
         }
         .padding(9)
         .background(
@@ -200,6 +252,7 @@ public struct WPRAccountsSettingsView: View {
         .overlay(
             RoundedRectangle(cornerRadius: WPRMetrics.radiusControl, style: .continuous)
                 .strokeBorder(palette.line, lineWidth: 1)
+                .allowsHitTesting(false)
         )
     }
 }

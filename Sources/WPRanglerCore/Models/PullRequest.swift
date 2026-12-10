@@ -302,6 +302,11 @@ public struct PullRequest: Identifiable, Codable, Sendable, Equatable, Hashable 
     /// Last updated timestamp.
     public let updatedAt: Date
 
+    /// Pull request number formatted without locale grouping separators (e.g., `"#12345"`, never `"#12,345"`).
+    public var displayNumber: String {
+        "#\(String(number))"
+    }
+
     /// Computed aggregate CI status across all check runs.
     public var ciStatus: CIStatus {
         guard !checkRuns.isEmpty else { return .none }

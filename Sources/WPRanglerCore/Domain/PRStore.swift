@@ -250,6 +250,7 @@ public final class PRStore {
     ///   - host: GitHub or GitHub Enterprise hostname or URL.
     ///   - token: Personal Access Token to persist in Apple Keychain.
     ///   - syncToiCloudKeychain: Whether to opt the Keychain item into iCloud Keychain sync.
+    ///   - preferredBrowser: External browser used when opening pull requests for this account; defaults to `.system`.
     ///   - verifyConnection: When `true`, calls `GET /user` first to resolve login and rate limits.
     /// - Returns: The newly added ``GitHubAccount``.
     /// - Throws: `GitHubAPIError` if verification fails, or `TokenStoreError` if Keychain persistence fails.
@@ -258,6 +259,7 @@ public final class PRStore {
         host: String,
         token: String,
         syncToiCloudKeychain: Bool = false,
+        preferredBrowser: AccountBrowserPreference = .system,
         verifyConnection: Bool = true
     ) async throws -> GitHubAccount {
         if isDemoMode { exitDemoMode() }
@@ -282,7 +284,8 @@ public final class PRStore {
             host: normalized.host,
             login: resolvedLogin,
             token: token,
-            syncToiCloudKeychain: syncToiCloudKeychain
+            syncToiCloudKeychain: syncToiCloudKeychain,
+            preferredBrowser: preferredBrowser
         )
         account.connectionStatus = status
         account.rateLimitRemaining = rateLimit?.remaining
@@ -326,6 +329,25 @@ public final class PRStore {
             updateAccountStatus(account.id, status: .unreachable)
             lastErrorMessage = error.localizedDescription
         }
+    }
+
+    /// Resolves the configured external browser preference for `accountID` (defaults to `.system`).
+    ///
+    /// - Parameter accountID: Identifier of the GitHub account owning a pull request.
+    /// - Returns: The account's ``AccountBrowserPreference``.
+    public func preferredBrowser(for accountID: UUID) -> AccountBrowserPreference {
+        allAccounts.first(where: { $0.id == accountID })?.preferredBrowser ?? .system
+    }
+
+    /// Updates the preferred external browser for an account and persists Keychain account changes.
+    ///
+    /// - Parameters:
+    ///   - accountID: Identifier of the account to update.
+    ///   - browser: Target ``AccountBrowserPreference``.
+    public func updateAccountBrowser(_ accountID: UUID, browser: AccountBrowserPreference) {
+        guard preferredBrowser(for: accountID) != browser else { return }
+        updateAccount(accountID) { $0.preferredBrowser = browser }
+        persistState()
     }
 
     /// Removes an account, its Keychain token, and any watched repositories belonging to it.

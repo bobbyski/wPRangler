@@ -15,6 +15,7 @@ public struct WPRAddAccountSheet: View {
     @State private var label: String = ""
     @State private var host: String = "github.com"
     @State private var token: String = ""
+    @State private var preferredBrowser: AccountBrowserPreference = .system
     @State private var syncToiCloud: Bool = false
     @State private var isSaving: Bool = false
     @State private var errorMessage: String?
@@ -57,6 +58,18 @@ public struct WPRAddAccountSheet: View {
                                         .strokeBorder(palette.lineStrong, lineWidth: 1)
                                 )
                         }
+
+                        #if os(macOS)
+                        VStack(alignment: .leading, spacing: 4) {
+                            WPRSectionLabel("External Browser for This Account")
+                            WPRSegmentedControl(
+                                options: AccountBrowserPreference.allCases,
+                                selection: $preferredBrowser
+                            ) { option in
+                                Text(option.displayTitle)
+                            }
+                        }
+                        #endif
 
                         Toggle("Sync token via iCloud Keychain (optional)", isOn: $syncToiCloud)
                             .toggleStyle(WPRToggleStyle())
@@ -128,6 +141,7 @@ public struct WPRAddAccountSheet: View {
                     host: host,
                     token: token,
                     syncToiCloudKeychain: syncToiCloud,
+                    preferredBrowser: preferredBrowser,
                     verifyConnection: true
                 )
                 dismiss()

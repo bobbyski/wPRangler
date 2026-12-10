@@ -45,7 +45,7 @@ public struct WPRFilterPopoverView: View {
                     Text("Filter Pull Requests")
                         .font(WPRMetrics.headingFont)
                         .foregroundStyle(palette.text)
-                    Text("Matching \(store.evaluatedQueues.allMatching.count) pull request(s) across \(store.allAccounts.filter(\.isEnabled).count) account(s)")
+                    Text(verbatim: "Matching \(store.evaluatedQueues.allMatching.count) pull request(s) across \(store.allAccounts.filter(\.isEnabled).count) account(s)")
                         .font(WPRMetrics.captionFont)
                         .foregroundStyle(palette.textDim)
                 }

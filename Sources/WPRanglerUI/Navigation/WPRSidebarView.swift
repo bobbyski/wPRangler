@@ -270,7 +270,7 @@ public struct WPRSidebarView: View {
                     .lineLimit(1)
                 Spacer(minLength: 4)
                 if let count {
-                    Text("\(count)")
+                    Text(verbatim: "\(count)")
                         .font(WPRMetrics.monoSmallFont)
                         .foregroundStyle(palette.textDim)
                 }

@@ -200,7 +200,7 @@ public struct WPRWorkspaceView: View {
             // Bottom contextual action strip (Freebird Section 12 — actions visible, never context-menu only)
             if let selected = store.selectedPR?.pullRequest {
                 HStack(spacing: 8) {
-                    Text("#\(selected.number)")
+                    Text(selected.displayNumber)
                         .font(WPRMetrics.monoFont)
                         .foregroundStyle(palette.secondary)
                     Text(selected.title)
@@ -286,9 +286,9 @@ public struct WPRWorkspaceView: View {
                     Text("· \(PRFormattingHelpers.shortRelativeAge(from: lastSyncedAt))")
                 }
                 if !store.statusMessage.localizedCaseInsensitiveContains("repos") {
-                    Text("· \(store.allAccounts.filter(\.isEnabled).count) accounts · \(store.watchedRepositories.count) repos")
+                    Text(verbatim: "· \(store.allAccounts.filter(\.isEnabled).count) accounts · \(store.watchedRepositories.count) repos")
                 } else {
-                    Text("· \(store.allAccounts.filter(\.isEnabled).count) accounts")
+                    Text(verbatim: "· \(store.allAccounts.filter(\.isEnabled).count) accounts")
                 }
             }
             .font(WPRMetrics.captionFont)
@@ -308,7 +308,7 @@ public struct WPRWorkspaceView: View {
 
             let needs = store.baselineQueues.needsMyApproval.count
             let mine = store.baselineQueues.myPRsWaiting.count
-            Text("\(needs) awaiting your review · \(mine) of yours waiting")
+            Text(verbatim: "\(needs) awaiting your review · \(mine) of yours waiting")
                 .font(.system(size: 11, weight: .semibold))
                 .foregroundStyle(palette.accent)
         }

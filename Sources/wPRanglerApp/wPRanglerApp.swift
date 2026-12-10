@@ -132,8 +132,11 @@ private struct WPRAppCommands: Commands {
             .keyboardShortcut("g", modifiers: [.command, .shift])
 
             Button("Open Selected PR in Browser") {
-                if let url = store.selectedPR?.pullRequest.htmlURL {
-                    WPRPlatformBridge.openInDefaultBrowser(url)
+                if let pr = store.selectedPR?.pullRequest {
+                    WPRPlatformBridge.openInDefaultBrowser(
+                        pr.htmlURL,
+                        browser: store.preferredBrowser(for: pr.accountID)
+                    )
                 }
             }
             .keyboardShortcut("o", modifiers: .command)

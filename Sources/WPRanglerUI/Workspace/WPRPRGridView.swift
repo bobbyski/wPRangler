@@ -91,7 +91,7 @@ private struct PRGridCard: View {
         VStack(alignment: .leading, spacing: 6) {
             // Top row: violet PR key + CI chip
             HStack {
-                Text("#\(pr.number)")
+                Text(pr.displayNumber)
                     .font(WPRMetrics.monoFont)
                     .foregroundStyle(palette.secondary)
                 Spacer()

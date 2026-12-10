@@ -198,7 +198,7 @@ public struct WPRMenuBarMenuView: View {
             } label: {
                 VStack(alignment: .leading, spacing: 2) {
                     HStack(spacing: 5) {
-                        Text("#\(pr.number)")
+                        Text(pr.displayNumber)
                             .font(WPRMetrics.monoFont)
                             .foregroundStyle(palette.secondary)
                         Text(pr.title)
@@ -224,7 +224,10 @@ public struct WPRMenuBarMenuView: View {
             .buttonStyle(.plain)
 
             Button {
-                WPRPlatformBridge.openInDefaultBrowser(pr.htmlURL)
+                WPRPlatformBridge.openInDefaultBrowser(
+                    pr.htmlURL,
+                    browser: store.preferredBrowser(for: pr.accountID)
+                )
                 dismiss()
             } label: {
                 Image(systemName: "safari")
@@ -236,7 +239,7 @@ public struct WPRMenuBarMenuView: View {
                     )
             }
             .buttonStyle(.plain)
-            .help("Open #\(pr.number) in Default Browser")
+            .help("Open \(pr.displayNumber) in Browser")
         }
         .padding(.horizontal, 12)
         .padding(.vertical, 7)

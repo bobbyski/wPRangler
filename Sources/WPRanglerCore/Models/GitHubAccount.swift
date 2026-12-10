@@ -59,6 +59,46 @@ public enum AccountConnectionStatus: String, Codable, Sendable, Equatable {
     }
 }
 
+/// External web browser chosen per GitHub account so multi-account engineers can keep
+/// separate browser sessions without logging out and back in.
+public enum AccountBrowserPreference: String, Codable, Sendable, CaseIterable, Identifiable, Hashable {
+    /// macOS/iOS system default browser.
+    case system
+    /// Apple Safari.
+    case safari
+    /// Google Chrome.
+    case chrome
+    /// Mozilla Firefox.
+    case firefox
+    /// Microsoft Edge.
+    case edge
+
+    /// Stable identifier backed by the raw string value.
+    public var id: String { rawValue }
+
+    /// Concise display name shown in account pickers and browser handoff buttons.
+    public var displayTitle: String {
+        switch self {
+        case .system: return "System"
+        case .safari: return "Safari"
+        case .chrome: return "Chrome"
+        case .firefox: return "Firefox"
+        case .edge: return "Edge"
+        }
+    }
+
+    /// macOS application bundle identifier used with `NSWorkspace`, or `nil` for the system default browser.
+    public var macOSBundleIdentifier: String? {
+        switch self {
+        case .system: return nil
+        case .safari: return "com.apple.Safari"
+        case .chrome: return "com.google.Chrome"
+        case .firefox: return "org.mozilla.firefox"
+        case .edge: return "com.microsoft.edgemac"
+        }
+    }
+}
+
 /// Non-secret metadata representing a GitHub or GitHub Enterprise Server account.
 ///
 /// The actual Personal Access Token is NEVER stored on this value; it is retrieved
@@ -91,6 +131,8 @@ public struct GitHubAccount: Identifiable, Codable, Sendable, Equatable, Hashabl
     public var rateLimitRemaining: Int?
     /// Last known API rate-limit ceiling.
     public var rateLimitLimit: Int?
+    /// Preferred external web browser used when opening pull requests belonging to this account.
+    public var preferredBrowser: AccountBrowserPreference
 
     /// Creates a new GitHub account record with normalized host and API URLs.
     ///
@@ -106,6 +148,7 @@ public struct GitHubAccount: Identifiable, Codable, Sendable, Equatable, Hashabl
     ///   - connectionStatus: Initial connectivity status.
     ///   - rateLimitRemaining: Last known remaining API requests in the current window.
     ///   - rateLimitLimit: Last known API rate-limit ceiling.
+    ///   - preferredBrowser: External browser used when opening PRs for this account; defaults to `.system`.
     public init(
         id: UUID = UUID(),
         label: String,
@@ -117,7 +160,8 @@ public struct GitHubAccount: Identifiable, Codable, Sendable, Equatable, Hashabl
         syncToiCloudKeychain: Bool = false,
         connectionStatus: AccountConnectionStatus = .untested,
         rateLimitRemaining: Int? = nil,
-        rateLimitLimit: Int? = nil
+        rateLimitLimit: Int? = nil,
+        preferredBrowser: AccountBrowserPreference = .system
     ) {
         let normalized = GitHubHostNormalizer.normalize(host: host)
         self.id = id
@@ -133,6 +177,35 @@ public struct GitHubAccount: Identifiable, Codable, Sendable, Equatable, Hashabl
         self.connectionStatus = connectionStatus
         self.rateLimitRemaining = rateLimitRemaining
         self.rateLimitLimit = rateLimitLimit
+        self.preferredBrowser = preferredBrowser
+    }
+
+    private enum CodingKeys: String, CodingKey {
+        case id, label, host, apiBaseURL, webBaseURL, login, source, sourcePath
+        case isEnabled, syncToiCloudKeychain, connectionStatus
+        case rateLimitRemaining, rateLimitLimit, preferredBrowser
+    }
+
+    /// Resilient decoder defaulting `preferredBrowser` to `.system` when loading older `state.json` files.
+    ///
+    /// - Parameter decoder: The decoder to read persisted account metadata from.
+    /// - Throws: `DecodingError` if required account fields are missing or corrupted.
+    public init(from decoder: Decoder) throws {
+        let c = try decoder.container(keyedBy: CodingKeys.self)
+        self.id = try c.decode(UUID.self, forKey: .id)
+        self.label = try c.decode(String.self, forKey: .label)
+        self.host = try c.decode(String.self, forKey: .host)
+        self.apiBaseURL = try c.decode(URL.self, forKey: .apiBaseURL)
+        self.webBaseURL = try c.decode(URL.self, forKey: .webBaseURL)
+        self.login = try c.decode(String.self, forKey: .login)
+        self.source = try c.decode(CredentialSource.self, forKey: .source)
+        self.sourcePath = try c.decodeIfPresent(String.self, forKey: .sourcePath)
+        self.isEnabled = try c.decodeIfPresent(Bool.self, forKey: .isEnabled) ?? true
+        self.syncToiCloudKeychain = try c.decodeIfPresent(Bool.self, forKey: .syncToiCloudKeychain) ?? false
+        self.connectionStatus = try c.decodeIfPresent(AccountConnectionStatus.self, forKey: .connectionStatus) ?? .untested
+        self.rateLimitRemaining = try c.decodeIfPresent(Int.self, forKey: .rateLimitRemaining)
+        self.rateLimitLimit = try c.decodeIfPresent(Int.self, forKey: .rateLimitLimit)
+        self.preferredBrowser = try c.decodeIfPresent(AccountBrowserPreference.self, forKey: .preferredBrowser) ?? .system
     }
 
     /// Stable deduplication key combining host and lowercased login.
