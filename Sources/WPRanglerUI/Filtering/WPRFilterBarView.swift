@@ -68,6 +68,18 @@ public struct WPRFilterBarView: View {
                         }
                     }
 
+                    ForEach(Array(store.filterSpec.includedUsers).sorted(), id: \.self) { user in
+                        removableChip("User: @\(user)", tone: .info) {
+                            store.filterSpec.includedUsers.remove(user)
+                        }
+                    }
+
+                    ForEach(Array(store.filterSpec.excludedUsers).sorted(), id: \.self) { user in
+                        removableChip("-User: @\(user)", tone: .bad) {
+                            store.filterSpec.excludedUsers.remove(user)
+                        }
+                    }
+
                     ForEach(Array(store.filterSpec.selectedTeamKeys).sorted(), id: \.self) { team in
                         removableChip("Team: \(team)", tone: .violet) {
                             store.filterSpec.selectedTeamKeys.remove(team)

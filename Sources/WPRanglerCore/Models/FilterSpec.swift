@@ -148,6 +148,10 @@ public struct FilterSpec: Codable, Sendable, Equatable, Hashable {
     public var excludedLabels: Set<String>
     /// How multiple `includedLabels` combine (`OR` by default).
     public var labelCombinator: FilterCombinator
+    /// PR author GitHub logins to include (lowercased, without leading `@`). When non-empty, only matching authors pass.
+    public var includedUsers: Set<String>
+    /// PR author GitHub logins to exclude (lowercased, without leading `@`).
+    public var excludedUsers: Set<String>
     /// Optional subset of resolved team slugs (`org/slug`) to narrow team requests.
     public var selectedTeamKeys: Set<String>
     /// Optional subset of `GitHubAccount.id` values to restrict scope.
@@ -171,6 +175,8 @@ public struct FilterSpec: Codable, Sendable, Equatable, Hashable {
         includedLabels: [],
         excludedLabels: [],
         labelCombinator: .any,
+        includedUsers: [],
+        excludedUsers: [],
         selectedTeamKeys: [],
         accountIDs: [],
         repositoryIDs: [],
@@ -194,6 +200,8 @@ public struct FilterSpec: Codable, Sendable, Equatable, Hashable {
     ///   - includedLabels: Lowercased label names that matching PRs must carry.
     ///   - excludedLabels: Lowercased label names that disqualify a PR.
     ///   - labelCombinator: Boolean combinator (`OR` or `AND`) applied across `includedLabels`.
+    ///   - includedUsers: Optional set of PR author logins to include.
+    ///   - excludedUsers: Optional set of PR author logins to exclude.
     ///   - selectedTeamKeys: Optional `org/slug` or slug keys restricting team-requested PRs.
     ///   - accountIDs: Optional set of `GitHubAccount.id` values to scope evaluation.
     ///   - repositoryIDs: Optional set of `WatchedRepository.id` values to scope evaluation.
@@ -208,6 +216,8 @@ public struct FilterSpec: Codable, Sendable, Equatable, Hashable {
         includedLabels: Set<String> = [],
         excludedLabels: Set<String> = [],
         labelCombinator: FilterCombinator = .any,
+        includedUsers: Set<String> = [],
+        excludedUsers: Set<String> = [],
         selectedTeamKeys: Set<String> = [],
         accountIDs: Set<UUID> = [],
         repositoryIDs: Set<UUID> = [],
@@ -222,6 +232,8 @@ public struct FilterSpec: Codable, Sendable, Equatable, Hashable {
         self.includedLabels = includedLabels
         self.excludedLabels = excludedLabels
         self.labelCombinator = labelCombinator
+        self.includedUsers = includedUsers
+        self.excludedUsers = excludedUsers
         self.selectedTeamKeys = selectedTeamKeys
         self.accountIDs = accountIDs
         self.repositoryIDs = repositoryIDs
@@ -229,6 +241,37 @@ public struct FilterSpec: Codable, Sendable, Equatable, Hashable {
         self.ciFilter = ciFilter
         self.staleAfterDays = staleAfterDays
         self.searchText = searchText
+    }
+
+    private enum CodingKeys: String, CodingKey {
+        case queueMode, triggers, triggerCombinator
+        case includedLabels, excludedLabels, labelCombinator
+        case includedUsers, excludedUsers
+        case selectedTeamKeys, accountIDs, repositoryIDs
+        case stateFilter, ciFilter, staleAfterDays, searchText
+    }
+
+    /// Resilient decoder defaulting missing `includedUsers` / `excludedUsers` keys from older saved filters to empty sets.
+    ///
+    /// - Parameter decoder: Decoder reading a persisted `FilterSpec`.
+    /// - Throws: `DecodingError` if persisted fields have incompatible types.
+    public init(from decoder: Decoder) throws {
+        let c = try decoder.container(keyedBy: CodingKeys.self)
+        self.queueMode = try c.decodeIfPresent(PRQueueMode.self, forKey: .queueMode) ?? .dualQueues
+        self.triggers = try c.decodeIfPresent(Set<PRTriggerFilter>.self, forKey: .triggers) ?? []
+        self.triggerCombinator = try c.decodeIfPresent(FilterCombinator.self, forKey: .triggerCombinator) ?? .any
+        self.includedLabels = try c.decodeIfPresent(Set<String>.self, forKey: .includedLabels) ?? []
+        self.excludedLabels = try c.decodeIfPresent(Set<String>.self, forKey: .excludedLabels) ?? []
+        self.labelCombinator = try c.decodeIfPresent(FilterCombinator.self, forKey: .labelCombinator) ?? .any
+        self.includedUsers = try c.decodeIfPresent(Set<String>.self, forKey: .includedUsers) ?? []
+        self.excludedUsers = try c.decodeIfPresent(Set<String>.self, forKey: .excludedUsers) ?? []
+        self.selectedTeamKeys = try c.decodeIfPresent(Set<String>.self, forKey: .selectedTeamKeys) ?? []
+        self.accountIDs = try c.decodeIfPresent(Set<UUID>.self, forKey: .accountIDs) ?? []
+        self.repositoryIDs = try c.decodeIfPresent(Set<UUID>.self, forKey: .repositoryIDs) ?? []
+        self.stateFilter = try c.decodeIfPresent(PRStateFilter.self, forKey: .stateFilter) ?? .includeDrafts
+        self.ciFilter = try c.decodeIfPresent(CIFilterOption.self, forKey: .ciFilter) ?? .any
+        self.staleAfterDays = try c.decodeIfPresent(Int.self, forKey: .staleAfterDays)
+        self.searchText = try c.decodeIfPresent(String.self, forKey: .searchText) ?? ""
     }
 }
 

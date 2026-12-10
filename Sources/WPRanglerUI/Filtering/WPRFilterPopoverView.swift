@@ -18,6 +18,8 @@ public struct WPRFilterPopoverView: View {
     /// Optional callback rendered as a **Done** button to dismiss the popover or sheet.
     public var onDismiss: (() -> Void)?
 
+    @State private var userFilterInput: String = ""
+
     /// Creates a multi-axis filter popover view.
     ///
     /// - Parameters:
@@ -103,10 +105,10 @@ public struct WPRFilterPopoverView: View {
 
                     Divider().overlay(palette.line)
 
-                    // 2. Labels (Multi-Select)
+                    // 2. Labels (Include / Exclude)
                     VStack(alignment: .leading, spacing: 8) {
                         HStack {
-                            WPRSectionLabel("Labels (Multi-Select)")
+                            WPRSectionLabel("Labels (Click: Include → Exclude)")
                             Spacer()
                             WPRSegmentedControl(
                                 options: FilterCombinator.allCases,
@@ -125,17 +127,89 @@ public struct WPRFilterPopoverView: View {
                                 ForEach(store.availableLabels, id: \.self) { label in
                                     let lowered = label.lowercased()
                                     let isIncluded = store.filterSpec.includedLabels.contains(lowered)
+                                    let isExcluded = store.filterSpec.excludedLabels.contains(lowered)
                                     Button {
                                         if isIncluded {
                                             store.filterSpec.includedLabels.remove(lowered)
-                                        } else {
+                                            store.filterSpec.excludedLabels.insert(lowered)
+                                        } else if isExcluded {
                                             store.filterSpec.excludedLabels.remove(lowered)
+                                        } else {
                                             store.filterSpec.includedLabels.insert(lowered)
                                         }
                                     } label: {
                                         WPRChip(
-                                            isIncluded ? "✓ \(label)" : label,
-                                            tone: isIncluded ? .ember : .neutral
+                                            isIncluded ? "✓ \(label)" : (isExcluded ? "− \(label)" : label),
+                                            tone: isIncluded ? .ember : (isExcluded ? .bad : .neutral)
+                                        )
+                                    }
+                                    .buttonStyle(.plain)
+                                }
+                            }
+                        }
+                    }
+
+                    Divider().overlay(palette.line)
+
+                    // 2b. Users / Authors (Include / Exclude)
+                    VStack(alignment: .leading, spacing: 8) {
+                        WPRSectionLabel("Users / Authors (Click: Include → Exclude)")
+
+                        HStack(spacing: 6) {
+                            TextField("Add @username or bot…", text: $userFilterInput)
+                                .textFieldStyle(.plain)
+                                .font(WPRMetrics.monoSmallFont)
+                                .foregroundStyle(palette.text)
+                                .padding(.horizontal, 8)
+                                .padding(.vertical, 5)
+                                .background(
+                                    RoundedRectangle(cornerRadius: WPRMetrics.radiusField, style: .continuous)
+                                        .fill(palette.field)
+                                )
+                                .overlay(
+                                    RoundedRectangle(cornerRadius: WPRMetrics.radiusField, style: .continuous)
+                                        .strokeBorder(palette.lineStrong, lineWidth: 1)
+                                        .allowsHitTesting(false)
+                                )
+
+                            Button("+ Include") {
+                                addManualUser(exclude: false)
+                            }
+                            .buttonStyle(WPRGlassButtonStyle(compact: true))
+                            .disabled(normalizedInputUser.isEmpty)
+
+                            Button("− Exclude") {
+                                addManualUser(exclude: true)
+                            }
+                            .buttonStyle(WPRGlassButtonStyle(isDestructive: true, compact: true))
+                            .disabled(normalizedInputUser.isEmpty)
+                        }
+
+                        let allCandidateUsers = mergedCandidateUsers()
+                        if allCandidateUsers.isEmpty {
+                            Text("Sync repositories or enter a username above to include/exclude PR authors.")
+                                .font(WPRMetrics.captionFont)
+                                .foregroundStyle(palette.textDim)
+                        } else {
+                            FlowChipLayout(spacing: 6) {
+                                ForEach(allCandidateUsers, id: \.self) { user in
+                                    let lowered = user.lowercased()
+                                    let isIncluded = store.filterSpec.includedUsers.contains(lowered)
+                                    let isExcluded = store.filterSpec.excludedUsers.contains(lowered)
+                                    Button {
+                                        if isIncluded {
+                                            store.filterSpec.includedUsers.remove(lowered)
+                                            store.filterSpec.excludedUsers.insert(lowered)
+                                        } else if isExcluded {
+                                            store.filterSpec.excludedUsers.remove(lowered)
+                                        } else {
+                                            store.filterSpec.includedUsers.insert(lowered)
+                                        }
+                                    } label: {
+                                        WPRChip(
+                                            isIncluded ? "✓ @\(user)" : (isExcluded ? "− @\(user)" : "@\(user)"),
+                                            tone: isIncluded ? .info : (isExcluded ? .bad : .neutral),
+                                            monospaced: true
                                         )
                                     }
                                     .buttonStyle(.plain)
@@ -237,8 +311,48 @@ public struct WPRFilterPopoverView: View {
             }
         }
         .padding(14)
-        .frame(minWidth: 420, maxWidth: 520, minHeight: 380, maxHeight: 540)
+        .frame(minWidth: 440, maxWidth: 540, minHeight: 420, maxHeight: 580)
         .background(palette.surfaceOpaque)
+    }
+
+    /// Lowercased username stripped of whitespace and any leading `@` from the manual input field.
+    private var normalizedInputUser: String {
+        var trimmed = userFilterInput.trimmingCharacters(in: .whitespacesAndNewlines)
+        while trimmed.hasPrefix("@") {
+            trimmed.removeFirst()
+        }
+        return trimmed.lowercased()
+    }
+
+    /// Combines observed PR authors with any manually entered included/excluded usernames.
+    private func mergedCandidateUsers() -> [String] {
+        var seen = Set<String>()
+        var result: [String] = []
+        for author in store.availableAuthors {
+            if seen.insert(author.lowercased()).inserted {
+                result.append(author)
+            }
+        }
+        for user in store.filterSpec.includedUsers.union(store.filterSpec.excludedUsers).sorted() {
+            if seen.insert(user.lowercased()).inserted {
+                result.append(user)
+            }
+        }
+        return result
+    }
+
+    /// Adds the typed username to `includedUsers` or `excludedUsers` and clears the input field.
+    private func addManualUser(exclude: Bool) {
+        let user = normalizedInputUser
+        guard !user.isEmpty else { return }
+        if exclude {
+            store.filterSpec.includedUsers.remove(user)
+            store.filterSpec.excludedUsers.insert(user)
+        } else {
+            store.filterSpec.excludedUsers.remove(user)
+            store.filterSpec.includedUsers.insert(user)
+        }
+        userFilterInput = ""
     }
 }
 

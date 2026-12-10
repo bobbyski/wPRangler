@@ -162,4 +162,38 @@ struct PRFilterEngineTests {
         #expect(!result.allMatching.isEmpty)
         #expect(elapsed < .milliseconds(250))
     }
+
+    @Test("Filters pull requests by includedUsers and excludedUsers (case-insensitive, @-tolerant)")
+    func filtersByIncludedAndExcludedUsers() {
+        let bundle = SampleDataFactory.makeDemoBundle()
+
+        // Include specific authors (with leading @ and mixed case)
+        var includeSpec = FilterSpec.default
+        includeSpec.queueMode = .allOpen
+        includeSpec.includedUsers = ["@Elena", "marcus"]
+        let included = engine.evaluate(
+            pullRequests: bundle.pullRequests,
+            accounts: bundle.accounts,
+            teamMemberships: bundle.teams,
+            spec: includeSpec
+        )
+        #expect(!included.allMatching.isEmpty)
+        #expect(included.allMatching.allSatisfy {
+            let author = $0.pullRequest.authorLogin.lowercased()
+            return author == "elena" || author == "marcus"
+        })
+
+        // Exclude specific authors (takes precedence over include)
+        var excludeSpec = includeSpec
+        excludeSpec.excludedUsers = ["marcus"]
+        let afterExclude = engine.evaluate(
+            pullRequests: bundle.pullRequests,
+            accounts: bundle.accounts,
+            teamMemberships: bundle.teams,
+            spec: excludeSpec
+        )
+        #expect(!afterExclude.allMatching.isEmpty)
+        #expect(afterExclude.allMatching.allSatisfy { $0.pullRequest.authorLogin.lowercased() == "elena" })
+        #expect(excludeSpec.hasActiveFacets)
+    }
 }

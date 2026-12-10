@@ -277,6 +277,19 @@ public struct PRFilterEngine: Sendable {
             }
         }
 
+        // 3b. Authors / Users (include + exclude)
+        let normalizedAuthor = pr.authorLogin.trimmingCharacters(in: .whitespacesAndNewlines).lowercased()
+        if !spec.excludedUsers.isEmpty {
+            let excludedSet = Set(spec.excludedUsers.map { Self.normalizeUsername($0) })
+            if excludedSet.contains(normalizedAuthor) {
+                return false
+            }
+        }
+        if !spec.includedUsers.isEmpty {
+            let includedSet = Set(spec.includedUsers.map { Self.normalizeUsername($0) })
+            guard includedSet.contains(normalizedAuthor) else { return false }
+        }
+
         // 4. CI status
         switch spec.ciFilter {
         case .any:
@@ -354,5 +367,14 @@ public struct PRFilterEngine: Sendable {
     /// Returns `true` for characters valid within a GitHub username (`[A-Za-z0-9_-]`).
     private static func isGitHubHandleChar(_ character: Character) -> Bool {
         character.isLetter || character.isNumber || character == "-" || character == "_"
+    }
+
+    /// Normalizes a user filter token by trimming whitespace, stripping leading `@`, and lowercasing.
+    private static func normalizeUsername(_ raw: String) -> String {
+        var trimmed = raw.trimmingCharacters(in: .whitespacesAndNewlines)
+        while trimmed.hasPrefix("@") {
+            trimmed.removeFirst()
+        }
+        return trimmed.lowercased()
     }
 }

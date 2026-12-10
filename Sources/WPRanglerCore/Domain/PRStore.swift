@@ -163,6 +163,12 @@ public final class PRStore {
         return names.sorted { $0.localizedCaseInsensitiveCompare($1) == .orderedAscending }
     }
 
+    /// Distinct PR author logins observed across cached pull requests for the Filter Popover.
+    public var availableAuthors: [String] {
+        let logins = Set(pullRequests.map(\.authorLogin).filter { !$0.isEmpty })
+        return logins.sorted { $0.localizedCaseInsensitiveCompare($1) == .orderedAscending }
+    }
+
     /// Total count of PRs currently needing the user's approval (for status bar & menu bar badge).
     public var needsMyApprovalCount: Int {
         baselineQueues.needsMyApproval.count
