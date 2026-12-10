@@ -60,6 +60,7 @@ public final class PRStore {
     /// Most recent new-PR alerts emitted during sync passes (newest first).
     public var recentAlerts: [NewPRAlert] = []
     /// Optional app-layer hook invoked when a notification or menu bar action focuses a PR.
+    @ObservationIgnored
     public var onFocusPullRequest: (@MainActor (String) -> Void)?
 
     // MARK: - Dependencies
@@ -312,6 +313,7 @@ public final class PRStore {
 
     /// Toggles the macOS-only opt-in home-directory credential discovery setting.
     public func setHomeDirectoryDiscoveryEnabled(_ enabled: Bool) {
+        guard preferences.discoverHomeDirectoryTokens != enabled else { return }
         preferences.discoverHomeDirectoryTokens = enabled
         refreshDotfileDiscovery()
         persistState()

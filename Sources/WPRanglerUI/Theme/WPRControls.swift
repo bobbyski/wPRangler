@@ -36,7 +36,9 @@ public struct WPRPrimaryButtonStyle: ButtonStyle {
             .overlay(
                 Capsule()
                     .strokeBorder(Color.white.opacity(0.45), lineWidth: 0.7)
+                    .allowsHitTesting(false)
             )
+            .contentShape(Capsule())
             .shadow(
                 color: configuration.isPressed ? .clear : palette.accentRing,
                 radius: configuration.isPressed ? 0 : 4,
@@ -75,7 +77,9 @@ public struct WPRGlassButtonStyle: ButtonStyle {
             .overlay(
                 Capsule()
                     .strokeBorder(palette.lineStrong, lineWidth: 1)
+                    .allowsHitTesting(false)
             )
+            .contentShape(Capsule())
             .opacity(isEnabled ? 1.0 : 0.4)
     }
 }
@@ -145,6 +149,7 @@ public struct WPRCard<Content: View>: View {
             .overlay(
                 RoundedRectangle(cornerRadius: WPRMetrics.radiusCard, style: .continuous)
                     .strokeBorder(palette.lineStrong, lineWidth: 1)
+                    .allowsHitTesting(false)
             )
     }
 }
@@ -200,6 +205,7 @@ public struct WPRSegmentedControl<Option: Identifiable & Hashable>: View {
         .overlay(
             RoundedRectangle(cornerRadius: WPRMetrics.radiusControl, style: .continuous)
                 .strokeBorder(palette.line, lineWidth: 1)
+                .allowsHitTesting(false)
         )
     }
 }

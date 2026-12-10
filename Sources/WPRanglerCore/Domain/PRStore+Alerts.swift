@@ -61,6 +61,7 @@ extension PRStore {
 
     /// Toggles the master new-PR alert enablement flag.
     public func setAlertsEnabled(_ enabled: Bool) {
+        guard preferences.notifications.isEnabled != enabled else { return }
         preferences.notifications.isEnabled = enabled
         if enabled {
             preferences.notifications.snoozedUntil = nil
@@ -103,7 +104,9 @@ extension PRStore {
 
     /// Updates the background auto-refresh interval (`0` disables auto-refresh) and reconfigures polling.
     public func setAutoRefreshInterval(_ seconds: Int) {
-        preferences.autoRefreshIntervalSeconds = max(0, seconds)
+        let clamped = max(0, seconds)
+        guard preferences.autoRefreshIntervalSeconds != clamped else { return }
+        preferences.autoRefreshIntervalSeconds = clamped
         persistState()
         startAutoRefresh()
     }

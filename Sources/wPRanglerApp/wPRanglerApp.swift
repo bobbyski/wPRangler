@@ -44,7 +44,11 @@ struct wPRanglerApp: App {
         MenuBarExtra(
             isInserted: Binding(
                 get: { store.preferences.showMenuBarBadge },
-                set: { store.preferences.showMenuBarBadge = $0; store.persistState() }
+                set: { newValue in
+                    guard store.preferences.showMenuBarBadge != newValue else { return }
+                    store.preferences.showMenuBarBadge = newValue
+                    store.persistState()
+                }
             )
         ) {
             WPRMenuBarSceneContainer(store: store)

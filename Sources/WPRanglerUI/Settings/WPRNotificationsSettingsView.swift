@@ -254,8 +254,9 @@ public struct WPRNotificationsSettingsView: View {
     private func notificationBinding(_ keyPath: WritableKeyPath<NotificationPreferences, Bool>) -> Binding<Bool> {
         Binding(
             get: { store.preferences.notifications[keyPath: keyPath] },
-            set: {
-                store.preferences.notifications[keyPath: keyPath] = $0
+            set: { newValue in
+                guard store.preferences.notifications[keyPath: keyPath] != newValue else { return }
+                store.preferences.notifications[keyPath: keyPath] = newValue
                 store.persistState()
             }
         )

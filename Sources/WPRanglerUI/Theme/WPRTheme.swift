@@ -256,5 +256,6 @@ public struct WPRWindowBackground: View {
             }
         }
         .ignoresSafeArea()
+        .allowsHitTesting(false)
     }
 }

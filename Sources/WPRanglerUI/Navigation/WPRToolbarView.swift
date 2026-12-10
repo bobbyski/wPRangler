@@ -75,6 +75,7 @@ public struct WPRToolbarView: View {
                 selection: Binding(
                     get: { store.preferences.displayFormat },
                     set: { newValue in
+                        guard store.preferences.displayFormat != newValue else { return }
                         store.preferences.displayFormat = newValue
                         store.persistState()
                     }
@@ -117,7 +118,9 @@ public struct WPRToolbarView: View {
                 Capsule().fill(palette.field)
             )
             .overlay(
-                Capsule().strokeBorder(palette.lineStrong, lineWidth: 1)
+                Capsule()
+                    .strokeBorder(palette.lineStrong, lineWidth: 1)
+                    .allowsHitTesting(false)
             )
 
             // Multi-axis Filter Popover toggle

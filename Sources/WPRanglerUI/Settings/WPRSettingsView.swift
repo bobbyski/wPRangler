@@ -136,7 +136,11 @@ public struct WPRSettingsView: View {
                                 options: PRWebOpenPreference.allCases,
                                 selection: Binding(
                                     get: { store.preferences.webOpenPreference },
-                                    set: { store.preferences.webOpenPreference = $0; store.persistState() }
+                                    set: { newValue in
+                                        guard store.preferences.webOpenPreference != newValue else { return }
+                                        store.preferences.webOpenPreference = newValue
+                                        store.persistState()
+                                    }
                                 )
                             ) { option in
                                 Text(option.displayTitle)
@@ -148,7 +152,11 @@ public struct WPRSettingsView: View {
                             "Show approval count badge in macOS Menu Bar",
                             isOn: Binding(
                                 get: { store.preferences.showMenuBarBadge },
-                                set: { store.preferences.showMenuBarBadge = $0; store.persistState() }
+                                set: { newValue in
+                                    guard store.preferences.showMenuBarBadge != newValue else { return }
+                                    store.preferences.showMenuBarBadge = newValue
+                                    store.persistState()
+                                }
                             )
                         )
                         .toggleStyle(WPRToggleStyle())
@@ -165,7 +173,11 @@ public struct WPRSettingsView: View {
                                 options: PRDisplayFormat.allCases,
                                 selection: Binding(
                                     get: { store.preferences.displayFormat },
-                                    set: { store.preferences.displayFormat = $0; store.persistState() }
+                                    set: { newValue in
+                                        guard store.preferences.displayFormat != newValue else { return }
+                                        store.preferences.displayFormat = newValue
+                                        store.persistState()
+                                    }
                                 )
                             ) { format in
                                 Text(format.displayTitle)
@@ -194,7 +206,11 @@ public struct WPRSettingsView: View {
                                 options: AppearancePreference.allCases,
                                 selection: Binding(
                                     get: { store.preferences.appearance },
-                                    set: { store.preferences.appearance = $0; store.persistState() }
+                                    set: { newValue in
+                                        guard store.preferences.appearance != newValue else { return }
+                                        store.preferences.appearance = newValue
+                                        store.persistState()
+                                    }
                                 )
                             ) { mode in
                                 Text(mode.displayTitle)
