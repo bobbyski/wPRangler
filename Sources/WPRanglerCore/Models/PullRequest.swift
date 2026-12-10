@@ -272,6 +272,34 @@ public struct PullRequest: Identifiable, Codable, Sendable, Equatable, Hashable 
         latestDecisiveReviewByAuthor[login.lowercased()]
     }
 
+    /// Returns a copy of this pull request with updated reviews.
+    public func withReviews(_ updatedReviews: [PRReview]) -> PullRequest {
+        PullRequest(
+            accountID: accountID, repositoryID: repositoryID, repositoryFullName: repositoryFullName,
+            number: number, title: title, body: body, authorLogin: authorLogin, state: state,
+            isDraft: isDraft, headBranch: headBranch, baseBranch: baseBranch, headSHA: headSHA,
+            htmlURL: htmlURL, labels: labels, requestedReviewerLogins: requestedReviewerLogins,
+            requestedTeams: requestedTeams, reviews: updatedReviews, commentBodies: commentBodies,
+            checkRuns: checkRuns, changedFiles: changedFiles, additions: additions,
+            deletions: deletions, changedFileCount: changedFileCount, createdAt: createdAt,
+            updatedAt: updatedAt
+        )
+    }
+
+    /// Returns a copy of this pull request with updated changed file metadata.
+    public func withChangedFiles(_ files: [PRChangedFile]) -> PullRequest {
+        PullRequest(
+            accountID: accountID, repositoryID: repositoryID, repositoryFullName: repositoryFullName,
+            number: number, title: title, body: body, authorLogin: authorLogin, state: state,
+            isDraft: isDraft, headBranch: headBranch, baseBranch: baseBranch, headSHA: headSHA,
+            htmlURL: htmlURL, labels: labels, requestedReviewerLogins: requestedReviewerLogins,
+            requestedTeams: requestedTeams, reviews: reviews, commentBodies: commentBodies,
+            checkRuns: checkRuns, changedFiles: files, additions: additions, deletions: deletions,
+            changedFileCount: max(changedFileCount, files.count), createdAt: createdAt,
+            updatedAt: updatedAt
+        )
+    }
+
     /// Creates a `PullRequest` model.
     public init(
         accountID: UUID,

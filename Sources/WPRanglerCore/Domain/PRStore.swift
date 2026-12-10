@@ -58,6 +58,7 @@ public final class PRStore {
 
     private let accountCoordinator: AccountCoordinator
     private let apiClient: GitHubAPIClientProtocol
+    private let syncService: PRSyncService
     private let cacheStore: LocalCacheStoreProtocol
     private let filterEngine: PRFilterEngine
     private let logger = Logger(subsystem: "com.wprangler.app", category: "PRStore")
@@ -72,6 +73,7 @@ public final class PRStore {
     ) {
         self.accountCoordinator = accountCoordinator
         self.apiClient = apiClient
+        self.syncService = PRSyncService(accountCoordinator: accountCoordinator, apiClient: apiClient)
         self.cacheStore = cacheStore
         self.filterEngine = filterEngine
 
@@ -358,73 +360,43 @@ public final class PRStore {
         statusMessage = "Syncing repositories…"
         defer { isSyncing = false }
 
-        let enabledAccounts = allAccounts.filter(\.isEnabled)
-        var updatedTeams: [TeamMembership] = []
-        var updatedPRsByRepo: [UUID: [PullRequest]] = Dictionary(
-            grouping: pullRequests,
-            by: \.repositoryID
+        let outcome = await syncService.syncAll(
+            accounts: allAccounts,
+            watchedRepositories: watchedRepositories,
+            existingTeams: teamMemberships
         )
-        var notModifiedCount = 0
 
-        for account in enabledAccounts {
-            guard let token = try? accountCoordinator.token(for: account), !token.isEmpty else {
-                updateAccountStatus(account.id, status: .authFailed)
-                continue
-            }
-
-            // Ensure authenticated login is populated.
-            var workingAccount = account
-            if workingAccount.login.isEmpty {
-                if let userResult = try? await apiClient.fetchAuthenticatedUser(
-                    apiBaseURL: workingAccount.apiBaseURL,
-                    token: token
-                ) {
-                    workingAccount.login = userResult.user.login
-                    updateAccount(workingAccount.id) {
-                        $0.login = userResult.user.login
-                        $0.connectionStatus = .connected
-                        $0.rateLimitRemaining = userResult.rateLimit?.remaining
-                        $0.rateLimitLimit = userResult.rateLimit?.limit
-                    }
+        for acctUpdate in outcome.accountUpdates {
+            updateAccount(acctUpdate.accountID) { acct in
+                if let login = acctUpdate.resolvedLogin {
+                    acct.login = login
                 }
-            }
-
-            // Refresh team memberships for "Requesting a group that includes me".
-            if let teams = try? await apiClient.fetchUserTeams(account: workingAccount, token: token) {
-                updatedTeams.append(contentsOf: teams)
-            } else {
-                updatedTeams.append(contentsOf: teamMemberships.filter { $0.accountID == workingAccount.id })
-            }
-
-            // Poll each watched repository with ETag conditional requests.
-            let repos = watchedRepositories.filter { $0.accountID == workingAccount.id }
-            for repo in repos {
-                do {
-                    let result = try await apiClient.fetchPullRequests(
-                        for: repo,
-                        account: workingAccount,
-                        token: token
-                    )
-                    switch result {
-                    case .notModified(let rateLimit):
-                        notModifiedCount += 1
-                        updateRepoSyncMetadata(repo.id, etag: repo.lastETag, syncedAt: Date())
-                        updateAccountRateLimit(workingAccount.id, rateLimit: rateLimit)
-                    case .modified(let prs, let etag, let rateLimit):
-                        updatedPRsByRepo[repo.id] = prs
-                        updateRepoSyncMetadata(repo.id, etag: etag, syncedAt: Date())
-                        updateAccountRateLimit(workingAccount.id, rateLimit: rateLimit)
-                    }
-                } catch {
-                    logger.error("Sync failed for \(repo.fullName, privacy: .public): \(error.localizedDescription, privacy: .public)")
-                    lastErrorMessage = "\(repo.fullName): \(error.localizedDescription)"
+                acct.connectionStatus = acctUpdate.status
+                if let rl = acctUpdate.rateLimit {
+                    acct.rateLimitRemaining = rl.remaining
+                    acct.rateLimitLimit = rl.limit
                 }
             }
         }
 
-        teamMemberships = updatedTeams
+        var updatedPRsByRepo = Dictionary(grouping: pullRequests, by: \.repositoryID)
+        var notModifiedCount = 0
+
+        for repoUpdate in outcome.repoUpdates {
+            updateRepoSyncMetadata(repoUpdate.repositoryID, etag: repoUpdate.etag, syncedAt: repoUpdate.syncedAt)
+            if repoUpdate.wasNotModified {
+                notModifiedCount += 1
+            } else if let freshPRs = repoUpdate.pullRequests {
+                updatedPRsByRepo[repoUpdate.repositoryID] = freshPRs
+            }
+        }
+
+        teamMemberships = outcome.teamMemberships
         pullRequests = watchedRepositories.flatMap { updatedPRsByRepo[$0.id] ?? [] }
         lastSyncedAt = Date()
+        if let firstError = outcome.errorMessages.first {
+            lastErrorMessage = firstError
+        }
         if selectedPRID == nil || !pullRequests.contains(where: { $0.id == selectedPRID }) {
             selectedPRID = evaluatedQueues.allMatching.first?.id
         }
@@ -444,34 +416,7 @@ public final class PRStore {
         do {
             let files = try await apiClient.fetchChangedFiles(for: pullRequest, account: account, token: token)
             if let idx = pullRequests.firstIndex(where: { $0.id == pullRequest.id }) {
-                let existing = pullRequests[idx]
-                pullRequests[idx] = PullRequest(
-                    accountID: existing.accountID,
-                    repositoryID: existing.repositoryID,
-                    repositoryFullName: existing.repositoryFullName,
-                    number: existing.number,
-                    title: existing.title,
-                    body: existing.body,
-                    authorLogin: existing.authorLogin,
-                    state: existing.state,
-                    isDraft: existing.isDraft,
-                    headBranch: existing.headBranch,
-                    baseBranch: existing.baseBranch,
-                    headSHA: existing.headSHA,
-                    htmlURL: existing.htmlURL,
-                    labels: existing.labels,
-                    requestedReviewerLogins: existing.requestedReviewerLogins,
-                    requestedTeams: existing.requestedTeams,
-                    reviews: existing.reviews,
-                    commentBodies: existing.commentBodies,
-                    checkRuns: existing.checkRuns,
-                    changedFiles: files,
-                    additions: existing.additions,
-                    deletions: existing.deletions,
-                    changedFileCount: max(existing.changedFileCount, files.count),
-                    createdAt: existing.createdAt,
-                    updatedAt: existing.updatedAt
-                )
+                pullRequests[idx] = pullRequests[idx].withChangedFiles(files)
             }
         } catch {
             logger.error("Failed loading changed files: \(error.localizedDescription, privacy: .public)")
@@ -518,34 +463,7 @@ public final class PRStore {
 
         // Optimistically append the new review so queues update immediately.
         if let idx = pullRequests.firstIndex(where: { $0.id == pullRequest.id }) {
-            let existing = pullRequests[idx]
-            pullRequests[idx] = PullRequest(
-                accountID: existing.accountID,
-                repositoryID: existing.repositoryID,
-                repositoryFullName: existing.repositoryFullName,
-                number: existing.number,
-                title: existing.title,
-                body: existing.body,
-                authorLogin: existing.authorLogin,
-                state: existing.state,
-                isDraft: existing.isDraft,
-                headBranch: existing.headBranch,
-                baseBranch: existing.baseBranch,
-                headSHA: existing.headSHA,
-                htmlURL: existing.htmlURL,
-                labels: existing.labels,
-                requestedReviewerLogins: existing.requestedReviewerLogins,
-                requestedTeams: existing.requestedTeams,
-                reviews: existing.reviews + [review],
-                commentBodies: existing.commentBodies,
-                checkRuns: existing.checkRuns,
-                changedFiles: existing.changedFiles,
-                additions: existing.additions,
-                deletions: existing.deletions,
-                changedFileCount: existing.changedFileCount,
-                createdAt: existing.createdAt,
-                updatedAt: Date()
-            )
+            pullRequests[idx] = pullRequests[idx].withReviews(pullRequests[idx].reviews + [review])
         }
 
         statusMessage = "\(event.displayTitle) submitted on #\(pullRequest.number)"
@@ -577,15 +495,6 @@ public final class PRStore {
 
     private func updateAccountStatus(_ id: UUID, status: AccountConnectionStatus) {
         updateAccount(id) { $0.connectionStatus = status }
-    }
-
-    private func updateAccountRateLimit(_ id: UUID, rateLimit: GitHubRateLimitInfo?) {
-        guard let rateLimit else { return }
-        updateAccount(id) {
-            $0.connectionStatus = .connected
-            $0.rateLimitRemaining = rateLimit.remaining
-            $0.rateLimitLimit = rateLimit.limit
-        }
     }
 
     private func updateAccount(_ id: UUID, mutate: (inout GitHubAccount) -> Void) {
