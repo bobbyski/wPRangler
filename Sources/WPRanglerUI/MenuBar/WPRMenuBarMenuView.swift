@@ -207,6 +207,9 @@ public struct WPRMenuBarMenuView: View {
                             .lineLimit(1)
                     }
                     HStack(spacing: 6) {
+                        if let account = store.allAccounts.first(where: { $0.id == pr.accountID }) {
+                            WPRChip(account.label, tone: .violet)
+                        }
                         Text(pr.repositoryFullName)
                             .font(WPRMetrics.captionFont)
                             .foregroundStyle(palette.textSecondary)

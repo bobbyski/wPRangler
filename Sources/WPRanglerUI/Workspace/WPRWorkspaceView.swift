@@ -246,11 +246,16 @@ public struct WPRWorkspaceView: View {
         items: [EvaluatedPullRequest],
         showApprovalProgress: Bool
     ) -> some View {
+        let accountLabels = Dictionary(
+            store.allAccounts.map { ($0.id, $0.label) },
+            uniquingKeysWith: { first, _ in first }
+        )
         switch store.preferences.displayFormat {
         case .list:
             WPRPRListView(
                 items: items,
                 selectedPRID: $store.selectedPRID,
+                accountLabelsByID: accountLabels,
                 showApprovalProgress: showApprovalProgress,
                 onDoubleClick: handleDoubleClick
             )
@@ -258,6 +263,7 @@ public struct WPRWorkspaceView: View {
             WPRPRGridView(
                 items: items,
                 selectedPRID: $store.selectedPRID,
+                accountLabelsByID: accountLabels,
                 showApprovalProgress: showApprovalProgress,
                 onDoubleClick: handleDoubleClick
             )

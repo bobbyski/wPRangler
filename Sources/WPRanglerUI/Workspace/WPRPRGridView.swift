@@ -13,6 +13,8 @@ public struct WPRPRGridView: View {
     public let items: [EvaluatedPullRequest]
     /// Binding to the currently selected pull request identifier.
     @Binding public var selectedPRID: String?
+    /// Optional lookup mapping `GitHubAccount.id` to its display label for card provenance.
+    public var accountLabelsByID: [UUID: String]
     /// When `true`, displays approval progress chips (for authored PRs) instead of review-request triggers.
     public var showApprovalProgress: Bool
     /// Action invoked when the user double-clicks a pull request card.
@@ -27,16 +29,19 @@ public struct WPRPRGridView: View {
     /// - Parameters:
     ///   - items: The evaluated pull requests to render as cards.
     ///   - selectedPRID: A binding to the currently selected pull request ID.
+    ///   - accountLabelsByID: Lookup mapping account IDs to user-facing account names; defaults to empty.
     ///   - showApprovalProgress: Whether to show approval tallies instead of reviewer triggers; defaults to `false`.
     ///   - onDoubleClick: Callback triggered when a card is double-clicked.
     public init(
         items: [EvaluatedPullRequest],
         selectedPRID: Binding<String?>,
+        accountLabelsByID: [UUID: String] = [:],
         showApprovalProgress: Bool = false,
         onDoubleClick: @escaping (PullRequest) -> Void
     ) {
         self.items = items
         self._selectedPRID = selectedPRID
+        self.accountLabelsByID = accountLabelsByID
         self.showApprovalProgress = showApprovalProgress
         self.onDoubleClick = onDoubleClick
     }
@@ -60,6 +65,7 @@ public struct WPRPRGridView: View {
                 ForEach(items) { item in
                     PRGridCard(
                         item: item,
+                        accountName: accountLabelsByID[item.pullRequest.accountID],
                         isSelected: selectedPRID == item.id,
                         showApprovalProgress: showApprovalProgress,
                         palette: palette
@@ -82,6 +88,7 @@ public struct WPRPRGridView: View {
 /// Compact single pull request card displayed inside ``WPRPRGridView``.
 private struct PRGridCard: View {
     let item: EvaluatedPullRequest
+    let accountName: String?
     let isSelected: Bool
     let showApprovalProgress: Bool
     let palette: WPRPalette
@@ -106,11 +113,16 @@ private struct PRGridCard: View {
                 .multilineTextAlignment(.leading)
                 .frame(maxWidth: .infinity, minHeight: 31, alignment: .topLeading)
 
-            // Repo, author, relative age
-            Text("\(pr.repositoryFullName) · @\(pr.authorLogin) · \(PRFormattingHelpers.shortRelativeAge(from: pr.updatedAt))")
-                .font(WPRMetrics.monoSmallFont)
-                .foregroundStyle(palette.textDim)
-                .lineLimit(1)
+            // Account, repo, author, relative age
+            HStack(spacing: 5) {
+                if let accountName, !accountName.isEmpty {
+                    WPRChip(accountName, tone: .violet)
+                }
+                Text("\(pr.repositoryFullName) · @\(pr.authorLogin) · \(PRFormattingHelpers.shortRelativeAge(from: pr.updatedAt))")
+                    .font(WPRMetrics.monoSmallFont)
+                    .foregroundStyle(palette.textDim)
+                    .lineLimit(1)
+            }
 
             // Trigger / status + first label chips
             HStack(spacing: 4) {

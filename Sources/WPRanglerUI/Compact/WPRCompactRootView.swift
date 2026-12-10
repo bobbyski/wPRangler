@@ -218,6 +218,9 @@ public struct WPRCompactRootView: View {
                 .foregroundStyle(palette.text)
                 .lineLimit(2)
             HStack(spacing: 6) {
+                if let account = store.allAccounts.first(where: { $0.id == pr.accountID }) {
+                    WPRChip(account.label, tone: .violet)
+                }
                 Text("\(pr.repositoryFullName) · @\(pr.authorLogin)")
                     .font(WPRMetrics.monoSmallFont)
                     .foregroundStyle(palette.textDim)

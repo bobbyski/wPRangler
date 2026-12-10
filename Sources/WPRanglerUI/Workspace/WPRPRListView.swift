@@ -28,6 +28,8 @@ public struct WPRPRListView: View {
     public let items: [EvaluatedPullRequest]
     /// Binding to the currently selected pull request identifier.
     @Binding public var selectedPRID: String?
+    /// Optional lookup mapping `GitHubAccount.id` to its display label so multi-account rows show account provenance.
+    public var accountLabelsByID: [UUID: String]
     /// When `true`, displays review tally chips in the trigger/review column instead of review triggers.
     public var showApprovalProgress: Bool
     /// Action invoked when the user double-clicks a pull request row.
@@ -51,16 +53,19 @@ public struct WPRPRListView: View {
     /// - Parameters:
     ///   - items: The evaluated pull requests to display.
     ///   - selectedPRID: A binding to the currently selected pull request ID.
+    ///   - accountLabelsByID: Lookup mapping account IDs to user-facing account names; defaults to empty.
     ///   - showApprovalProgress: Whether to show approval counts rather than reviewer triggers; defaults to `false`.
     ///   - onDoubleClick: Callback triggered when a row is double-clicked.
     public init(
         items: [EvaluatedPullRequest],
         selectedPRID: Binding<String?>,
+        accountLabelsByID: [UUID: String] = [:],
         showApprovalProgress: Bool = false,
         onDoubleClick: @escaping (PullRequest) -> Void
     ) {
         self.items = items
         self._selectedPRID = selectedPRID
+        self.accountLabelsByID = accountLabelsByID
         self.showApprovalProgress = showApprovalProgress
         self.onDoubleClick = onDoubleClick
     }
@@ -210,6 +215,7 @@ public struct WPRPRListView: View {
                 ForEach(Array(items.enumerated()), id: \.element.id) { index, item in
                     PRListRow(
                         item: item,
+                        accountName: accountLabelsByID[item.pullRequest.accountID],
                         isSelected: selectedPRID == item.id,
                         isAlternate: index.isMultiple(of: 2) == false,
                         showApprovalProgress: showApprovalProgress,
@@ -300,6 +306,7 @@ private struct WPRColumnResizeHandle: View {
 /// Single horizontal table row rendered inside ``WPRPRListView``.
 private struct PRListRow: View {
     let item: EvaluatedPullRequest
+    let accountName: String?
     let isSelected: Bool
     let isAlternate: Bool
     let showApprovalProgress: Bool
@@ -339,6 +346,9 @@ private struct PRListRow: View {
                     }
                 }
                 HStack(spacing: 5) {
+                    if let accountName, !accountName.isEmpty {
+                        WPRChip(accountName, tone: .violet)
+                    }
                     Text("\(pr.repositoryFullName) · @\(pr.authorLogin)")
                         .font(WPRMetrics.monoSmallFont)
                         .foregroundStyle(palette.textDim)
