@@ -2,6 +2,50 @@
 
 import Foundation
 
+/// Semantic urgency color tone for the macOS menu bar `<needMe>/<mine>/<total>` label.
+public enum MenuBarBadgeTone: String, Sendable, Equatable {
+    /// At least one pull request needs the current user's approval (`needMe > 0`).
+    case red
+    /// No PRs need the user's approval, while at least one of the user's own PRs is waiting (`mine > 0`).
+    case yellow
+    /// Neither approval queue has waiting pull requests; uses the standard adaptive menu bar tint.
+    case normal
+}
+
+/// Snapshot of `<needMe>/<mine>/<total>` counts and urgency tone rendered in the macOS menu bar.
+public struct MenuBarCounts: Sendable, Equatable {
+    /// Count of open PRs needing the current user's approval.
+    public let needMe: Int
+    /// Count of open PRs authored by the current user waiting for approval.
+    public let mine: Int
+    /// Total count of open pull requests across all watched repositories.
+    public let total: Int
+
+    /// Creates a menu bar count snapshot.
+    ///
+    /// - Parameters:
+    ///   - needMe: Count of PRs awaiting the user's approval.
+    ///   - mine: Count of the user's own PRs waiting for approval.
+    ///   - total: Total open pull requests across watched repositories.
+    public init(needMe: Int, mine: Int, total: Int) {
+        self.needMe = needMe
+        self.mine = mine
+        self.total = total
+    }
+
+    /// Formatted `<needMe>/<mine>/<total>` string displayed beside the menu bar icon.
+    public var formattedLabel: String {
+        "\(needMe)/\(mine)/\(total)"
+    }
+
+    /// Menu bar color state: `.red` if `needMe > 0`, else `.yellow` if `mine > 0`, else `.normal`.
+    public var tone: MenuBarBadgeTone {
+        if needMe > 0 { return .red }
+        if mine > 0 { return .yellow }
+        return .normal
+    }
+}
+
 /// Phase 4 extensions on `PRStore` covering new-PR alert orchestration, snooze/mute controls,
 /// click-to-focus routing, and background ETag auto-refresh scheduling.
 extension PRStore {
@@ -15,6 +59,17 @@ extension PRStore {
     /// Returns `true` when a temporary snooze window is active.
     public var areAlertsSnoozed: Bool {
         preferences.notifications.isSnoozed()
+    }
+
+    /// Computed `<needMe>/<mine>/<total>` counts and urgency color tone for the macOS menu bar item.
+    public var menuBarCounts: MenuBarCounts {
+        let baseline = baselineQueues
+        let openTotal = pullRequests.filter { $0.state == .open }.count
+        return MenuBarCounts(
+            needMe: baseline.needsMyApproval.count,
+            mine: baseline.myPRsWaiting.count,
+            total: openTotal
+        )
     }
 
     /// Refreshes the cached Apple `UserNotifications` authorization status.

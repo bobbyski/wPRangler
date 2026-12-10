@@ -191,20 +191,78 @@ private struct WPRMenuBarSceneContainer: View {
     }
 }
 
-/// Compact macOS menu bar item label showing the app or muted-alerts icon and pending approval count badge.
+/// Compact macOS menu bar item label showing the icon and color-coded `<needMe>/<mine>/<total>` counts.
+///
+/// Renders into a vector-backed `NSImage` so red (`needMe > 0`) and yellow (`mine > 0`) tones
+/// display in true color inside macOS `NSStatusBarButton`, while the neutral state uses template
+/// rendering (`isTemplate = true`) to adapt natively to light and dark menu bars.
 private struct WPRMenuBarLabel: View {
+    /// Shared pull request store supplying alert-mute state and queue counts.
     let store: PRStore
 
-    /// Renders the menu bar icon with an optional monospaced count of pull requests awaiting approval.
+    /// Renders the tinted menu bar icon paired with `<needMe>/<mine>/<total>`.
     var body: some View {
-        HStack(spacing: 3) {
-            Image(systemName: store.areAlertsMuted ? "bell.slash" : "arrow.triangle.pull")
-            if store.needsMyApprovalCount > 0 {
-                Text("\(store.needsMyApprovalCount)")
-                    .monospacedDigit()
-            }
+        let counts = store.menuBarCounts
+        let symbolName = store.areAlertsMuted ? "bell.slash" : "arrow.triangle.pull"
+        Image(nsImage: Self.renderStatusImage(symbolName: symbolName, counts: counts))
+            .accessibilityLabel(
+                "wPRangler: \(counts.needMe) needing your approval, \(counts.mine) of yours waiting, \(counts.total) open total"
+            )
+    }
+
+    /// Draws the SF Symbol and `<needMe>/<mine>/<total>` label into a crisp vector-backed `NSImage`.
+    ///
+    /// - Parameters:
+    ///   - symbolName: SF Symbol name drawn on the leading edge.
+    ///   - counts: Current ``MenuBarCounts`` providing the formatted text and urgency color tone.
+    /// - Returns: A sized `NSImage` configured as non-template for red/yellow and template for normal.
+    private static func renderStatusImage(symbolName: String, counts: MenuBarCounts) -> NSImage {
+        let tintColor: NSColor
+        let isTemplate: Bool
+        switch counts.tone {
+        case .red:
+            tintColor = NSColor(srgbRed: 0.96, green: 0.27, blue: 0.24, alpha: 1.0)
+            isTemplate = false
+        case .yellow:
+            tintColor = NSColor(srgbRed: 0.94, green: 0.72, blue: 0.08, alpha: 1.0)
+            isTemplate = false
+        case .normal:
+            tintColor = .labelColor
+            isTemplate = true
         }
-        .accessibilityLabel("wPRangler: \(store.needsMyApprovalCount) pull requests awaiting approval")
+
+        let font = NSFont.monospacedDigitSystemFont(ofSize: 12, weight: .semibold)
+        let attributes: [NSAttributedString.Key: Any] = [
+            .font: font,
+            .foregroundColor: tintColor
+        ]
+        let text = NSAttributedString(string: counts.formattedLabel, attributes: attributes)
+        let textSize = text.size()
+
+        let symbolConfig = NSImage.SymbolConfiguration(pointSize: 13, weight: .medium)
+            .applying(NSImage.SymbolConfiguration(paletteColors: [tintColor]))
+        let baseSymbol = NSImage(systemSymbolName: symbolName, accessibilityDescription: nil)?
+            .withSymbolConfiguration(symbolConfig)
+        let symbolSize = baseSymbol?.size ?? NSSize(width: 14, height: 14)
+
+        let gap: CGFloat = 4
+        let height: CGFloat = 18
+        let totalWidth = ceil(symbolSize.width + gap + textSize.width)
+
+        let image = NSImage(size: NSSize(width: totalWidth, height: height), flipped: false) { _ in
+            if let symbol = baseSymbol {
+                let symbolOrigin = NSPoint(x: 0, y: floor((height - symbolSize.height) / 2))
+                symbol.draw(in: NSRect(origin: symbolOrigin, size: symbolSize))
+            }
+            let textOrigin = NSPoint(
+                x: symbolSize.width + gap,
+                y: floor((height - textSize.height) / 2)
+            )
+            text.draw(at: textOrigin)
+            return true
+        }
+        image.isTemplate = isTemplate
+        return image
     }
 }
 #endif
