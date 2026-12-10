@@ -6,24 +6,49 @@ import Foundation
 /// can be verified with deterministic offline mocks.
 public protocol GitHubAPIClientProtocol: Sendable {
     /// Verifies credentials and resolves the authenticated GitHub login (`GET /user`).
+    ///
+    /// - Parameters:
+    ///   - apiBaseURL: Root REST API URL for the target GitHub host (e.g., `https://api.github.com`).
+    ///   - token: Personal Access Token or OAuth token sent as a Bearer credential.
+    /// - Returns: The authenticated user profile and any parsed rate-limit metadata from response headers.
+    /// - Throws: ``GitHubAPIError`` or a transport error if the request fails or credentials are rejected.
     func fetchAuthenticatedUser(
         apiBaseURL: URL,
         token: String
     ) async throws -> (user: GitHubAuthenticatedUser, rateLimit: GitHubRateLimitInfo?)
 
     /// Fetches all organization teams the authenticated user belongs to (`GET /user/teams`).
+    ///
+    /// - Parameters:
+    ///   - account: Authenticated GitHub account providing the API base URL and account identifier.
+    ///   - token: Personal Access Token scoped to `account`.
+    /// - Returns: Team memberships owned by `account`.
+    /// - Throws: ``GitHubAPIError`` or a transport error if the request fails.
     func fetchUserTeams(
         account: GitHubAccount,
         token: String
     ) async throws -> [TeamMembership]
 
     /// Fetches repositories accessible to the authenticated account (`GET /user/repos`).
+    ///
+    /// - Parameters:
+    ///   - account: Authenticated GitHub account to query.
+    ///   - token: Personal Access Token scoped to `account`.
+    /// - Returns: Recently updated repository summaries across owner, collaborator, and org-member affiliations.
+    /// - Throws: ``GitHubAPIError`` or a transport error if the request fails.
     func fetchAccessibleRepositories(
         account: GitHubAccount,
         token: String
     ) async throws -> [RemoteRepositorySummary]
 
     /// Fetches pull requests for a watched repository with conditional `If-None-Match` ETag support.
+    ///
+    /// - Parameters:
+    ///   - repository: Watched repository whose open pull requests should be fetched (including any cached `lastETag`).
+    ///   - account: Authenticated GitHub account associated with `repository`.
+    ///   - token: Personal Access Token scoped to `account`.
+    /// - Returns: ``ConditionalFetchResult/notModified(rateLimit:)`` on HTTP `304`, or enriched pull requests with updated ETag metadata.
+    /// - Throws: ``GitHubAPIError`` or a transport error if the request fails.
     func fetchPullRequests(
         for repository: WatchedRepository,
         account: GitHubAccount,
@@ -31,6 +56,13 @@ public protocol GitHubAPIClientProtocol: Sendable {
     ) async throws -> ConditionalFetchResult<[PullRequest]>
 
     /// Fetches changed file metadata for a single pull request (`GET /pulls/{n}/files`).
+    ///
+    /// - Parameters:
+    ///   - pullRequest: Target pull request whose diff file list should be retrieved.
+    ///   - account: Authenticated GitHub account associated with `pullRequest`.
+    ///   - token: Personal Access Token scoped to `account`.
+    /// - Returns: Changed file entries including filename, status, additions, and deletions.
+    /// - Throws: ``GitHubAPIError`` (including ``GitHubAPIError/invalidURL(_:)`` if the repository name is malformed) or a transport error.
     func fetchChangedFiles(
         for pullRequest: PullRequest,
         account: GitHubAccount,
@@ -38,6 +70,15 @@ public protocol GitHubAPIClientProtocol: Sendable {
     ) async throws -> [PRChangedFile]
 
     /// Submits an in-app Quick Review (`APPROVE`, `REQUEST_CHANGES`, or `COMMENT`).
+    ///
+    /// - Parameters:
+    ///   - pullRequest: Target pull request receiving the review.
+    ///   - event: Review action to submit.
+    ///   - body: Markdown review comment body.
+    ///   - account: Authenticated GitHub account submitting the review.
+    ///   - token: Personal Access Token scoped to `account`.
+    /// - Returns: The newly created ``PRReview`` echoed by GitHub.
+    /// - Throws: ``GitHubAPIError`` or a transport error if encoding or submission fails.
     func submitQuickReview(
         for pullRequest: PullRequest,
         event: QuickReviewEvent,
@@ -45,6 +86,128 @@ public protocol GitHubAPIClientProtocol: Sendable {
         account: GitHubAccount,
         token: String
     ) async throws -> PRReview
+
+    /// Loads pull request conversation comments and inline review threads (with resolved state).
+    ///
+    /// - Parameters:
+    ///   - pullRequest: Pull request whose comment threads should be fetched.
+    ///   - account: Account owning `pullRequest`.
+    ///   - token: Personal Access Token for `account`.
+    /// - Returns: Ordered ``PRCommentThread`` items combining review threads and conversation comments.
+    /// - Throws: ``GitHubAPIError`` or a transport/decoding error on failure.
+    func fetchCommentThreads(
+        for pullRequest: PullRequest,
+        account: GitHubAccount,
+        token: String
+    ) async throws -> [PRCommentThread]
+
+    /// Posts a new top-level conversation comment on a pull request.
+    ///
+    /// - Parameters:
+    ///   - pullRequest: Target pull request.
+    ///   - body: Markdown comment text to publish.
+    ///   - account: Account authoring the comment.
+    ///   - token: Personal Access Token for `account`.
+    /// - Returns: A new conversation ``PRCommentThread`` representing the posted comment.
+    /// - Throws: ``GitHubAPIError`` or a transport/decoding error on failure.
+    func postIssueComment(
+        for pullRequest: PullRequest,
+        body: String,
+        account: GitHubAccount,
+        token: String
+    ) async throws -> PRCommentThread
+
+    /// Posts a reply to an existing inline code review thread.
+    ///
+    /// - Parameters:
+    ///   - pullRequest: Target pull request.
+    ///   - thread: Review thread receiving the reply.
+    ///   - body: Markdown reply text.
+    ///   - account: Account authoring the reply.
+    ///   - token: Personal Access Token for `account`.
+    /// - Returns: The newly created ``PRCommentItem``.
+    /// - Throws: ``GitHubAPIError`` or a transport/decoding error on failure.
+    func replyToReviewThread(
+        for pullRequest: PullRequest,
+        thread: PRCommentThread,
+        body: String,
+        account: GitHubAccount,
+        token: String
+    ) async throws -> PRCommentItem
+
+    /// Marks an inline review thread resolved or unresolved via GitHub GraphQL.
+    ///
+    /// - Parameters:
+    ///   - threadID: GraphQL node identifier of the review thread.
+    ///   - resolved: `true` to resolve the thread; `false` to reopen it.
+    ///   - account: Account performing the mutation.
+    ///   - token: Personal Access Token for `account`.
+    /// - Returns: Confirmed resolution state returned by GitHub.
+    /// - Throws: ``GitHubAPIError`` or a transport/decoding error on failure.
+    func setReviewThreadResolved(
+        threadID: String,
+        resolved: Bool,
+        account: GitHubAccount,
+        token: String
+    ) async throws -> Bool
+}
+
+public extension GitHubAPIClientProtocol {
+    /// Default empty implementation for test doubles that do not exercise comment threads.
+    func fetchCommentThreads(
+        for pullRequest: PullRequest,
+        account: GitHubAccount,
+        token: String
+    ) async throws -> [PRCommentThread] {
+        []
+    }
+
+    /// Default stub implementation for test doubles that do not exercise comment posting.
+    func postIssueComment(
+        for pullRequest: PullRequest,
+        body: String,
+        account: GitHubAccount,
+        token: String
+    ) async throws -> PRCommentThread {
+        PRCommentThread(
+            id: "stub-\(UUID().uuidString)",
+            kind: .conversation,
+            comments: [
+                PRCommentItem(
+                    id: UUID().uuidString,
+                    authorLogin: account.login,
+                    body: body,
+                    createdAt: Date()
+                )
+            ]
+        )
+    }
+
+    /// Default stub implementation for test doubles that do not exercise thread replies.
+    func replyToReviewThread(
+        for pullRequest: PullRequest,
+        thread: PRCommentThread,
+        body: String,
+        account: GitHubAccount,
+        token: String
+    ) async throws -> PRCommentItem {
+        PRCommentItem(
+            id: UUID().uuidString,
+            authorLogin: account.login,
+            body: body,
+            createdAt: Date()
+        )
+    }
+
+    /// Default stub implementation for test doubles that do not exercise thread resolution.
+    func setReviewThreadResolved(
+        threadID: String,
+        resolved: Bool,
+        account: GitHubAccount,
+        token: String
+    ) async throws -> Bool {
+        resolved
+    }
 }
 
 /// First-party `URLSession` GitHub REST v3 client supporting `github.com` and GitHub Enterprise Server.
@@ -64,10 +227,19 @@ public final class URLSessionGitHubAPIClient: GitHubAPIClientProtocol, Sendable 
     private let session: URLSession
 
     /// Creates a REST v3 client backed by Apple's `URLSession`.
+    ///
+    /// - Parameter session: `URLSession` instance used for all outgoing requests (defaults to `.shared`).
     public init(session: URLSession = .shared) {
         self.session = session
     }
 
+    /// Calls `GET /user` to verify the token and retrieve the authenticated user's login and display name.
+    ///
+    /// - Parameters:
+    ///   - apiBaseURL: Base REST API URL for `github.com` or GitHub Enterprise Server.
+    ///   - token: Personal Access Token or OAuth bearer token.
+    /// - Returns: The resolved ``GitHubAuthenticatedUser`` and optional ``GitHubRateLimitInfo``.
+    /// - Throws: ``GitHubAPIError`` if the response status is non-2xx or decoding fails.
     public func fetchAuthenticatedUser(
         apiBaseURL: URL,
         token: String
@@ -81,6 +253,13 @@ public final class URLSessionGitHubAPIClient: GitHubAPIClientProtocol, Sendable 
         )
     }
 
+    /// Calls `GET /user/teams?per_page=100` to resolve the user's organization team memberships.
+    ///
+    /// - Parameters:
+    ///   - account: Target account defining the API base URL and account ID.
+    ///   - token: Bearer token scoped to `account`.
+    /// - Returns: Decoded ``TeamMembership`` values bound to `account.id`.
+    /// - Throws: ``GitHubAPIError`` or a `URLSession` transport error.
     public func fetchUserTeams(
         account: GitHubAccount,
         token: String
@@ -103,6 +282,13 @@ public final class URLSessionGitHubAPIClient: GitHubAPIClientProtocol, Sendable 
         }
     }
 
+    /// Calls `GET /user/repos` sorted by most recently updated across all accessible affiliations.
+    ///
+    /// - Parameters:
+    ///   - account: Target account defining the API base URL and host.
+    ///   - token: Bearer token scoped to `account`.
+    /// - Returns: Up to 100 ``RemoteRepositorySummary`` entries.
+    /// - Throws: ``GitHubAPIError`` or a `URLSession` transport error.
     public func fetchAccessibleRepositories(
         account: GitHubAccount,
         token: String
@@ -131,6 +317,17 @@ public final class URLSessionGitHubAPIClient: GitHubAPIClientProtocol, Sendable 
         }
     }
 
+    /// Fetches open pull requests for `repository`, sending `If-None-Match` when a prior ETag exists.
+    ///
+    /// On a `200 OK` response, each pull request is best-effort enriched with reviews, issue comments,
+    /// and head-commit CI check runs so partial enrichment failures do not abort the repository sync.
+    ///
+    /// - Parameters:
+    ///   - repository: Watched repository to poll, including its optional `lastETag`.
+    ///   - account: Target account providing the API base URL and host.
+    ///   - token: Bearer token scoped to `account`.
+    /// - Returns: `.notModified` on HTTP `304`, or `.modified` with enriched pull requests, new ETag, and rate-limit info.
+    /// - Throws: ``GitHubAPIError`` or a `URLSession` transport error.
     public func fetchPullRequests(
         for repository: WatchedRepository,
         account: GitHubAccount,
@@ -219,6 +416,14 @@ public final class URLSessionGitHubAPIClient: GitHubAPIClientProtocol, Sendable 
         return .modified(value: enriched, etag: etag, rateLimit: rateLimit)
     }
 
+    /// Fetches up to 100 changed files for a single pull request (`GET /repos/{owner}/{repo}/pulls/{number}/files`).
+    ///
+    /// - Parameters:
+    ///   - pullRequest: Pull request whose file diff summary should be loaded.
+    ///   - account: Account owning the repository request.
+    ///   - token: Bearer token scoped to `account`.
+    /// - Returns: Changed file metadata entries for `pullRequest`.
+    /// - Throws: ``GitHubAPIError/invalidURL(_:)`` if `repositoryFullName` cannot be split, or any API/transport error.
     public func fetchChangedFiles(
         for pullRequest: PullRequest,
         account: GitHubAccount,
@@ -241,6 +446,16 @@ public final class URLSessionGitHubAPIClient: GitHubAPIClientProtocol, Sendable 
         }
     }
 
+    /// Posts a pull request review via `POST /repos/{owner}/{repo}/pulls/{number}/reviews`.
+    ///
+    /// - Parameters:
+    ///   - pullRequest: Pull request to review.
+    ///   - event: Review verdict (`APPROVE`, `REQUEST_CHANGES`, or `COMMENT`).
+    ///   - body: Review comment text.
+    ///   - account: Account submitting the review.
+    ///   - token: Bearer token scoped to `account`.
+    /// - Returns: The persisted ``PRReview`` constructed from GitHub's response payload.
+    /// - Throws: ``GitHubAPIError`` or an encoding/transport error if submission fails.
     public func submitQuickReview(
         for pullRequest: PullRequest,
         event: QuickReviewEvent,
@@ -275,6 +490,7 @@ public final class URLSessionGitHubAPIClient: GitHubAPIClientProtocol, Sendable 
 
     // MARK: - Private Enrichment Helpers
 
+    /// Fetches submitted reviews for a pull request, dropping entries without an attributable author.
     private func fetchReviews(
         repo: WatchedRepository,
         number: Int,
@@ -302,6 +518,7 @@ public final class URLSessionGitHubAPIClient: GitHubAPIClientProtocol, Sendable 
         }
     }
 
+    /// Fetches up to 50 issue-level conversation comment bodies for mention and keyword scanning.
     private func fetchIssueComments(
         repo: WatchedRepository,
         number: Int,
@@ -319,6 +536,7 @@ public final class URLSessionGitHubAPIClient: GitHubAPIClientProtocol, Sendable 
         return dtos.compactMap(\.body)
     }
 
+    /// Fetches CI check runs attached to `sha`, returning immediately when the SHA is empty.
     private func fetchCheckRuns(
         repo: WatchedRepository,
         sha: String,
@@ -341,7 +559,9 @@ public final class URLSessionGitHubAPIClient: GitHubAPIClientProtocol, Sendable 
 
     // MARK: - Request Building & Response Decoding
 
-    private func makeRequest(
+    /// Builds a GitHub REST v3 `URLRequest` with pinned API version (`2022-11-28`), bearer auth
+    /// scoped strictly to `baseURL`, and optional conditional `If-None-Match` header.
+    internal func makeRequest(
         baseURL: URL,
         path: String,
         method: String = "GET",
@@ -373,6 +593,7 @@ public final class URLSessionGitHubAPIClient: GitHubAPIClientProtocol, Sendable 
         return request
     }
 
+    /// Executes `request` and verifies that the response is an `HTTPURLResponse` without checking status codes.
     private func rawPerform(request: URLRequest) async throws -> (Data, HTTPURLResponse) {
         let (data, response) = try await session.data(for: request)
         guard let http = response as? HTTPURLResponse else {
@@ -381,12 +602,15 @@ public final class URLSessionGitHubAPIClient: GitHubAPIClientProtocol, Sendable 
         return (data, http)
     }
 
-    private func perform(request: URLRequest, host: String) async throws -> (Data, HTTPURLResponse) {
+    /// Executes `request` and validates that the HTTP status code falls within `200...299`.
+    internal func perform(request: URLRequest, host: String) async throws -> (Data, HTTPURLResponse) {
         let (data, http) = try await rawPerform(request: request)
         try validateHTTPStatus(http, data: data, host: host)
         return (data, http)
     }
 
+    /// Maps non-2xx HTTP status codes to structured ``GitHubAPIError`` cases (401 -> `.unauthorized`,
+    /// 403/429 rate-limit exhaustion -> `.rateLimited`, otherwise `.httpStatus`).
     private func validateHTTPStatus(_ response: HTTPURLResponse, data: Data, host: String) throws {
         guard !(200...299).contains(response.statusCode) else { return }
 
@@ -399,11 +623,12 @@ public final class URLSessionGitHubAPIClient: GitHubAPIClientProtocol, Sendable 
                 throw GitHubAPIError.rateLimited(resetDate: rateLimit?.resetDate)
             }
         }
-        let message = (try? JSONDecoder().decode(GitHubErrorPayloadDTO.self, from: data).message)
+        let message = (try? JSONDecoder().decode(GitHubErrorPayloadDTO.self, from: data).detailedMessage)
             ?? HTTPURLResponse.localizedString(forStatusCode: response.statusCode)
         throw GitHubAPIError.httpStatus(code: response.statusCode, message: message)
     }
 
+    /// Extracts `X-RateLimit-Remaining`, `X-RateLimit-Limit`, and `X-RateLimit-Reset` headers when present.
     private func parseRateLimit(from response: HTTPURLResponse) -> GitHubRateLimitInfo? {
         guard let remainingRaw = response.value(forHTTPHeaderField: "X-RateLimit-Remaining"),
               let limitRaw = response.value(forHTTPHeaderField: "X-RateLimit-Limit"),
@@ -421,7 +646,8 @@ public final class URLSessionGitHubAPIClient: GitHubAPIClientProtocol, Sendable 
         return GitHubRateLimitInfo(remaining: remaining, limit: limit, resetDate: resetDate)
     }
 
-    private func decode<T: Decodable>(_ type: T.Type, from data: Data) throws -> T {
+    /// Decodes an ISO-8601 JSON payload into `type`, wrapping decoding errors in ``GitHubAPIError/decodingFailed(_:)``.
+    internal func decode<T: Decodable>(_ type: T.Type, from data: Data) throws -> T {
         let decoder = JSONDecoder()
         decoder.dateDecodingStrategy = .iso8601
         do {

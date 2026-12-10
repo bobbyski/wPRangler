@@ -9,9 +9,13 @@ public struct WPRQuickReviewView: View {
     @Environment(\.colorScheme) private var colorScheme
     @Environment(\.colorSchemeContrast) private var contrast
 
+    /// Shared store used to look up the signing account and submit the review via GitHub API.
     @Bindable public var store: PRStore
+    /// Pull request receiving the quick review.
     public let pullRequest: PullRequest
+    /// Optional callback switching the parent inspector to the embedded web view for inline diffs.
     public var onOpenEmbeddedWeb: (() -> Void)?
+    /// Optional callback invoked after a review is submitted successfully.
     public var onCompleted: (() -> Void)?
 
     @State private var event: QuickReviewEvent = .approve
@@ -20,6 +24,13 @@ public struct WPRQuickReviewView: View {
     @State private var errorMessage: String?
     @State private var confirmationMessage: String?
 
+    /// Creates a Quick Review composer for the given pull request.
+    ///
+    /// - Parameters:
+    ///   - store: Central pull request store used to resolve the account and post the review.
+    ///   - pullRequest: Target pull request to review.
+    ///   - onOpenEmbeddedWeb: Optional action to switch to the embedded web diff view.
+    ///   - onCompleted: Optional callback triggered after a successful submission.
     public init(
         store: PRStore,
         pullRequest: PullRequest,
@@ -32,25 +43,38 @@ public struct WPRQuickReviewView: View {
         self.onCompleted = onCompleted
     }
 
+    /// Account whose token will sign and submit this review.
     private var signingAccount: GitHubAccount? {
         store.allAccounts.first(where: { $0.id == pullRequest.accountID })
     }
 
+    /// True when the signing account is the author of this pull request (GitHub only permits `COMMENT` reviews).
+    private var isOwnPullRequest: Bool {
+        guard let login = signingAccount?.login, !login.isEmpty else { return false }
+        return login.caseInsensitiveCompare(pullRequest.authorLogin) == .orderedSame
+    }
+
+    /// True when the currently chosen review event is disallowed by GitHub on a self-authored PR.
+    private var isEventDisallowedForOwnPR: Bool {
+        isOwnPullRequest && event != .comment
+    }
+
+    /// Quick review card with account indicator, review event selector, note editor, and submit controls.
     public var body: some View {
         let palette = WPRPalette(colorScheme: colorScheme, contrast: contrast)
 
         WPRCard {
             VStack(alignment: .leading, spacing: 10) {
-                HStack(alignment: .center) {
+                VStack(alignment: .leading, spacing: 8) {
                     VStack(alignment: .leading, spacing: 2) {
                         WPRSectionLabel("Quick Review")
                         if let account = signingAccount {
                             Text("Posting as @\(account.login.isEmpty ? account.label : account.login) (\(account.host))")
                                 .font(WPRMetrics.monoSmallFont)
                                 .foregroundStyle(palette.textDim)
+                                .lineLimit(1)
                         }
                     }
-                    Spacer()
                     WPRSegmentedControl(
                         options: QuickReviewEvent.allCases,
                         selection: $event
@@ -73,8 +97,24 @@ public struct WPRQuickReviewView: View {
                     .overlay(
                         RoundedRectangle(cornerRadius: WPRMetrics.radiusField, style: .continuous)
                             .strokeBorder(palette.lineStrong, lineWidth: 1)
+                            .allowsHitTesting(false)
                     )
                     .accessibilityLabel("Review comment")
+
+                if isOwnPullRequest {
+                    HStack(spacing: 6) {
+                        Circle()
+                            .fill(isEventDisallowedForOwnPR ? palette.warn : palette.info)
+                            .frame(width: 6, height: 6)
+                        Text(
+                            isEventDisallowedForOwnPR
+                                ? "GitHub does not allow approving or requesting changes on your own PR — switch to Comment."
+                                : "You authored this PR — GitHub permits Comment reviews (Approve & Request Changes require another reviewer)."
+                        )
+                        .font(WPRMetrics.captionFont)
+                        .foregroundStyle(isEventDisallowedForOwnPR ? palette.warn : palette.textSecondary)
+                    }
+                }
 
                 if let errorMessage {
                     Text(errorMessage)
@@ -117,12 +157,23 @@ public struct WPRQuickReviewView: View {
                         }
                     }
                     .buttonStyle(WPRPrimaryButtonStyle())
-                    .disabled(isSubmitting)
+                    .disabled(isSubmitting || isEventDisallowedForOwnPR)
                 }
             }
         }
+        .onAppear {
+            if isOwnPullRequest {
+                event = .comment
+            }
+        }
+        .onChange(of: pullRequest.id) { _, _ in
+            errorMessage = nil
+            confirmationMessage = nil
+            event = isOwnPullRequest ? .comment : .approve
+        }
     }
 
+    /// Validates non-empty review comments when required and dispatches the quick review submission.
     private func submitReview() {
         let trimmed = bodyText.trimmingCharacters(in: .whitespacesAndNewlines)
         if (event == .requestChanges || event == .comment) && trimmed.isEmpty {

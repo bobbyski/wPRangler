@@ -21,6 +21,7 @@ public struct LocalCacheSnapshot: Codable, Sendable, Equatable {
     /// Repository IDs whose initial baseline sync has completed (suppresses first-sync alert floods).
     public var baselinedRepositoryIDs: Set<UUID>
 
+    /// Baseline empty snapshot used on first launch when no cache file exists on disk.
     public static let empty = LocalCacheSnapshot(
         keychainAccounts: [],
         watchedRepositories: [],
@@ -31,6 +32,16 @@ public struct LocalCacheSnapshot: Codable, Sendable, Equatable {
         baselinedRepositoryIDs: []
     )
 
+    /// Creates a cache snapshot from the current non-secret application state.
+    ///
+    /// - Parameters:
+    ///   - keychainAccounts: Keychain-backed account metadata (never secrets or dotfile accounts).
+    ///   - watchedRepositories: Watched repository configurations and ETags.
+    ///   - pullRequests: Cached pull requests from prior syncs.
+    ///   - teamMemberships: Cached organization team memberships.
+    ///   - savedFilters: User-defined sidebar filter presets.
+    ///   - preferences: Non-secret application preferences.
+    ///   - baselinedRepositoryIDs: Repository IDs whose initial sync has completed.
     public init(
         keychainAccounts: [GitHubAccount],
         watchedRepositories: [WatchedRepository],
@@ -60,6 +71,12 @@ public struct LocalCacheSnapshot: Codable, Sendable, Equatable {
     }
 
     /// Resilient decoder supporting pre-Phase-4 cache files that did not store `baselinedRepositoryIDs`.
+    ///
+    /// Defaults missing collections to empty values and infers `baselinedRepositoryIDs` from repositories
+    /// that already record a `lastSyncedAt` timestamp.
+    ///
+    /// - Parameter decoder: Decoder reading the persisted JSON snapshot.
+    /// - Throws: `DecodingError` if present fields have incompatible JSON types.
     public init(from decoder: Decoder) throws {
         let container = try decoder.container(keyedBy: CodingKeys.self)
         let accounts = try container.decodeIfPresent([GitHubAccount].self, forKey: .keychainAccounts) ?? []
@@ -83,7 +100,15 @@ public struct LocalCacheSnapshot: Codable, Sendable, Equatable {
 
 /// Persistence boundary for non-secret local state.
 public protocol LocalCacheStoreProtocol: Sendable {
+    /// Loads the persisted ``LocalCacheSnapshot`` from storage, returning `.empty` when none exists yet.
+    ///
+    /// - Returns: Decoded ``LocalCacheSnapshot``.
+    /// - Throws: File I/O or JSON decoding errors when an existing cache file cannot be read.
     func load() throws -> LocalCacheSnapshot
+    /// Persists `snapshot` atomically to storage after enforcing non-secret sanitization invariants.
+    ///
+    /// - Parameter snapshot: Non-secret application state to write.
+    /// - Throws: Directory creation, encoding, or atomic write errors.
     func save(_ snapshot: LocalCacheSnapshot) throws
 }
 
@@ -93,6 +118,8 @@ public final class LocalCacheStore: LocalCacheStoreProtocol, Sendable {
     public let fileURL: URL
 
     /// Creates a store writing to `fileURL` (defaults to `~/Library/Application Support/wPRangler/state.json`).
+    ///
+    /// - Parameter fileURL: Optional custom snapshot path (primarily used by tests and previews).
     public init(fileURL: URL? = nil) {
         if let fileURL {
             self.fileURL = fileURL
@@ -105,6 +132,10 @@ public final class LocalCacheStore: LocalCacheStoreProtocol, Sendable {
         }
     }
 
+    /// Reads and decodes the JSON snapshot at ``fileURL``, returning ``LocalCacheSnapshot/empty`` if absent.
+    ///
+    /// - Returns: The decoded ``LocalCacheSnapshot``.
+    /// - Throws: File read or ISO-8601 JSON decoding errors.
     public func load() throws -> LocalCacheSnapshot {
         guard FileManager.default.fileExists(atPath: fileURL.path) else {
             return .empty
@@ -115,6 +146,10 @@ public final class LocalCacheStore: LocalCacheStoreProtocol, Sendable {
         return try decoder.decode(LocalCacheSnapshot.self, from: data)
     }
 
+    /// Strips any non-Keychain ephemeral accounts and writes `snapshot` atomically as sorted, pretty-printed JSON.
+    ///
+    /// - Parameter snapshot: Application state snapshot to persist.
+    /// - Throws: Directory creation, JSON encoding, or atomic file write errors.
     public func save(_ snapshot: LocalCacheSnapshot) throws {
         // Never persist ephemeral dotfile accounts into Keychain account metadata.
         var sanitized = snapshot

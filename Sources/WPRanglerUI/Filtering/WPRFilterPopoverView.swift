@@ -11,10 +11,19 @@ public struct WPRFilterPopoverView: View {
     @Environment(\.colorScheme) private var colorScheme
     @Environment(\.colorSchemeContrast) private var contrast
 
+    /// Shared store whose `filterSpec`, available labels, and team memberships back the controls.
     @Bindable public var store: PRStore
+    /// Callback invoked when the user clicks **Save Filter…** to bookmark the current filter spec.
     public var onSaveFilter: () -> Void
+    /// Optional callback rendered as a **Done** button to dismiss the popover or sheet.
     public var onDismiss: (() -> Void)?
 
+    /// Creates a multi-axis filter popover view.
+    ///
+    /// - Parameters:
+    ///   - store: Central pull request store providing live counts and filter state.
+    ///   - onSaveFilter: Action triggered when saving the current filter specification.
+    ///   - onDismiss: Optional dismissal handler shown as a footer **Done** button.
     public init(
         store: PRStore,
         onSaveFilter: @escaping () -> Void,
@@ -25,6 +34,7 @@ public struct WPRFilterPopoverView: View {
         self.onDismiss = onDismiss
     }
 
+    /// Opaque popover layout containing triggers, labels, teams, state, CI status, and staleness controls.
     public var body: some View {
         let palette = WPRPalette(colorScheme: colorScheme, contrast: contrast)
 
@@ -234,12 +244,23 @@ public struct WPRFilterPopoverView: View {
 
 /// Pure SwiftUI wrapping flow layout for label and team filter chips (Apple `Layout` protocol, zero dependencies).
 public struct FlowChipLayout: Layout {
+    /// Horizontal and vertical spacing in points between adjacent chips and wrapped lines.
     public var spacing: CGFloat
 
+    /// Creates a wrapping flow layout with uniform inter-item and inter-line spacing.
+    ///
+    /// - Parameter spacing: Spacing in points between chips and rows; defaults to `6`.
     public init(spacing: CGFloat = 6) {
         self.spacing = spacing
     }
 
+    /// Calculates the bounding size required to lay out `subviews` across wrapped rows.
+    ///
+    /// - Parameters:
+    ///   - proposal: Proposed container size from the parent view.
+    ///   - subviews: Collection of chip subviews to measure.
+    ///   - cache: Unused layout cache storage.
+    /// - Returns: Total width and wrapped height needed to fit all subviews.
     public func sizeThatFits(proposal: ProposedViewSize, subviews: Subviews, cache: inout ()) -> CGSize {
         let maxWidth = proposal.width ?? 400
         var x: CGFloat = 0
@@ -259,6 +280,13 @@ public struct FlowChipLayout: Layout {
         return CGSize(width: maxWidth, height: y + lineHeight)
     }
 
+    /// Positions each subview left-to-right within `bounds`, wrapping to a new row when exceeding width.
+    ///
+    /// - Parameters:
+    ///   - bounds: Destination rectangle in which to place the subviews.
+    ///   - proposal: Proposed container size from the parent view.
+    ///   - subviews: Collection of chip subviews to position.
+    ///   - cache: Unused layout cache storage.
     public func placeSubviews(in bounds: CGRect, proposal: ProposedViewSize, subviews: Subviews, cache: inout ()) {
         var x = bounds.minX
         var y = bounds.minY

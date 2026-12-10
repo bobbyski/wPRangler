@@ -5,14 +5,20 @@ import WPRanglerCore
 
 /// Polling interval choices presented in Settings › Notifications.
 private enum AutoRefreshOption: Int, CaseIterable, Identifiable {
+    /// Disables automatic background polling.
     case off = 0
+    /// Polls every 60 seconds.
     case oneMinute = 60
+    /// Polls every 5 minutes.
     case fiveMinutes = 300
+    /// Polls every 10 minutes.
     case tenMinutes = 600
+    /// Polls every 15 minutes.
     case fifteenMinutes = 900
 
     var id: Int { rawValue }
 
+    /// Compact segmented-control label for this interval.
     var label: String {
         switch self {
         case .off: return "Off"
@@ -23,6 +29,7 @@ private enum AutoRefreshOption: Int, CaseIterable, Identifiable {
         }
     }
 
+    /// Maps an arbitrary persisted interval in seconds to the nearest selectable preset.
     static func closest(to seconds: Int) -> AutoRefreshOption {
         if seconds <= 0 { return .off }
         return allCases.filter { $0 != .off }.min(by: { abs($0.rawValue - seconds) < abs($1.rawValue - seconds) }) ?? .fiveMinutes
@@ -35,14 +42,19 @@ public struct WPRNotificationsSettingsView: View {
     @Environment(\.colorScheme) private var colorScheme
     @Environment(\.colorSchemeContrast) private var contrast
 
+    /// Shared store holding notification preferences, authorization status, and snooze controls.
     @Bindable public var store: PRStore
     @State private var testFeedback: String?
     @State private var testFeedbackIsError: Bool = false
 
+    /// Creates the Settings › Notifications pane.
+    ///
+    /// - Parameter store: Central pull request store backing notification settings and test delivery.
     public init(store: PRStore) {
         self.store = store
     }
 
+    /// Scrollable notification trigger and background polling cards with live authorization refresh.
     public var body: some View {
         let palette = WPRPalette(colorScheme: colorScheme, contrast: contrast)
 
@@ -60,6 +72,7 @@ public struct WPRNotificationsSettingsView: View {
 
     // MARK: - Alert Triggers Card
 
+    /// Builds the card configuring master alert enablement, OS authorization prompt, and trigger rules.
     private func alertsCard(palette: WPRPalette) -> some View {
         WPRCard {
             VStack(alignment: .leading, spacing: 12) {
@@ -153,6 +166,7 @@ public struct WPRNotificationsSettingsView: View {
 
     // MARK: - Background Polling & Snooze Card
 
+    /// Builds the card configuring ETag auto-refresh cadence, temporary alert snoozing, and test notifications.
     private func pollingAndSnoozeCard(palette: WPRPalette) -> some View {
         WPRCard {
             VStack(alignment: .leading, spacing: 12) {
@@ -251,6 +265,7 @@ public struct WPRNotificationsSettingsView: View {
 
     // MARK: - Helpers
 
+    /// Creates a persisting boolean binding for a field in `NotificationPreferences`.
     private func notificationBinding(_ keyPath: WritableKeyPath<NotificationPreferences, Bool>) -> Binding<Bool> {
         Binding(
             get: { store.preferences.notifications[keyPath: keyPath] },
@@ -262,6 +277,7 @@ public struct WPRNotificationsSettingsView: View {
         )
     }
 
+    /// Maps the OS notification authorization status to its corresponding semantic chip tone.
     private func authorizationTone(_ status: PRNotificationAuthorizationStatus) -> WPRChipTone {
         switch status {
         case .authorized, .provisional: return .ok

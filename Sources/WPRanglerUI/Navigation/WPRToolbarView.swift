@@ -10,13 +10,28 @@ public struct WPRToolbarView: View {
     @Environment(\.colorScheme) private var colorScheme
     @Environment(\.colorSchemeContrast) private var contrast
 
+    /// Shared pull request store bound to sync state, display format, and search text.
     @Bindable public var store: PRStore
+    /// Binding controlling visibility of the navigation sidebar.
     @Binding public var isSidebarVisible: Bool
+    /// Binding controlling presentation of the multi-axis filter popover.
     @Binding public var isFilterPopoverPresented: Bool
+    /// Action invoked when the user taps the `+ Repo` button.
     public var onAddRepo: () -> Void
+    /// Action invoked when the user triggers the primary `Quick Review` button.
     public var onQuickReview: () -> Void
+    /// Action invoked when the user chooses to save the active filter from the filter popover.
     public var onSaveFilter: () -> Void
 
+    /// Creates the unified desktop toolbar view.
+    ///
+    /// - Parameters:
+    ///   - store: The shared ``PRStore`` supplying sync, search, and preference state.
+    ///   - isSidebarVisible: Binding toggling the leading sidebar column.
+    ///   - isFilterPopoverPresented: Binding controlling the filter popover presentation.
+    ///   - onAddRepo: Callback invoked to open the add-repository sheet.
+    ///   - onQuickReview: Callback invoked to open Quick Review for the selected pull request.
+    ///   - onSaveFilter: Callback invoked to save the active filter specification.
     public init(
         store: PRStore,
         isSidebarVisible: Binding<Bool>,
@@ -33,6 +48,7 @@ public struct WPRToolbarView: View {
         self.onSaveFilter = onSaveFilter
     }
 
+    /// Renders the horizontal toolbar with navigation, format, search, filter, and primary review controls.
     public var body: some View {
         let palette = WPRPalette(colorScheme: colorScheme, contrast: contrast)
 

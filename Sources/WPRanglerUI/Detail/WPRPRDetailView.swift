@@ -5,16 +5,25 @@ import WPRanglerCore
 
 /// Tabs available inside the PR Detail Inspector (styled as Freebird `.words` tabs).
 public enum PRDetailTab: String, CaseIterable, Identifiable, Sendable {
+    /// Pull request summary, reviewers, labels, submitted reviews, and quick review composer.
     case overview
+    /// Inline review threads (with Hide Resolved filter and reply/resolve controls) and conversation comments.
+    case comments
+    /// List of CI check runs for the head commit.
     case checks
+    /// Summary list of changed files with line counts and status indicators.
     case files
+    /// Embedded `WKWebView` rendering the pull request directly on GitHub.
     case webView
 
+    /// Stable identifier backed by the tab's raw string value.
     public var id: String { rawValue }
 
+    /// Human-readable tab label displayed in the inspector tab bar.
     public var title: String {
         switch self {
         case .overview: return "Overview"
+        case .comments: return "Comments"
         case .checks: return "Checks"
         case .files: return "Files"
         case .webView: return "Embedded Web View"
@@ -28,11 +37,22 @@ public struct WPRPRDetailView: View {
     @Environment(\.colorScheme) private var colorScheme
     @Environment(\.colorSchemeContrast) private var contrast
 
+    /// Shared store used for loading changed files and submitting quick reviews.
     @Bindable public var store: PRStore
+    /// Evaluated pull request with computed user-involvement metadata to inspect.
     public let evaluated: EvaluatedPullRequest
+    /// Binding to the currently selected inspector tab.
     @Binding public var activeTab: PRDetailTab
+    /// Callback invoked when opening the pull request or a check run URL externally.
     public var onOpenInBrowser: (URL) -> Void
 
+    /// Creates a pull request detail inspector view.
+    ///
+    /// - Parameters:
+    ///   - store: Central pull request store powering file loading and quick review submission.
+    ///   - evaluated: The evaluated pull request to display.
+    ///   - activeTab: Binding controlling which detail tab is active.
+    ///   - onOpenInBrowser: Closure invoked when opening a GitHub URL in the external browser.
     public init(
         store: PRStore,
         evaluated: EvaluatedPullRequest,
@@ -47,6 +67,7 @@ public struct WPRPRDetailView: View {
 
     private var pr: PullRequest { evaluated.pullRequest }
 
+    /// Inspector header, tab strip, and active tab content with automatic changed-file loading.
     public var body: some View {
         let palette = WPRPalette(colorScheme: colorScheme, contrast: contrast)
 
@@ -85,6 +106,8 @@ public struct WPRPRDetailView: View {
                         onOpenInBrowser(pr.htmlURL)
                     }
                     .buttonStyle(WPRGlassButtonStyle(compact: true))
+                    .lineLimit(1)
+                    .fixedSize(horizontal: true, vertical: false)
                 }
             }
             .padding(.horizontal, 16)
@@ -92,36 +115,46 @@ public struct WPRPRDetailView: View {
             .padding(.bottom, 8)
 
             // Freebird .words tab bar (2pt ember underline on active tab)
-            HStack(spacing: 18) {
-                ForEach(PRDetailTab.allCases) { tab in
-                    let isSelected = (activeTab == tab)
-                    Button {
-                        activeTab = tab
-                    } label: {
-                        HStack(spacing: 5) {
-                            Text(tab.title)
-                                .font(.system(size: 12.5, weight: isSelected ? .semibold : .regular))
-                                .foregroundStyle(isSelected ? palette.text : palette.textSecondary)
-                            if tab == .checks && !pr.checkRuns.isEmpty {
-                                WPRChip("\(pr.passingCheckCount)/\(pr.checkRuns.count)", tone: pr.ciStatus == .failing ? .bad : (pr.ciStatus == .passing ? .ok : .warn))
-                            } else if tab == .files && pr.changedFileCount > 0 {
-                                WPRChip("\(pr.changedFileCount)", tone: .neutral)
+            ScrollView(.horizontal, showsIndicators: false) {
+                HStack(spacing: 14) {
+                    ForEach(PRDetailTab.allCases) { tab in
+                        let isSelected = (activeTab == tab)
+                        Button {
+                            activeTab = tab
+                        } label: {
+                            HStack(spacing: 5) {
+                                Text(tab.title)
+                                    .font(.system(size: 12.5, weight: isSelected ? .semibold : .regular))
+                                    .foregroundStyle(isSelected ? palette.text : palette.textSecondary)
+                                    .lineLimit(1)
+                                if tab == .comments {
+                                    let unresolved = store.unresolvedReviewThreadCount(for: pr.id)
+                                    let total = store.commentThreads(for: pr.id).count
+                                    if unresolved > 0 {
+                                        WPRChip("\(unresolved)", tone: .warn)
+                                    } else if total > 0 {
+                                        WPRChip("\(total)", tone: .neutral)
+                                    }
+                                } else if tab == .checks && !pr.checkRuns.isEmpty {
+                                    WPRChip("\(pr.passingCheckCount)/\(pr.checkRuns.count)", tone: pr.ciStatus == .failing ? .bad : (pr.ciStatus == .passing ? .ok : .warn))
+                                } else if tab == .files && pr.changedFileCount > 0 {
+                                    WPRChip("\(pr.changedFileCount)", tone: .neutral)
+                                }
+                            }
+                            .padding(.vertical, 7)
+                            .overlay(alignment: .bottom) {
+                                if isSelected {
+                                    Rectangle()
+                                        .fill(palette.accent)
+                                        .frame(height: 2)
+                                }
                             }
                         }
-                        .padding(.vertical, 7)
-                        .overlay(alignment: .bottom) {
-                            if isSelected {
-                                Rectangle()
-                                    .fill(palette.accent)
-                                    .frame(height: 2)
-                            }
-                        }
+                        .buttonStyle(.plain)
                     }
-                    .buttonStyle(.plain)
                 }
-                Spacer()
+                .padding(.horizontal, 16)
             }
-            .padding(.horizontal, 16)
             .background(palette.bar)
             .overlay(alignment: .bottom) {
                 Rectangle().fill(palette.lineStrong).frame(height: 1)
@@ -131,6 +164,8 @@ public struct WPRPRDetailView: View {
             switch activeTab {
             case .overview:
                 overviewContent(palette: palette)
+            case .comments:
+                WPRPRCommentsView(store: store, pullRequest: pr, onOpenInBrowser: onOpenInBrowser)
             case .checks:
                 checksContent(palette: palette)
             case .files:
@@ -140,10 +175,13 @@ public struct WPRPRDetailView: View {
             }
         }
         .task(id: pr.id) {
-            await store.loadChangedFilesIfNeeded(for: pr)
+            async let files: Void = store.loadChangedFilesIfNeeded(for: pr)
+            async let comments: Void = store.loadCommentThreads(for: pr)
+            _ = await (files, comments)
         }
     }
 
+    /// Builds the Overview tab showing the PR description, reviewers, teams, labels, reviews, and quick review form.
     private func overviewContent(palette: WPRPalette) -> some View {
         ScrollView {
             VStack(alignment: .leading, spacing: 12) {
@@ -217,6 +255,7 @@ public struct WPRPRDetailView: View {
         }
     }
 
+    /// Builds the Checks tab listing CI check runs for the head commit with external detail links.
     private func checksContent(palette: WPRPalette) -> some View {
         ScrollView {
             VStack(spacing: 0) {
@@ -257,6 +296,7 @@ public struct WPRPRDetailView: View {
         .background(palette.surfaceOpaque)
     }
 
+    /// Builds the Files tab showing the v1 changed-file summary and a shortcut into the embedded web diff view.
     private func filesContent(palette: WPRPalette) -> some View {
         VStack(spacing: 0) {
             // Notice strip pointing to Embedded Web View for full v1 diff reading

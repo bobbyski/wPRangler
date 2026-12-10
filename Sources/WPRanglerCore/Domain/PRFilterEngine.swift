@@ -4,10 +4,18 @@ import Foundation
 
 /// A pull request paired with its computed user-involvement metadata for rendering chips and queues.
 public struct EvaluatedPullRequest: Identifiable, Sendable, Equatable, Hashable {
+    /// Stable identifier matching `pullRequest.id`.
     public var id: String { pullRequest.id }
+    /// Underlying pull request model.
     public let pullRequest: PullRequest
+    /// Computed involvement details explaining how this PR relates to the current user.
     public let involvement: PRInvolvement
 
+    /// Creates an evaluated pull request pairing a PR with its computed involvement.
+    ///
+    /// - Parameters:
+    ///   - pullRequest: The pull request model.
+    ///   - involvement: Involvement metadata computed for the PR's owning account.
     public init(pullRequest: PullRequest, involvement: PRInvolvement) {
         self.pullRequest = pullRequest
         self.involvement = involvement
@@ -24,6 +32,12 @@ public struct FilteredQueueSnapshot: Sendable, Equatable {
     /// Flat list of all PRs matching the active `FilterSpec` (used by `.allOpen` or custom slices).
     public let allMatching: [EvaluatedPullRequest]
 
+    /// Creates a partitioned queue snapshot.
+    ///
+    /// - Parameters:
+    ///   - needsMyApproval: Open non-draft PRs needing the user's approval.
+    ///   - myPRsWaiting: Open PRs authored by the user waiting on reviewers.
+    ///   - allMatching: Flat list of PRs visible for the active queue mode.
     public init(
         needsMyApproval: [EvaluatedPullRequest],
         myPRsWaiting: [EvaluatedPullRequest],
@@ -52,11 +66,22 @@ public struct FilteredQueueSnapshot: Sendable, Equatable {
 public struct PRFilterEngine: Sendable {
     private let teamResolver: TeamMembershipResolver
 
+    /// Creates a pull request filter engine.
+    ///
+    /// - Parameter teamResolver: Resolver used to match PR `requested_teams` against user memberships.
     public init(teamResolver: TeamMembershipResolver = TeamMembershipResolver()) {
         self.teamResolver = teamResolver
     }
 
     /// Evaluates `pullRequests` against `spec`, accounts, and resolved team memberships.
+    ///
+    /// - Parameters:
+    ///   - pullRequests: Full list of cached pull requests to evaluate.
+    ///   - accounts: Configured GitHub accounts (disabled accounts are excluded).
+    ///   - teamMemberships: Resolved team memberships across configured accounts.
+    ///   - spec: Active filter specification defining queue mode and facet restrictions.
+    ///   - now: Reference timestamp used to evaluate `spec.staleAfterDays`.
+    /// - Returns: A ``FilteredQueueSnapshot`` partitioned into Default Set 1, Default Set 2, and `allMatching`, sorted most-recently-updated first.
     public func evaluate(
         pullRequests: [PullRequest],
         accounts: [GitHubAccount],
@@ -135,6 +160,12 @@ public struct PRFilterEngine: Sendable {
     }
 
     /// Computes exact user involvement for one pull request under its owning account identity.
+    ///
+    /// - Parameters:
+    ///   - pr: Pull request to analyze.
+    ///   - account: Owning GitHub account providing the authenticated login handle.
+    ///   - teamMemberships: Resolved team memberships for matching requested teams.
+    /// - Returns: A ``PRInvolvement`` summary describing authorship, review requests, team matches, `@mentions`, and latest review decision.
     public func computeInvolvement(
         pr: PullRequest,
         account: GitHubAccount,
@@ -164,6 +195,11 @@ public struct PRFilterEngine: Sendable {
     }
 
     /// Performs a word-boundary case-insensitive check for `@<login>` so `@bob` does not falsely match `@bobby`.
+    ///
+    /// - Parameters:
+    ///   - login: GitHub username (without a leading `@`) to search for.
+    ///   - texts: Collection of strings (such as PR title, body, and comments) to scan.
+    /// - Returns: `true` if `@<login>` appears bounded by non-handle characters in any text.
     public static func containsMention(of login: String, in texts: [String]) -> Bool {
         let needle = login.trimmingCharacters(in: .whitespacesAndNewlines).lowercased()
         guard !needle.isEmpty else { return false }
@@ -200,6 +236,7 @@ public struct PRFilterEngine: Sendable {
 
     // MARK: - Private Facet Predicates
 
+    /// Evaluates account/repository scope, lifecycle state, labels, CI status, staleness, and search text.
     private func matchesScopeAndMetadata(pr: PullRequest, spec: FilterSpec, now: Date) -> Bool {
         // 1. Account & Repository scope
         if !spec.accountIDs.isEmpty && !spec.accountIDs.contains(pr.accountID) {
@@ -276,6 +313,7 @@ public struct PRFilterEngine: Sendable {
         return true
     }
 
+    /// Evaluates optional team-key narrowing and multi-select involvement triggers (`OR` / `AND`).
     private func matchesTriggerAndTeamFacets(
         involvement: PRInvolvement,
         spec: FilterSpec
@@ -313,6 +351,7 @@ public struct PRFilterEngine: Sendable {
         }
     }
 
+    /// Returns `true` for characters valid within a GitHub username (`[A-Za-z0-9_-]`).
     private static func isGitHubHandleChar(_ character: Character) -> Bool {
         character.isLetter || character.isNumber || character == "-" || character == "_"
     }

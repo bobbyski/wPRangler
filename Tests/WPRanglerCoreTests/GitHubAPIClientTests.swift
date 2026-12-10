@@ -119,4 +119,45 @@ struct GitHubAPIClientTests {
         #expect(review.state == .approved)
         #expect(review.authorLogin == "bobby")
     }
+
+    @Test("Surfaces detailed GitHub 422 errors[] validation messages")
+    func surfacesDetailed422ValidationErrors() async {
+        StubURLProtocol.handler = { request in
+            let payload = """
+            {
+              "message": "Unprocessable Entity",
+              "errors": ["Can not approve your own pull request"]
+            }
+            """.data(using: .utf8)!
+            let response = HTTPURLResponse(url: request.url!, statusCode: 422, httpVersion: nil, headerFields: nil)!
+            return (response, payload)
+        }
+
+        let client = makeClient()
+        let account = GitHubAccount(label: "Personal", host: "github.com", login: "bobby")
+        let pr = PullRequest(
+            accountID: account.id,
+            repositoryID: UUID(),
+            repositoryFullName: "bobby/wPRangler",
+            number: 1,
+            title: "Self PR",
+            authorLogin: "bobby",
+            htmlURL: URL(string: "https://github.com/bobby/wPRangler/pull/1")!
+        )
+
+        do {
+            _ = try await client.submitQuickReview(
+                for: pr,
+                event: .approve,
+                body: "Approved",
+                account: account,
+                token: "ghp_test"
+            )
+            Issue.record("Expected HTTP 422 error")
+        } catch let error as GitHubAPIError {
+            #expect(error.localizedDescription.contains("Can not approve your own pull request"))
+        } catch {
+            Issue.record("Unexpected error type: \(error)")
+        }
+    }
 }

@@ -9,6 +9,7 @@ public struct WPRAddAccountSheet: View {
     @Environment(\.colorScheme) private var colorScheme
     @Environment(\.colorSchemeContrast) private var contrast
 
+    /// Shared store into which the verified GitHub account and Keychain token are added.
     @Bindable public var store: PRStore
 
     @State private var label: String = ""
@@ -18,10 +19,14 @@ public struct WPRAddAccountSheet: View {
     @State private var isSaving: Bool = false
     @State private var errorMessage: String?
 
+    /// Creates the modal Add Account sheet.
+    ///
+    /// - Parameter store: Central pull request store that verifies and saves the new account.
     public init(store: PRStore) {
         self.store = store
     }
 
+    /// Form sheet capturing account label, host, Personal Access Token, and optional iCloud Keychain sync.
     public var body: some View {
         let palette = WPRPalette(colorScheme: colorScheme, contrast: contrast)
 
@@ -87,6 +92,7 @@ public struct WPRAddAccountSheet: View {
         .frame(minWidth: 420, minHeight: 310)
     }
 
+    /// Renders a labeled plain-text input row styled with Freebird field tokens.
     private func fieldRow(
         _ title: String,
         placeholder: String,
@@ -110,6 +116,7 @@ public struct WPRAddAccountSheet: View {
         }
     }
 
+    /// Verifies credentials against GitHub, persists the token to Keychain, and dismisses the sheet on success.
     private func save() {
         errorMessage = nil
         isSaving = true
@@ -137,6 +144,7 @@ public struct WPRAddRepositorySheet: View {
     @Environment(\.colorScheme) private var colorScheme
     @Environment(\.colorSchemeContrast) private var contrast
 
+    /// Shared store providing configured accounts, repository browsing, and watched-repo registration.
     @Bindable public var store: PRStore
 
     @State private var selectedAccountID: UUID?
@@ -145,15 +153,20 @@ public struct WPRAddRepositorySheet: View {
     @State private var isLoadingRepos: Bool = false
     @State private var errorMessage: String?
 
+    /// Creates the modal Add Watched Repository sheet preselected to the first configured account.
+    ///
+    /// - Parameter store: Central pull request store managing accounts and watched repositories.
     public init(store: PRStore) {
         self.store = store
         self._selectedAccountID = State(initialValue: store.allAccounts.first?.id)
     }
 
+    /// Currently selected GitHub account, falling back to the first available account.
     private var selectedAccount: GitHubAccount? {
         store.allAccounts.first(where: { $0.id == selectedAccountID }) ?? store.allAccounts.first
     }
 
+    /// Form sheet allowing manual `owner/repo` entry or interactive browsing of accessible repositories.
     public var body: some View {
         let palette = WPRPalette(colorScheme: colorScheme, contrast: contrast)
 
@@ -264,6 +277,7 @@ public struct WPRAddRepositorySheet: View {
         .frame(minWidth: 440, minHeight: 280)
     }
 
+    /// Fetches repositories accessible to `selectedAccount` for quick selection in the sheet.
     private func loadRemoteRepos() {
         guard let account = selectedAccount else { return }
         errorMessage = nil
@@ -278,6 +292,7 @@ public struct WPRAddRepositorySheet: View {
         }
     }
 
+    /// Validates the entered repository slug or URL, adds it to watched repositories, and triggers a sync.
     private func addManualRepo() {
         guard let account = selectedAccount else { return }
         guard let parsed = WatchedRepository.parseOwnerAndName(from: repoInput) else {
@@ -296,13 +311,18 @@ public struct WPRSaveFilterSheet: View {
     @Environment(\.colorScheme) private var colorScheme
     @Environment(\.colorSchemeContrast) private var contrast
 
+    /// Shared store whose active `filterSpec` will be persisted under the entered name.
     @Bindable public var store: PRStore
     @State private var name: String = ""
 
+    /// Creates the modal Save Filter View sheet.
+    ///
+    /// - Parameter store: Central pull request store that saves the active filter into the sidebar.
     public init(store: PRStore) {
         self.store = store
     }
 
+    /// Compact form sheet prompting for a filter name and saving the current filter specification.
     public var body: some View {
         let palette = WPRPalette(colorScheme: colorScheme, contrast: contrast)
 

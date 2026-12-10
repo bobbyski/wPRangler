@@ -20,7 +20,9 @@ public struct WPREmbeddedWebView: View {
     @Environment(\.colorScheme) private var colorScheme
     @Environment(\.colorSchemeContrast) private var contrast
 
+    /// Pull request whose GitHub web page is displayed in the embedded browser.
     public let pullRequest: PullRequest
+    /// Callback invoked when the user hands off the current URL to the system default browser.
     public var onOpenInBrowser: (URL) -> Void
 
     @State private var currentURL: URL
@@ -29,12 +31,18 @@ public struct WPREmbeddedWebView: View {
     @State private var isLoading: Bool = false
     @State private var navigationTrigger = WebNavigationCommand()
 
+    /// Creates an embedded web inspector initialized at the pull request's HTML URL.
+    ///
+    /// - Parameters:
+    ///   - pullRequest: The pull request to load initially and reload whenever its ID changes.
+    ///   - onOpenInBrowser: Closure invoked with the active URL when opening in the external browser.
     public init(pullRequest: PullRequest, onOpenInBrowser: @escaping (URL) -> Void) {
         self.pullRequest = pullRequest
         self.onOpenInBrowser = onOpenInBrowser
         self._currentURL = State(initialValue: pullRequest.htmlURL)
     }
 
+    /// Navigation toolbar, native `WKWebView` canvas, and token-isolation assurance footer.
     public var body: some View {
         let palette = WPRPalette(colorScheme: colorScheme, contrast: contrast)
 
@@ -147,22 +155,34 @@ public struct WPREmbeddedWebView: View {
 
 /// Command token driving imperative `WKWebView` navigation actions from SwiftUI state.
 struct WebNavigationCommand: Equatable {
+    /// Imperative navigation action dispatched to the underlying `WKWebView`.
     enum Action: Equatable {
+        /// No navigation action.
         case none
+        /// Navigates back in the web view's history stack.
         case back
+        /// Navigates forward in the web view's history stack.
         case forward
+        /// Reloads the current web page.
         case reload
+        /// Loads the specified URL in the web view.
         case load(URL)
     }
+    /// Unique identifier ensuring repeated identical actions still trigger an update.
     let id = UUID()
+    /// The navigation action to perform.
     let action: Action
 
+    /// Creates a new navigation command token.
+    ///
+    /// - Parameter action: The imperative action to dispatch; defaults to `.none`.
     init(action: Action = .none) {
         self.action = action
     }
 }
 
 #if os(macOS)
+/// macOS `NSViewRepresentable` wrapper around `WKWebView` using the default website data store.
 private struct WPRWebViewRepresentable: NSViewRepresentable {
     let initialURL: URL
     let command: WebNavigationCommand
@@ -188,6 +208,7 @@ private struct WPRWebViewRepresentable: NSViewRepresentable {
         context.coordinator.handle(command: command, in: webView)
     }
 
+    /// `WKNavigationDelegate` coordinator synchronizing navigation state and deduplicating commands.
     final class WebCoordinator: NSObject, WKNavigationDelegate {
         let parent: WPRWebViewRepresentable
         private var lastCommandID: UUID?
@@ -196,6 +217,7 @@ private struct WPRWebViewRepresentable: NSViewRepresentable {
             self.parent = parent
         }
 
+        /// Executes `command` against `webView` at most once per unique command identifier.
         @MainActor
         func handle(command: WebNavigationCommand, in webView: WKWebView) {
             guard lastCommandID != command.id else { return }
@@ -230,6 +252,7 @@ private struct WPRWebViewRepresentable: NSViewRepresentable {
             }
         }
 
+        /// Mirrors the web view's active URL and history capability back into SwiftUI bindings.
         @MainActor
         private func syncState(_ webView: WKWebView) {
             if let url = webView.url {
@@ -241,6 +264,7 @@ private struct WPRWebViewRepresentable: NSViewRepresentable {
     }
 }
 #else
+/// iOS/iPadOS `UIViewRepresentable` wrapper around `WKWebView` using the default website data store.
 private struct WPRWebViewRepresentable: UIViewRepresentable {
     let initialURL: URL
     let command: WebNavigationCommand
@@ -266,6 +290,7 @@ private struct WPRWebViewRepresentable: UIViewRepresentable {
         context.coordinator.handle(command: command, in: webView)
     }
 
+    /// `WKNavigationDelegate` coordinator synchronizing navigation state and deduplicating commands.
     final class WebCoordinator: NSObject, WKNavigationDelegate {
         let parent: WPRWebViewRepresentable
         private var lastCommandID: UUID?
@@ -274,6 +299,7 @@ private struct WPRWebViewRepresentable: UIViewRepresentable {
             self.parent = parent
         }
 
+        /// Executes `command` against `webView` at most once per unique command identifier.
         @MainActor
         func handle(command: WebNavigationCommand, in webView: WKWebView) {
             guard lastCommandID != command.id else { return }
@@ -301,6 +327,7 @@ private struct WPRWebViewRepresentable: UIViewRepresentable {
             }
         }
 
+        /// Mirrors the web view's active URL and history capability back into SwiftUI bindings.
         @MainActor
         private func syncState(_ webView: WKWebView) {
             if let url = webView.url {
@@ -315,6 +342,9 @@ private struct WPRWebViewRepresentable: UIViewRepresentable {
 
 /// Minimal cross-platform Apple SDK helpers for clipboard copy and default browser handoff.
 public enum WPRPlatformBridge {
+    /// Copies plain text to the system pasteboard (`NSPasteboard` on macOS, `UIPasteboard` on iOS/iPadOS).
+    ///
+    /// - Parameter text: The string to place on the clipboard.
     @MainActor
     public static func copyToClipboard(_ text: String) {
         #if os(macOS)
@@ -325,6 +355,9 @@ public enum WPRPlatformBridge {
         #endif
     }
 
+    /// Opens a URL in the user's system default web browser.
+    ///
+    /// - Parameter url: The destination URL to open externally.
     @MainActor
     public static func openInDefaultBrowser(_ url: URL) {
         #if os(macOS)

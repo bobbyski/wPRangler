@@ -35,9 +35,13 @@ public enum CredentialSource: String, Codable, Sendable, Equatable, Hashable {
 
 /// Connection health state of a configured GitHub account.
 public enum AccountConnectionStatus: String, Codable, Sendable, Equatable {
+    /// Account credentials have not yet been verified against the GitHub API.
     case untested
+    /// Last API check succeeded with valid authentication.
     case connected
+    /// The server rejected the stored token or no token was found.
     case authFailed
+    /// The host could not be reached due to network, VPN, or server errors.
     case unreachable
 
     /// Human-readable status label (always paired with color + dot in UI).
@@ -89,6 +93,19 @@ public struct GitHubAccount: Identifiable, Codable, Sendable, Equatable, Hashabl
     public var rateLimitLimit: Int?
 
     /// Creates a new GitHub account record with normalized host and API URLs.
+    ///
+    /// - Parameters:
+    ///   - id: Stable UUID used as the Keychain key and foreign key for watched repositories.
+    ///   - label: Display label shown in the sidebar and settings (defaults to normalized host if blank).
+    ///   - host: Raw hostname or URL (e.g., `"github.com"` or `"https://github.corp.internal"`).
+    ///   - login: Authenticated GitHub username, if already resolved.
+    ///   - source: Provenance of the token backing this account.
+    ///   - sourcePath: Optional expanded path for dotfile-discovered accounts.
+    ///   - isEnabled: Whether this account participates in syncing and unified queues.
+    ///   - syncToiCloudKeychain: Whether the Keychain item opts in to iCloud Keychain sync.
+    ///   - connectionStatus: Initial connectivity status.
+    ///   - rateLimitRemaining: Last known remaining API requests in the current window.
+    ///   - rateLimitLimit: Last known API rate-limit ceiling.
     public init(
         id: UUID = UUID(),
         label: String,
@@ -129,13 +146,19 @@ public struct GitHubAccount: Identifiable, Codable, Sendable, Equatable, Hashabl
 public enum GitHubHostNormalizer {
     /// Normalized endpoints for a GitHub or GitHub Enterprise Server host.
     public struct NormalizedHost: Sendable, Equatable {
+        /// Canonical lowercase hostname (e.g., `"github.com"` or `"github.corp.internal"`).
         public let host: String
+        /// REST API v3 base URL (`https://api.github.com` or `https://<host>/api/v3`).
         public let apiBaseURL: URL
+        /// Web UI base URL (`https://github.com` or `https://<host>`).
         public let webBaseURL: URL
     }
 
     /// Normalizes a raw host or URL string such as `"github.com"`, `"api.github.com"`,
     /// or `"https://github.corp.internal"`.
+    ///
+    /// - Parameter raw: User-entered host name or full URL string.
+    /// - Returns: A ``NormalizedHost`` containing the canonical hostname, REST v3 API URL, and web URL.
     public static func normalize(host raw: String) -> NormalizedHost {
         let trimmed = raw.trimmingCharacters(in: .whitespacesAndNewlines)
         let withoutScheme: String

@@ -23,6 +23,14 @@ public struct WatchedRepository: Identifiable, Codable, Sendable, Equatable, Has
     }
 
     /// Creates a watched repository reference.
+    ///
+    /// - Parameters:
+    ///   - id: Stable local identifier (defaults to a newly generated `UUID`).
+    ///   - accountID: Owning `GitHubAccount.id` whose token polls this repository.
+    ///   - owner: Repository owner or organization login.
+    ///   - name: Repository name.
+    ///   - lastETag: Last HTTP `ETag` received for conditional 304 polling.
+    ///   - lastSyncedAt: Timestamp of the most recent successful sync.
     public init(
         id: UUID = UUID(),
         accountID: UUID,
@@ -40,6 +48,11 @@ public struct WatchedRepository: Identifiable, Codable, Sendable, Equatable, Has
     }
 
     /// Parses `"owner/repo"` or a GitHub web URL into `(owner, name)`.
+    ///
+    /// Trailing `.git` suffixes and leading/trailing slashes are stripped automatically.
+    ///
+    /// - Parameter input: Raw repository slug or GitHub repository URL.
+    /// - Returns: A tuple of `(owner, name)`, or `nil` if the input does not contain both segments.
     public static func parseOwnerAndName(from input: String) -> (owner: String, name: String)? {
         let trimmed = input.trimmingCharacters(in: .whitespacesAndNewlines)
         guard !trimmed.isEmpty else { return nil }
@@ -92,6 +105,12 @@ public struct TeamMembership: Identifiable, Codable, Sendable, Equatable, Hashab
     }
 
     /// Creates a team membership entry.
+    ///
+    /// - Parameters:
+    ///   - accountID: Owning `GitHubAccount.id`.
+    ///   - organization: Organization login.
+    ///   - slug: Team URL slug.
+    ///   - name: Human-readable team display name.
     public init(accountID: UUID, organization: String, slug: String, name: String) {
         self.accountID = accountID
         self.organization = organization
@@ -102,15 +121,31 @@ public struct TeamMembership: Identifiable, Codable, Sendable, Equatable, Hashab
 
 /// Lightweight repository summary returned by `GET /user/repos` for the Add Repository picker.
 public struct RemoteRepositorySummary: Identifiable, Codable, Sendable, Equatable, Hashable {
+    /// GitHub numeric repository identifier.
     public let id: Int
+    /// Repository owner or organization login.
     public let owner: String
+    /// Repository name.
     public let name: String
+    /// Whether the repository is private.
     public let isPrivate: Bool
+    /// Optional repository description from GitHub.
     public let description: String?
+    /// Last updated timestamp reported by GitHub.
     public let updatedAt: Date?
 
+    /// Full `owner/name` repository slug.
     public var fullName: String { "\(owner)/\(name)" }
 
+    /// Creates a remote repository summary.
+    ///
+    /// - Parameters:
+    ///   - id: GitHub numeric repository identifier.
+    ///   - owner: Repository owner or organization login.
+    ///   - name: Repository name.
+    ///   - isPrivate: Whether the repository is private.
+    ///   - description: Optional repository summary text.
+    ///   - updatedAt: Optional last-updated timestamp.
     public init(
         id: Int,
         owner: String,

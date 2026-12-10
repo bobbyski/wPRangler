@@ -5,14 +5,22 @@ import WPRanglerCore
 
 /// Categories displayed in the Settings window sidebar.
 public enum WPRSettingsSection: String, CaseIterable, Identifiable {
+    /// Pull request opening behavior, menu bar badge toggle, and default workspace display format.
     case general = "General"
+    /// Apple Light, Dark, and System color scheme preference.
     case appearance = "Appearance"
+    /// New-PR notification triggers, background polling interval, and snooze controls.
     case notifications = "Notifications"
+    /// Keychain-backed GitHub accounts and optional macOS home directory credential discovery.
     case accounts = "Accounts"
+    /// List of watched GitHub repositories with add and remove actions.
     case repositories = "Repositories"
+    /// Pinned custom filter views saved in the workspace sidebar.
     case filters = "Saved Filters"
+    /// Application version, zero-dependency overview, and MIT license panel.
     case about = "About"
 
+    /// Stable identifier backed by the section's display title raw value.
     public var id: String { rawValue }
 }
 
@@ -24,18 +32,27 @@ public struct WPRSettingsView: View {
     @Environment(\.colorScheme) private var colorScheme
     @Environment(\.colorSchemeContrast) private var contrast
 
+    /// Shared store whose preferences, accounts, repositories, and saved filters are edited.
     @Bindable public var store: PRStore
     @State private var selectedSection: WPRSettingsSection = .accounts
     @State private var isShowingAddAccount = false
     @State private var isShowingAddRepo = false
+    /// Optional dismissal callback rendered as a **Done** button in modal sheet presentations.
     public var onDismiss: (() -> Void)?
 
+    /// Creates the multi-section Settings view.
+    ///
+    /// - Parameters:
+    ///   - store: Central pull request store backing all settings panes.
+    ///   - initialSection: Settings category initially highlighted in the sidebar; defaults to `.accounts`.
+    ///   - onDismiss: Optional dismissal handler displayed in modal sheet presentations.
     public init(store: PRStore, initialSection: WPRSettingsSection = .accounts, onDismiss: (() -> Void)? = nil) {
         self.store = store
         self._selectedSection = State(initialValue: initialSection)
         self.onDismiss = onDismiss
     }
 
+    /// Split sidebar-and-detail Settings layout hosting all preference panes and add sheets.
     public var body: some View {
         let palette = WPRPalette(colorScheme: colorScheme, contrast: contrast)
 
@@ -120,6 +137,7 @@ public struct WPRSettingsView: View {
         }
     }
 
+    /// Builds the General settings pane for PR open preference, macOS menu bar badge, and workspace format.
     private func generalPane(palette: WPRPalette) -> some View {
         ScrollView {
             VStack(alignment: .leading, spacing: 14) {
@@ -190,6 +208,7 @@ public struct WPRSettingsView: View {
         }
     }
 
+    /// Builds the Appearance settings pane exposing standard Apple Light, Dark, and System modes.
     private func appearancePane(palette: WPRPalette) -> some View {
         ScrollView {
             VStack(alignment: .leading, spacing: 14) {
@@ -227,6 +246,7 @@ public struct WPRSettingsView: View {
         }
     }
 
+    /// Builds the Repositories settings pane listing watched repositories with add and remove controls.
     private func repositoriesPane(palette: WPRPalette) -> some View {
         ScrollView {
             VStack(alignment: .leading, spacing: 14) {
@@ -279,6 +299,7 @@ public struct WPRSettingsView: View {
         }
     }
 
+    /// Builds the Saved Filters settings pane listing pinned filter views with deletion controls.
     private func savedFiltersPane(palette: WPRPalette) -> some View {
         ScrollView {
             VStack(alignment: .leading, spacing: 14) {

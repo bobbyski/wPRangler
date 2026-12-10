@@ -4,16 +4,23 @@ import Foundation
 
 /// Lifecycle state of a GitHub pull request.
 public enum PRState: String, Codable, Sendable, Equatable, Hashable {
+    /// Pull request is currently open for review and updates.
     case open
+    /// Pull request was closed without merging.
     case closed
+    /// Pull request has been merged into its base branch.
     case merged
 }
 
 /// Aggregate CI check state for a pull request head commit.
 public enum CIStatus: String, Codable, Sendable, Equatable, Hashable, CaseIterable {
+    /// All completed checks succeeded (or were neutral/skipped) with no pending or failing runs.
     case passing
+    /// At least one check run failed, timed out, was cancelled, or requires action.
     case failing
+    /// At least one check run is queued or in progress and none have failed.
     case pending
+    /// No CI check runs are reported for the head commit.
     case none
 
     /// Human-readable label paired with a colored dot in the UI.
@@ -29,19 +36,28 @@ public enum CIStatus: String, Codable, Sendable, Equatable, Hashable, CaseIterab
 
 /// Review state returned by GitHub or submitted via Quick Review.
 public enum ReviewDecision: String, Codable, Sendable, Equatable, Hashable {
+    /// Reviewer approved the pull request.
     case approved = "APPROVED"
+    /// Reviewer requested changes before merging.
     case changesRequested = "CHANGES_REQUESTED"
+    /// Reviewer left a non-blocking comment review.
     case commented = "COMMENTED"
+    /// A previous review was dismissed.
     case dismissed = "DISMISSED"
+    /// Review is currently pending submission.
     case pending = "PENDING"
 }
 
 /// Event submitted to `POST /repos/{owner}/{repo}/pulls/{number}/reviews`.
 public enum QuickReviewEvent: String, Codable, Sendable, CaseIterable, Identifiable {
+    /// Submit a general comment review without approving or blocking.
     case comment = "COMMENT"
+    /// Submit a review requesting changes.
     case requestChanges = "REQUEST_CHANGES"
+    /// Submit an approval review.
     case approve = "APPROVE"
 
+    /// Stable identifier matching the GitHub REST API review event string.
     public var id: String { rawValue }
 
     /// Short label for the segmented review picker.
@@ -65,11 +81,18 @@ public enum QuickReviewEvent: String, Codable, Sendable, CaseIterable, Identifia
 
 /// A GitHub label attached to a pull request.
 public struct PRLabel: Codable, Sendable, Equatable, Hashable, Identifiable {
+    /// Case-insensitive identifier derived from the label name.
     public var id: String { name.lowercased() }
+    /// Display name of the label as configured in GitHub.
     public let name: String
     /// Six-character hex color from GitHub (without `#`), used as an optional semantic hint.
     public let colorHex: String
 
+    /// Creates a pull request label.
+    ///
+    /// - Parameters:
+    ///   - name: GitHub label name.
+    ///   - colorHex: Six-character RGB hex string without a leading `#`.
     public init(name: String, colorHex: String = "6B6F78") {
         self.name = name
         self.colorHex = colorHex
@@ -78,12 +101,25 @@ public struct PRLabel: Codable, Sendable, Equatable, Hashable, Identifiable {
 
 /// A single GitHub review submitted by a user on a pull request.
 public struct PRReview: Codable, Sendable, Equatable, Hashable, Identifiable {
+    /// GitHub numeric review identifier.
     public let id: Int
+    /// GitHub login of the reviewer.
     public let authorLogin: String
+    /// Submitted review decision state.
     public let state: ReviewDecision
+    /// Optional markdown body accompanying the review.
     public let body: String
+    /// Timestamp when the review was submitted.
     public let submittedAt: Date
 
+    /// Creates a pull request review record.
+    ///
+    /// - Parameters:
+    ///   - id: GitHub numeric review identifier.
+    ///   - authorLogin: GitHub login of the reviewer.
+    ///   - state: Decision state for the review.
+    ///   - body: Optional review comment text.
+    ///   - submittedAt: Timestamp when the review was submitted.
     public init(id: Int, authorLogin: String, state: ReviewDecision, body: String = "", submittedAt: Date) {
         self.id = id
         self.authorLogin = authorLogin
@@ -95,10 +131,15 @@ public struct PRReview: Codable, Sendable, Equatable, Hashable, Identifiable {
 
 /// A single CI check run associated with a pull request's head commit.
 public struct PRCheckRun: Codable, Sendable, Equatable, Hashable, Identifiable {
+    /// GitHub numeric check run identifier.
     public let id: Int
+    /// Display name of the CI job or workflow check.
     public let name: String
+    /// Raw GitHub check run lifecycle status (e.g., `"queued"`, `"in_progress"`, `"completed"`).
     public let status: String
+    /// Raw GitHub conclusion string when completed (e.g., `"success"`, `"failure"`), or `nil` while running.
     public let conclusion: String?
+    /// Optional web URL linking to the CI provider's detailed check logs.
     public let detailsURL: URL?
 
     /// Maps raw GitHub check run status/conclusion into a semantic `CIStatus`.
@@ -116,6 +157,14 @@ public struct PRCheckRun: Codable, Sendable, Equatable, Hashable, Identifiable {
         }
     }
 
+    /// Creates a CI check run record.
+    ///
+    /// - Parameters:
+    ///   - id: GitHub numeric check run identifier.
+    ///   - name: Name of the check run.
+    ///   - status: Raw execution status string.
+    ///   - conclusion: Raw conclusion string once completed, or `nil`.
+    ///   - detailsURL: Optional link to external check details.
     public init(id: Int, name: String, status: String, conclusion: String?, detailsURL: URL? = nil) {
         self.id = id
         self.name = name
@@ -127,10 +176,15 @@ public struct PRCheckRun: Codable, Sendable, Equatable, Hashable, Identifiable {
 
 /// Summary of a file modified in a pull request (displayed in the v1 Files tab).
 public struct PRChangedFile: Codable, Sendable, Equatable, Hashable, Identifiable {
+    /// Stable identifier matching the repository-relative `filename`.
     public var id: String { filename }
+    /// Repository-relative path of the modified file.
     public let filename: String
+    /// Raw GitHub change status (e.g., `"added"`, `"modified"`, `"removed"`, `"renamed"`).
     public let status: String
+    /// Number of lines added in this file.
     public let additions: Int
+    /// Number of lines deleted in this file.
     public let deletions: Int
 
     /// Single-letter status code matching the Freebird Workbench Style Guide (`A`, `M`, `D`, `R`).
@@ -143,6 +197,13 @@ public struct PRChangedFile: Codable, Sendable, Equatable, Hashable, Identifiabl
         }
     }
 
+    /// Creates a changed-file summary entry.
+    ///
+    /// - Parameters:
+    ///   - filename: Repository-relative file path.
+    ///   - status: Raw GitHub file status string.
+    ///   - additions: Lines added in the diff.
+    ///   - deletions: Lines removed in the diff.
     public init(filename: String, status: String, additions: Int, deletions: Int) {
         self.filename = filename
         self.status = status
@@ -153,9 +214,13 @@ public struct PRChangedFile: Codable, Sendable, Equatable, Hashable, Identifiabl
 
 /// A team requested to review a pull request.
 public struct RequestedTeamRef: Codable, Sendable, Equatable, Hashable, Identifiable {
+    /// Stable identifier matching `normalizedKey`.
     public var id: String { normalizedKey }
+    /// Owning GitHub organization login (may be empty on older GHE payloads).
     public let organization: String
+    /// Team URL slug (e.g., `"core-security"`).
     public let slug: String
+    /// Human-readable team display name.
     public let name: String
 
     /// Normalized `org/slug` (or `slug` when organization isn't supplied on older GHE payloads).
@@ -166,8 +231,15 @@ public struct RequestedTeamRef: Codable, Sendable, Equatable, Hashable, Identifi
         return "\(organization.lowercased())/\(slug.lowercased())"
     }
 
+    /// Compact handle prefixed with `@` for team chips and alert subtitles.
     public var displayHandle: String { "@\(slug)" }
 
+    /// Creates a requested-team reference.
+    ///
+    /// - Parameters:
+    ///   - organization: Organization login (may be empty when omitted by older GHE servers).
+    ///   - slug: Team slug.
+    ///   - name: Optional display name (defaults to `slug` when `nil`).
     public init(organization: String, slug: String, name: String? = nil) {
         self.organization = organization
         self.slug = slug
@@ -268,11 +340,17 @@ public struct PullRequest: Identifiable, Codable, Sendable, Equatable, Hashable 
     }
 
     /// Returns the latest decisive review submitted by `login`, if any.
+    ///
+    /// - Parameter login: GitHub username to look up (matched case-insensitively).
+    /// - Returns: The reviewer's most recent decisive ``PRReview``, or `nil` if none exists.
     public func latestReview(by login: String) -> PRReview? {
         latestDecisiveReviewByAuthor[login.lowercased()]
     }
 
     /// Returns a copy of this pull request with updated reviews.
+    ///
+    /// - Parameter updatedReviews: Replacement list of reviews.
+    /// - Returns: A new ``PullRequest`` value preserving all other fields.
     public func withReviews(_ updatedReviews: [PRReview]) -> PullRequest {
         PullRequest(
             accountID: accountID, repositoryID: repositoryID, repositoryFullName: repositoryFullName,
@@ -287,6 +365,9 @@ public struct PullRequest: Identifiable, Codable, Sendable, Equatable, Hashable 
     }
 
     /// Returns a copy of this pull request with updated changed file metadata.
+    ///
+    /// - Parameter files: Replacement list of changed file summaries.
+    /// - Returns: A new ``PullRequest`` value whose `changedFileCount` is at least `files.count`.
     public func withChangedFiles(_ files: [PRChangedFile]) -> PullRequest {
         PullRequest(
             accountID: accountID, repositoryID: repositoryID, repositoryFullName: repositoryFullName,
@@ -301,6 +382,33 @@ public struct PullRequest: Identifiable, Codable, Sendable, Equatable, Hashable 
     }
 
     /// Creates a `PullRequest` model.
+    ///
+    /// - Parameters:
+    ///   - accountID: Owning `GitHubAccount.id`.
+    ///   - repositoryID: Owning `WatchedRepository.id`.
+    ///   - repositoryFullName: Full `owner/name` repository slug.
+    ///   - number: Repository-scoped pull request number.
+    ///   - title: Pull request title.
+    ///   - body: Markdown pull request description.
+    ///   - authorLogin: GitHub login of the PR author.
+    ///   - state: Lifecycle state (`open`, `closed`, or `merged`).
+    ///   - isDraft: Whether the pull request is in draft mode.
+    ///   - headBranch: Source branch name.
+    ///   - baseBranch: Target branch name.
+    ///   - headSHA: Commit SHA of the head branch tip.
+    ///   - htmlURL: Canonical web URL for viewing the PR.
+    ///   - labels: Labels attached to the PR.
+    ///   - requestedReviewerLogins: User logins directly requested to review.
+    ///   - requestedTeams: Teams requested to review.
+    ///   - reviews: Submitted reviews for computing approvals and decisions.
+    ///   - commentBodies: Conversation and review comment bodies scanned for `@mentions`.
+    ///   - checkRuns: CI check runs for the head commit.
+    ///   - changedFiles: Changed file diff summaries.
+    ///   - additions: Total added line count.
+    ///   - deletions: Total deleted line count.
+    ///   - changedFileCount: Total number of changed files.
+    ///   - createdAt: Pull request creation timestamp.
+    ///   - updatedAt: Pull request last-updated timestamp.
     public init(
         accountID: UUID,
         repositoryID: UUID,

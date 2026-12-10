@@ -5,13 +5,24 @@ import Foundation
 /// Generates realistic multi-account sample data matching the wPRangler Concept Paper
 /// for SwiftUI Previews and optional Demo Mode exploration before adding a live token.
 public enum SampleDataFactory {
+    /// Complete in-memory dataset used to populate SwiftUI previews and Demo Mode.
     public struct SampleBundle: Sendable {
+        /// Sample GitHub Enterprise and personal `github.com` accounts.
         public let accounts: [GitHubAccount]
+        /// Sample watched repositories across the demo accounts.
         public let repositories: [WatchedRepository]
+        /// Sample organization team memberships backing team-request matching.
         public let teams: [TeamMembership]
+        /// Sample pull requests covering both *Needs My Approval* and *My PRs Waiting* queues.
         public let pullRequests: [PullRequest]
+        /// Sample inline review threads (resolved and unresolved) and conversation comments keyed by PR ID.
+        public let commentThreadsByPRID: [String: [PRCommentThread]]
     }
 
+    /// Builds a deterministic multi-account demo dataset anchored around `now`.
+    ///
+    /// - Parameter now: Reference timestamp from which sample PR creation and update dates are offset.
+    /// - Returns: A ``SampleBundle`` containing 2 accounts, 4 repositories, 4 teams, and 8 pull requests.
     public static func makeDemoBundle(now: Date = Date()) -> SampleBundle {
         let corpID = UUID(uuidString: "11111111-1111-4111-8111-111111111111")!
         let personalID = UUID(uuidString: "22222222-2222-4222-8222-222222222222")!
@@ -292,11 +303,76 @@ public enum SampleDataFactory {
             )
         ]
 
+        var sampleThreads: [String: [PRCommentThread]] = [:]
+        if let firstPR = prs.first {
+            sampleThreads[firstPR.id] = [
+                PRCommentThread(
+                    id: "demo-thread-unresolved-1",
+                    kind: .reviewThread,
+                    path: "Sources/Auth/OAuthRotation.swift",
+                    line: 84,
+                    isResolved: false,
+                    isOutdated: false,
+                    supportsResolutionToggle: true,
+                    comments: [
+                        PRCommentItem(
+                            id: "demo-c-1",
+                            authorLogin: "marcus",
+                            body: "Should we enforce a minimum 30-second leeway before invalidating the previous signing key so in-flight requests don't flake?",
+                            createdAt: now.addingTimeInterval(-3_200)
+                        ),
+                        PRCommentItem(
+                            id: "demo-c-2",
+                            authorLogin: "elena",
+                            body: "Good catch — I added a 60s overlap window in the latest commit. Mind double-checking line 92?",
+                            createdAt: now.addingTimeInterval(-1_400)
+                        )
+                    ]
+                ),
+                PRCommentThread(
+                    id: "demo-thread-resolved-1",
+                    kind: .reviewThread,
+                    path: "Tests/AuthTests/KeychainTests.swift",
+                    line: 41,
+                    isResolved: true,
+                    isOutdated: false,
+                    supportsResolutionToggle: true,
+                    comments: [
+                        PRCommentItem(
+                            id: "demo-c-3",
+                            authorLogin: "priya",
+                            body: "Nit: please verify `kSecAttrAccessibleAfterFirstUnlockThisDeviceOnly` is asserted here.",
+                            createdAt: now.addingTimeInterval(-5_800)
+                        ),
+                        PRCommentItem(
+                            id: "demo-c-4",
+                            authorLogin: "elena",
+                            body: "Done — added an explicit assertion in commit `a1b2c3d`.",
+                            createdAt: now.addingTimeInterval(-4_900)
+                        )
+                    ]
+                ),
+                PRCommentThread(
+                    id: "demo-conv-1",
+                    kind: .conversation,
+                    comments: [
+                        PRCommentItem(
+                            id: "demo-c-5",
+                            authorLogin: "elena",
+                            body: "Ready for final security review @bobby — staging rotation verified clean.",
+                            createdAt: now.addingTimeInterval(-6_000)
+                        )
+                    ]
+                )
+            ]
+        }
+
         return SampleBundle(
             accounts: [corpAccount, personalAccount],
             repositories: [authRepo, apiRepo, iosRepo, wprRepo],
             teams: teams,
-            pullRequests: prs
+            pullRequests: prs,
+            commentThreadsByPRID: sampleThreads
         )
     }
 }

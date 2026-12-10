@@ -316,4 +316,21 @@ struct NewPRAlertTests {
         try await Task.sleep(for: .milliseconds(35))
         #expect(tickCount == frozenCount)
     }
+
+    // MARK: - Menu Bar Counts & Color Tone
+
+    @Test("MenuBarCounts formats needMe/mine/total and selects red, yellow, or normal tone")
+    func menuBarCountsFormattingAndTone() {
+        let urgent = MenuBarCounts(needMe: 2, mine: 1, total: 5)
+        #expect(urgent.formattedLabel == "2/1/5")
+        #expect(urgent.tone == .red)
+
+        let mineWaiting = MenuBarCounts(needMe: 0, mine: 3, total: 4)
+        #expect(mineWaiting.formattedLabel == "0/3/4")
+        #expect(mineWaiting.tone == .yellow)
+
+        let calm = MenuBarCounts(needMe: 0, mine: 0, total: 2)
+        #expect(calm.formattedLabel == "0/0/2")
+        #expect(calm.tone == .normal)
+    }
 }

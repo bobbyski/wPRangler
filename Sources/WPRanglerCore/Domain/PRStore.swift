@@ -46,10 +46,13 @@ public final class PRStore {
     /// Disclosure state for Default Queue 2 (open by default).
     public var isMyPRsWaitingExpanded: Bool = true
 
-    /// Sync status flags and user-facing banner messages.
+    /// `true` while a `syncAll()` pass is currently running.
     public var isSyncing: Bool = false
+    /// Timestamp of the most recent completed sync (or Demo Mode load).
     public var lastSyncedAt: Date?
+    /// Concise status line displayed in the workspace footer and menu bar.
     public var statusMessage: String = "Ready"
+    /// Most recent user-facing error banner message, or `nil` when healthy.
     public var lastErrorMessage: String?
     /// True when viewing loaded sample/demo PRs before adding real accounts.
     public var isDemoMode: Bool = false
@@ -62,20 +65,34 @@ public final class PRStore {
     /// Optional app-layer hook invoked when a notification or menu bar action focuses a PR.
     @ObservationIgnored
     public var onFocusPullRequest: (@MainActor (String) -> Void)?
+    /// Loaded comment threads (review threads with resolved state + conversation comments) keyed by PR ID.
+    public var commentThreadsByPRID: [String: [PRCommentThread]] = [:]
+    /// Pull request IDs currently fetching comment threads from GitHub.
+    public var loadingCommentPRIDs: Set<String> = []
 
     // MARK: - Dependencies
 
-    private let accountCoordinator: AccountCoordinator
-    private let apiClient: GitHubAPIClientProtocol
+    internal let accountCoordinator: AccountCoordinator
+    internal let apiClient: GitHubAPIClientProtocol
     private let syncService: PRSyncService
     private let cacheStore: LocalCacheStoreProtocol
     private let filterEngine: PRFilterEngine
     internal let alertDetector: NewPRAlertDetector
     internal let notificationService: PRNotificationServiceProtocol
     internal let autoRefreshScheduler: PRAutoRefreshScheduler
-    private let logger = Logger(subsystem: "com.wprangler.app", category: "PRStore")
+    internal let logger = Logger(subsystem: "com.wprangler.app", category: "PRStore")
 
     /// Creates a `PRStore` with injectable adapters for production or deterministic tests.
+    ///
+    /// - Parameters:
+    ///   - accountCoordinator: Coordinator managing Keychain and opt-in dotfile credentials.
+    ///   - apiClient: GitHub REST v3 API client implementation.
+    ///   - cacheStore: Non-secret local JSON cache store in Application Support.
+    ///   - filterEngine: Pure 7-axis pull request filter and queue classifier.
+    ///   - alertDetector: Diff engine detecting newly opened pull requests between syncs.
+    ///   - notificationService: Local notification delivery adapter.
+    ///   - autoRefreshScheduler: Background ETag polling scheduler.
+    ///   - loadInitialState: When `true`, immediately calls ``loadFromDisk()`` during initialization.
     public init(
         accountCoordinator: AccountCoordinator = AccountCoordinator(),
         apiClient: GitHubAPIClientProtocol = URLSessionGitHubAPIClient(),
@@ -203,6 +220,7 @@ public final class PRStore {
         watchedRepositories = bundle.repositories
         teamMemberships = bundle.teams
         pullRequests = bundle.pullRequests
+        commentThreadsByPRID = bundle.commentThreadsByPRID
         filterSpec = .default
         selectedPRID = evaluatedQueues.needsMyApproval.first?.id
         lastSyncedAt = Date()
@@ -217,6 +235,7 @@ public final class PRStore {
         watchedRepositories = []
         teamMemberships = []
         pullRequests = []
+        commentThreadsByPRID = [:]
         selectedPRID = nil
         loadFromDisk()
         statusMessage = "Ready"
@@ -225,6 +244,15 @@ public final class PRStore {
     // MARK: - Account Management & Opt-In Dotfile Discovery
 
     /// Adds a new Keychain-backed GitHub account, verifying the token via `GET /user` when requested.
+    ///
+    /// - Parameters:
+    ///   - label: Display label for the account.
+    ///   - host: GitHub or GitHub Enterprise hostname or URL.
+    ///   - token: Personal Access Token to persist in Apple Keychain.
+    ///   - syncToiCloudKeychain: Whether to opt the Keychain item into iCloud Keychain sync.
+    ///   - verifyConnection: When `true`, calls `GET /user` first to resolve login and rate limits.
+    /// - Returns: The newly added ``GitHubAccount``.
+    /// - Throws: `GitHubAPIError` if verification fails, or `TokenStoreError` if Keychain persistence fails.
     public func addAccount(
         label: String,
         host: String,
@@ -267,6 +295,8 @@ public final class PRStore {
     }
 
     /// Tests connectivity for an existing account and refreshes its login & rate-limit metadata.
+    ///
+    /// - Parameter account: Account to verify via `GET /user`.
     public func testAccountConnection(_ account: GitHubAccount) async {
         guard !isDemoMode else { return }
         do {
@@ -299,6 +329,8 @@ public final class PRStore {
     }
 
     /// Removes an account, its Keychain token, and any watched repositories belonging to it.
+    ///
+    /// - Parameter account: Account to remove along with its associated repos, PRs, and team memberships.
     public func removeAccount(_ account: GitHubAccount) {
         try? accountCoordinator.removeCredentials(for: account)
         keychainAccounts.removeAll { $0.id == account.id }
@@ -312,6 +344,8 @@ public final class PRStore {
     }
 
     /// Toggles the macOS-only opt-in home-directory credential discovery setting.
+    ///
+    /// - Parameter enabled: `true` to scan supported home-directory credential files; `false` to clear ephemeral tokens.
     public func setHomeDirectoryDiscoveryEnabled(_ enabled: Bool) {
         guard preferences.discoverHomeDirectoryTokens != enabled else { return }
         preferences.discoverHomeDirectoryTokens = enabled
@@ -328,6 +362,9 @@ public final class PRStore {
     }
 
     /// Imports a read-only dotfile-discovered account permanently into Apple Keychain.
+    ///
+    /// - Parameter discovered: Ephemeral dotfile account to promote into Keychain.
+    /// - Throws: `TokenStoreError` if no ephemeral token is cached or Keychain persistence fails.
     public func importDiscoveredAccount(_ discovered: GitHubAccount) throws {
         let promoted = try accountCoordinator.importDiscoveredAccountToKeychain(
             discovered,
@@ -341,6 +378,12 @@ public final class PRStore {
     // MARK: - Watched Repositories
 
     /// Adds a watched repository under `accountID` (deduplicated by account + owner/name).
+    ///
+    /// - Parameters:
+    ///   - accountID: Owning `GitHubAccount.id`.
+    ///   - owner: Repository owner or organization login.
+    ///   - name: Repository name.
+    /// - Returns: The existing or newly created ``WatchedRepository``.
     @discardableResult
     public func addWatchedRepository(accountID: UUID, owner: String, name: String) -> WatchedRepository {
         if let existing = watchedRepositories.first(where: {
@@ -357,6 +400,8 @@ public final class PRStore {
     }
 
     /// Removes a watched repository and its cached pull requests.
+    ///
+    /// - Parameter repo: Watched repository to remove.
     public func removeWatchedRepository(_ repo: WatchedRepository) {
         watchedRepositories.removeAll { $0.id == repo.id }
         pullRequests.removeAll { $0.repositoryID == repo.id }
@@ -366,6 +411,10 @@ public final class PRStore {
     }
 
     /// Fetches accessible repositories for the Add Repository picker sheet.
+    ///
+    /// - Parameter account: Account whose token is used to query `GET /user/repos`.
+    /// - Returns: List of accessible ``RemoteRepositorySummary`` entries.
+    /// - Throws: `GitHubAPIError.missingToken` if no token is available, or an API/transport error.
     public func fetchAccessibleRepositories(for account: GitHubAccount) async throws -> [RemoteRepositorySummary] {
         guard let token = try accountCoordinator.token(for: account), !token.isEmpty else {
             throw GitHubAPIError.missingToken(accountLabel: account.label)
@@ -445,6 +494,8 @@ public final class PRStore {
     }
 
     /// Loads changed file statistics for a selected pull request on demand.
+    ///
+    /// - Parameter pullRequest: Pull request whose changed files should be fetched if not already cached.
     public func loadChangedFilesIfNeeded(for pullRequest: PullRequest) async {
         guard !isDemoMode, pullRequest.changedFiles.isEmpty else { return }
         guard let account = allAccounts.first(where: { $0.id == pullRequest.accountID }),
@@ -462,6 +513,14 @@ public final class PRStore {
     }
 
     /// Submits an in-app Quick Review (`APPROVE`, `REQUEST_CHANGES`, or `COMMENT`) against GitHub.
+    ///
+    /// In Demo Mode, synthesizes and appends a local review without making network requests.
+    ///
+    /// - Parameters:
+    ///   - pullRequest: Target pull request being reviewed.
+    ///   - event: Review action to submit (`approve`, `requestChanges`, or `comment`).
+    ///   - body: Optional review comment markdown body.
+    /// - Throws: `GitHubAPIError.missingToken` if credentials are unavailable, or a GitHub API error.
     public func submitQuickReview(
         for pullRequest: PullRequest,
         event: QuickReviewEvent,
@@ -511,6 +570,8 @@ public final class PRStore {
     // MARK: - Saved Filters
 
     /// Saves the current `filterSpec` as a named filter pinned to the sidebar.
+    ///
+    /// - Parameter name: User-provided display name (ignored when blank after trimming).
     public func saveCurrentFilter(named name: String) {
         let trimmed = name.trimmingCharacters(in: .whitespacesAndNewlines)
         guard !trimmed.isEmpty else { return }
@@ -519,6 +580,8 @@ public final class PRStore {
     }
 
     /// Removes a saved custom filter.
+    ///
+    /// - Parameter filter: Saved filter entry to delete.
     public func deleteSavedFilter(_ filter: SavedFilter) {
         savedFilters.removeAll { $0.id == filter.id }
         persistState()
@@ -531,10 +594,12 @@ public final class PRStore {
 
     // MARK: - Private Helpers
 
+    /// Updates only the connection status of an account across Keychain and dotfile collections.
     private func updateAccountStatus(_ id: UUID, status: AccountConnectionStatus) {
         updateAccount(id) { $0.connectionStatus = status }
     }
 
+    /// Applies an in-place mutation to the matching Keychain or dotfile-discovered account.
     private func updateAccount(_ id: UUID, mutate: (inout GitHubAccount) -> Void) {
         if let idx = keychainAccounts.firstIndex(where: { $0.id == id }) {
             mutate(&keychainAccounts[idx])
@@ -543,6 +608,7 @@ public final class PRStore {
         }
     }
 
+    /// Records the latest `ETag` and sync timestamp on the matching watched repository.
     private func updateRepoSyncMetadata(_ repoID: UUID, etag: String?, syncedAt: Date) {
         if let idx = watchedRepositories.firstIndex(where: { $0.id == repoID }) {
             watchedRepositories[idx].lastETag = etag

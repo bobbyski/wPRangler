@@ -22,6 +22,14 @@ public struct DiscoveredHomeCredential: Sendable, Equatable, Hashable {
         "\(host.lowercased())::\(login.lowercased())"
     }
 
+    /// Creates a discovered credential entry, normalizing `host` and trimming surrounding whitespace.
+    ///
+    /// - Parameters:
+    ///   - host: Raw host string extracted from the credential file.
+    ///   - login: Associated GitHub username, or empty string if absent.
+    ///   - token: Raw authentication token string.
+    ///   - source: Credential file format that yielded this entry.
+    ///   - sourcePath: Expanded filesystem path used for provenance display.
     public init(
         host: String,
         login: String,
@@ -40,6 +48,9 @@ public struct DiscoveredHomeCredential: Sendable, Equatable, Hashable {
 /// Protocol enabling deterministic unit testing of home-directory credential discovery.
 public protocol HomeDotfileScanning: Sendable {
     /// Scans standard Git and GitHub CLI files inside `homeDirectoryURL` in precedence order.
+    ///
+    /// - Parameter homeDirectoryURL: Base home directory (or test fixture directory) to inspect read-only.
+    /// - Returns: Deduplicated credentials ordered by source precedence.
     func scan(in homeDirectoryURL: URL) -> [DiscoveredHomeCredential]
 }
 
@@ -57,15 +68,37 @@ public protocol HomeDotfileScanning: Sendable {
 /// - Strictly read-only; never creates, touches, or writes to any file in `$HOME`.
 /// - Zero external YAML or regex library dependencies.
 public struct HomeDotfileScanner: HomeDotfileScanning, Sendable {
+    /// Public non-GitHub Git hosting domains ignored when scanning generic `.git-credentials` and `.netrc` files.
+    private static let excludedNonGitHubHosts: Set<String> = [
+        "bitbucket.org",
+        "gitlab.com",
+        "dev.azure.com",
+        "ssh.dev.azure.com",
+        "codeberg.org",
+        "git.sr.ht",
+        "heroku.com",
+        "git.heroku.com"
+    ]
+
+    /// Creates a read-only home-directory dotfile scanner.
     public init() {}
 
     /// Scans `$HOME` (or a test fixture directory) for GitHub credentials in precedence order.
+    ///
+    /// Reads `~/.config/gh/hosts.yml`, `~/.git-credentials`, and `~/.netrc` without modifying any files,
+    /// discarding empty tokens, excluding known non-GitHub public SaaS hosts (such as `bitbucket.org` and
+    /// `gitlab.com`), and keeping the highest-precedence entry for each ``DiscoveredHomeCredential/identityKey``.
+    ///
+    /// - Parameter homeDirectoryURL: Root directory containing the candidate dotfiles.
+    /// - Returns: Unique ``DiscoveredHomeCredential`` entries ordered from highest to lowest precedence.
     public func scan(in homeDirectoryURL: URL) -> [DiscoveredHomeCredential] {
         var discovered: [DiscoveredHomeCredential] = []
         var seenKeys: Set<String> = []
 
         func appendUnique(_ items: [DiscoveredHomeCredential]) {
             for item in items where !item.token.isEmpty {
+                let loweredHost = item.host.lowercased()
+                guard !Self.excludedNonGitHubHosts.contains(loweredHost) else { continue }
                 let key = item.identityKey
                 if seenKeys.insert(key).inserted {
                     discovered.append(item)
@@ -101,6 +134,11 @@ public struct HomeDotfileScanner: HomeDotfileScanning, Sendable {
     /// Parses GitHub CLI's `hosts.yml` format without external YAML libraries.
     ///
     /// Supports both classic `oauth_token:` at host indentation and `users:` nested blocks.
+    ///
+    /// - Parameters:
+    ///   - content: Raw UTF-8 contents of `hosts.yml`.
+    ///   - sourcePath: File path recorded on each resulting credential for provenance display.
+    /// - Returns: All credentials with non-empty `oauth_token` values found in `content`.
     public static func parseGHHostsYAML(_ content: String, sourcePath: String) -> [DiscoveredHomeCredential] {
         var results: [DiscoveredHomeCredential] = []
         var currentHost: String?
@@ -185,6 +223,13 @@ public struct HomeDotfileScanner: HomeDotfileScanning, Sendable {
     // MARK: - 2. ~/.git-credentials (RFC 3986 URL Lines)
 
     /// Parses `~/.git-credentials` lines of the form `https://user:token@host`.
+    ///
+    /// Ignores blank lines, `#` comments, and malformed URLs missing either a host or password component.
+    ///
+    /// - Parameters:
+    ///   - content: Raw UTF-8 contents of `.git-credentials`.
+    ///   - sourcePath: File path recorded on each resulting credential for provenance display.
+    /// - Returns: Credentials extracted from valid URL lines in `content`.
     public static func parseGitCredentials(_ content: String, sourcePath: String) -> [DiscoveredHomeCredential] {
         var results: [DiscoveredHomeCredential] = []
 
@@ -213,6 +258,13 @@ public struct HomeDotfileScanner: HomeDotfileScanning, Sendable {
     // MARK: - 3. ~/.netrc (Standard machine/login/password Tokens)
 
     /// Parses `~/.netrc` files supporting both single-line and multi-line `machine` entries.
+    ///
+    /// Stops at `macdef` macro definitions and skips `default` blocks without an explicit host.
+    ///
+    /// - Parameters:
+    ///   - content: Raw UTF-8 contents of `.netrc`.
+    ///   - sourcePath: File path recorded on each resulting credential for provenance display.
+    /// - Returns: Credentials extracted from `machine` blocks containing a non-empty `password`.
     public static func parseNetrc(_ content: String, sourcePath: String) -> [DiscoveredHomeCredential] {
         let tokens = tokenizeNetrc(content)
         var results: [DiscoveredHomeCredential] = []
@@ -278,6 +330,7 @@ public struct HomeDotfileScanner: HomeDotfileScanning, Sendable {
 
     // MARK: - Private Helpers
 
+    /// Strips unquoted inline `#` comments and matching outer single or double quotes from a YAML scalar value.
     private static func stripYAMLQuotesAndComment(_ raw: String) -> String {
         var value = raw
         // Strip inline comments outside quotes.
@@ -296,6 +349,7 @@ public struct HomeDotfileScanner: HomeDotfileScanning, Sendable {
         return value.trimmingCharacters(in: .whitespaces)
     }
 
+    /// Tokenizes `.netrc` text into whitespace-delimited words while preserving quoted values and stopping at `macdef`.
     private static func tokenizeNetrc(_ content: String) -> [String] {
         var result: [String] = []
         for rawLine in content.components(separatedBy: .newlines) {

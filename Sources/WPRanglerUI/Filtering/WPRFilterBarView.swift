@@ -9,10 +9,19 @@ public struct WPRFilterBarView: View {
     @Environment(\.colorScheme) private var colorScheme
     @Environment(\.colorSchemeContrast) private var contrast
 
+    /// Shared store whose `filterSpec` drives and mutates the displayed chips.
     @Bindable public var store: PRStore
+    /// Callback triggered when the user clicks **Save Filter…** to persist the active filter set.
     public var onSaveFilter: () -> Void
+    /// Callback triggered when the user clicks **+ Facet** to open the full filter popover.
     public var onOpenFilterPopover: () -> Void
 
+    /// Creates an active filter bar bound to `store`.
+    ///
+    /// - Parameters:
+    ///   - store: Central pull request store holding the active `filterSpec`.
+    ///   - onSaveFilter: Action presenting the Save Filter sheet.
+    ///   - onOpenFilterPopover: Action opening the multi-axis filter popover.
     public init(
         store: PRStore,
         onSaveFilter: @escaping () -> Void,
@@ -23,6 +32,7 @@ public struct WPRFilterBarView: View {
         self.onOpenFilterPopover = onOpenFilterPopover
     }
 
+    /// Horizontally scrollable strip of removable filter chips, rendered only when facets are active.
     public var body: some View {
         let palette = WPRPalette(colorScheme: colorScheme, contrast: contrast)
 
@@ -115,6 +125,7 @@ public struct WPRFilterBarView: View {
         }
     }
 
+    /// Renders a dismissible filter chip button with an accessible removal label.
     private func removableChip(
         _ title: String,
         tone: WPRChipTone,

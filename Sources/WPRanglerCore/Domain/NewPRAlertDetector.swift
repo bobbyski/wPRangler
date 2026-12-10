@@ -4,9 +4,13 @@ import Foundation
 
 /// Reason why a newly discovered pull request matched the user's alert criteria.
 public enum PRAlertReason: String, Codable, Sendable, Equatable, Hashable {
+    /// The authenticated user was directly listed as a requested reviewer.
     case directReviewRequest
+    /// A GitHub team that includes the authenticated user was requested to review.
     case teamReviewRequest
+    /// The authenticated user's `@login` was mentioned in the PR title, body, or comments.
     case mention
+    /// Fallback reason when `alertOnAllNewPRs` is enabled for watched repositories.
     case newWatchedPR
 
     /// Concise human-readable label included in alert subtitles and activity feeds.
@@ -24,16 +28,37 @@ public enum PRAlertReason: String, Codable, Sendable, Equatable, Hashable {
 public struct NewPRAlert: Identifiable, Sendable, Equatable, Hashable {
     /// Stable identifier matching `pullRequestID` for notification deduplication.
     public var id: String { pullRequestID }
+    /// Composite pull request identifier (`"<repoID>#<number>"`).
     public let pullRequestID: String
+    /// Full `owner/name` repository slug.
     public let repositoryFullName: String
+    /// Pull request number within the repository.
     public let prNumber: Int
+    /// Pull request title shown as the notification body.
     public let title: String
+    /// GitHub login of the pull request author.
     public let authorLogin: String
+    /// Canonical web URL of the pull request.
     public let htmlURL: URL
+    /// Ordered reasons explaining why this pull request triggered an alert.
     public let reasons: [PRAlertReason]
+    /// Normalized `org/slug` keys of matched requested teams, if any.
     public let matchedTeamSlugs: [String]
+    /// Timestamp when the alert was detected.
     public let detectedAt: Date
 
+    /// Creates a new-PR alert payload.
+    ///
+    /// - Parameters:
+    ///   - pullRequestID: Composite pull request identifier (`"<repoID>#<number>"`).
+    ///   - repositoryFullName: Full `owner/name` repository slug.
+    ///   - prNumber: Pull request number.
+    ///   - title: Pull request title.
+    ///   - authorLogin: Author's GitHub login.
+    ///   - htmlURL: Canonical web URL of the pull request.
+    ///   - reasons: One or more reasons why the alert matched.
+    ///   - matchedTeamSlugs: Normalized `org/slug` keys of matched teams.
+    ///   - detectedAt: Detection timestamp (defaults to `Date()`).
     public init(
         pullRequestID: String,
         repositoryFullName: String,
@@ -101,11 +126,24 @@ public struct NewPRAlert: Identifiable, Sendable, Equatable, Hashable {
 public struct NewPRAlertDetector: Sendable {
     private let filterEngine: PRFilterEngine
 
+    /// Creates a new-PR alert detector.
+    ///
+    /// - Parameter filterEngine: Filter engine used to compute user involvement per pull request.
     public init(filterEngine: PRFilterEngine = PRFilterEngine()) {
         self.filterEngine = filterEngine
     }
 
     /// Evaluates newly added pull requests and returns formatted alerts in newest-first order.
+    ///
+    /// - Parameters:
+    ///   - previousPullRequests: Pull request snapshot captured prior to the latest sync.
+    ///   - currentPullRequests: Pull request snapshot produced by the latest sync.
+    ///   - baselinedRepositoryIDs: Repositories that had already completed at least one sync before this pass.
+    ///   - accounts: Configured GitHub accounts (disabled accounts are skipped).
+    ///   - teamMemberships: Resolved team memberships used to evaluate team review requests.
+    ///   - preferences: User notification trigger rules and snooze/mute settings.
+    ///   - now: Reference timestamp used for mute checks and alert timestamps.
+    /// - Returns: Matching ``NewPRAlert`` values sorted by PR number descending, then repository name ascending.
     public func detectNewAlerts(
         previousPullRequests: [PullRequest],
         currentPullRequests: [PullRequest],

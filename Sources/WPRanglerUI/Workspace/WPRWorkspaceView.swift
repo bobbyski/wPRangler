@@ -10,15 +10,34 @@ public struct WPRWorkspaceView: View {
     @Environment(\.colorScheme) private var colorScheme
     @Environment(\.colorSchemeContrast) private var contrast
 
+    /// Shared pull request store providing evaluated queues, selection, sync state, and preferences.
     @Bindable public var store: PRStore
+    /// Action invoked when the user saves the active filter from the filter bar.
     public var onSaveFilter: () -> Void
+    /// Action invoked to open the multi-axis filter popover.
     public var onOpenFilterPopover: () -> Void
+    /// Action invoked to open the native Quick Review pane for a pull request.
     public var onOpenQuickReview: (PullRequest) -> Void
+    /// Action invoked to display a pull request in the embedded web view tab.
     public var onOpenEmbeddedWeb: (PullRequest) -> Void
+    /// Action invoked to open a pull request in the system default web browser.
     public var onOpenInBrowser: (PullRequest) -> Void
+    /// Action invoked from empty onboarding state to connect a GitHub account.
     public var onAddAccount: () -> Void
+    /// Action invoked from empty onboarding state to add a watched repository.
     public var onAddRepo: () -> Void
 
+    /// Creates the central dual-queue pull request workspace view.
+    ///
+    /// - Parameters:
+    ///   - store: The shared ``PRStore`` supplying queues, filters, and selection state.
+    ///   - onSaveFilter: Callback triggered to save the active filter specification.
+    ///   - onOpenFilterPopover: Callback triggered to open the filter popover.
+    ///   - onOpenQuickReview: Callback triggered to open Quick Review for a given pull request.
+    ///   - onOpenEmbeddedWeb: Callback triggered to open a pull request in the embedded web view.
+    ///   - onOpenInBrowser: Callback triggered to open a pull request in the default browser.
+    ///   - onAddAccount: Callback triggered to present the add-account sheet.
+    ///   - onAddRepo: Callback triggered to present the add-repository sheet.
     public init(
         store: PRStore,
         onSaveFilter: @escaping () -> Void,
@@ -39,6 +58,7 @@ public struct WPRWorkspaceView: View {
         self.onAddRepo = onAddRepo
     }
 
+    /// Renders the filter bar, optional error notice, queue content or onboarding state, action strip, and status bar.
     public var body: some View {
         let palette = WPRPalette(colorScheme: colorScheme, contrast: contrast)
         let snapshot = store.evaluatedQueues
@@ -193,16 +213,19 @@ public struct WPRWorkspaceView: View {
                         onOpenQuickReview(selected)
                     }
                     .buttonStyle(WPRGlassButtonStyle(compact: true))
+                    .lineLimit(1)
 
                     Button("Embedded Web") {
                         onOpenEmbeddedWeb(selected)
                     }
                     .buttonStyle(WPRGlassButtonStyle(compact: true))
+                    .lineLimit(1)
 
                     Button("Open in Browser ↗") {
                         onOpenInBrowser(selected)
                     }
                     .buttonStyle(WPRGlassButtonStyle(compact: true))
+                    .lineLimit(1)
                 }
                 .padding(.horizontal, 12)
                 .padding(.vertical, 7)
@@ -217,6 +240,7 @@ public struct WPRWorkspaceView: View {
         }
     }
 
+    /// Switches between ``WPRPRListView`` and ``WPRPRGridView`` based on the user's display format preference.
     @ViewBuilder
     private func queueContent(
         items: [EvaluatedPullRequest],
@@ -240,6 +264,7 @@ public struct WPRWorkspaceView: View {
         }
     }
 
+    /// Routes a double-click gesture to either the embedded web view or default browser per preferences.
     private func handleDoubleClick(_ pr: PullRequest) {
         switch store.preferences.webOpenPreference {
         case .embeddedWebView:
@@ -249,6 +274,7 @@ public struct WPRWorkspaceView: View {
         }
     }
 
+    /// Renders the bottom status bar with sync state, account/repo counts, demo exit control, and queue totals.
     private func statusBar(palette: WPRPalette) -> some View {
         HStack(spacing: 8) {
             HStack(spacing: 5) {
@@ -259,7 +285,11 @@ public struct WPRWorkspaceView: View {
                 if let lastSyncedAt = store.lastSyncedAt {
                     Text("· \(PRFormattingHelpers.shortRelativeAge(from: lastSyncedAt))")
                 }
-                Text("· \(store.allAccounts.filter(\.isEnabled).count) accounts · \(store.watchedRepositories.count) repos")
+                if !store.statusMessage.localizedCaseInsensitiveContains("repos") {
+                    Text("· \(store.allAccounts.filter(\.isEnabled).count) accounts · \(store.watchedRepositories.count) repos")
+                } else {
+                    Text("· \(store.allAccounts.filter(\.isEnabled).count) accounts")
+                }
             }
             .font(WPRMetrics.captionFont)
             .foregroundStyle(palette.textDim)
@@ -290,6 +320,7 @@ public struct WPRWorkspaceView: View {
         }
     }
 
+    /// Renders a centered onboarding card prompting account or repository setup with a demo fallback.
     private func emptyOnboardingView(
         icon: String,
         title: String,

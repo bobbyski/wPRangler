@@ -26,6 +26,8 @@ public final class PRAutoRefreshScheduler {
     private var activeIntervalSeconds: Int = 0
 
     /// Creates a scheduler with an optional custom sleep handler for deterministic tests.
+    ///
+    /// - Parameter sleepHandler: Async closure invoked between polling ticks with the interval in seconds.
     public init(sleepHandler: @escaping SleepHandler = { seconds in
         try await Task.sleep(for: .seconds(seconds))
     }) {
@@ -43,6 +45,10 @@ public final class PRAutoRefreshScheduler {
     }
 
     /// Starts or reconfigures periodic polling. Passing `intervalSeconds <= 0` stops polling.
+    ///
+    /// - Parameters:
+    ///   - intervalSeconds: Polling cadence in seconds; values `<= 0` cancel any running task.
+    ///   - onTick: Main-actor closure executed after each sleep interval.
     public func configure(
         intervalSeconds: Int,
         onTick: @escaping @MainActor () async -> Void

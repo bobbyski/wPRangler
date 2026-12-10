@@ -10,6 +10,7 @@ public struct WPRCompactRootView: View {
     @Environment(\.colorScheme) private var colorScheme
     @Environment(\.colorSchemeContrast) private var contrast
 
+    /// Shared pull request store driving compact queue lists, filters, and modal sheets.
     @Bindable public var store: PRStore
     @State private var selectedTab: CompactQueueTab = .needsMe
     @State private var isFilterSheetPresented = false
@@ -20,17 +21,25 @@ public struct WPRCompactRootView: View {
     @State private var quickReviewTarget: PullRequest?
     @State private var activeDetailTab: PRDetailTab = .overview
 
+    /// Top-level queue segment displayed in the compact single-column navigation layout.
     public enum CompactQueueTab: String, CaseIterable, Identifiable {
+        /// Pull requests awaiting the signed-in user's review or approval.
         case needsMe
+        /// Pull requests authored by the signed-in user that are waiting for approval.
         case myPRs
 
+        /// Stable identifier derived from the raw string value.
         public var id: String { rawValue }
     }
 
+    /// Creates the compact-width navigation root backed by the given pull request store.
+    ///
+    /// - Parameter store: The observable ``PRStore`` supplying accounts, queues, and filters.
     public init(store: PRStore) {
         self.store = store
     }
 
+    /// Renders the single-column `NavigationStack` with segmented queue switching and modal sheets.
     public var body: some View {
         let palette = WPRPalette(colorScheme: colorScheme, contrast: contrast)
         let snapshot = store.evaluatedQueues
@@ -188,6 +197,7 @@ public struct WPRCompactRootView: View {
         }
     }
 
+    /// Renders a touch-friendly 44pt+ pull request row for the compact list.
     private func compactRow(_ item: EvaluatedPullRequest, palette: WPRPalette) -> some View {
         let pr = item.pullRequest
         return VStack(alignment: .leading, spacing: 5) {

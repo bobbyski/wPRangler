@@ -9,15 +9,26 @@ public struct WPRPRGridView: View {
     @Environment(\.colorScheme) private var colorScheme
     @Environment(\.colorSchemeContrast) private var contrast
 
+    /// Evaluated pull requests to display in the adaptive card grid.
     public let items: [EvaluatedPullRequest]
+    /// Binding to the currently selected pull request identifier.
     @Binding public var selectedPRID: String?
+    /// When `true`, displays approval progress chips (for authored PRs) instead of review-request triggers.
     public var showApprovalProgress: Bool
+    /// Action invoked when the user double-clicks a pull request card.
     public var onDoubleClick: (PullRequest) -> Void
 
     private let columns = [
         GridItem(.adaptive(minimum: 205, maximum: 300), spacing: 10, alignment: .top)
     ]
 
+    /// Creates an adaptive multi-column pull request grid view.
+    ///
+    /// - Parameters:
+    ///   - items: The evaluated pull requests to render as cards.
+    ///   - selectedPRID: A binding to the currently selected pull request ID.
+    ///   - showApprovalProgress: Whether to show approval tallies instead of reviewer triggers; defaults to `false`.
+    ///   - onDoubleClick: Callback triggered when a card is double-clicked.
     public init(
         items: [EvaluatedPullRequest],
         selectedPRID: Binding<String?>,
@@ -30,6 +41,7 @@ public struct WPRPRGridView: View {
         self.onDoubleClick = onDoubleClick
     }
 
+    /// Renders either the empty-queue message or the adaptive `LazyVGrid` of pull request cards.
     public var body: some View {
         let palette = WPRPalette(colorScheme: colorScheme, contrast: contrast)
 
@@ -67,6 +79,7 @@ public struct WPRPRGridView: View {
     }
 }
 
+/// Compact single pull request card displayed inside ``WPRPRGridView``.
 private struct PRGridCard: View {
     let item: EvaluatedPullRequest
     let isSelected: Bool
