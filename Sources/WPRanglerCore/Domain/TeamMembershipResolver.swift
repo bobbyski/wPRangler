@@ -4,6 +4,7 @@ import Foundation
 
 /// Resolves whether any GitHub team requested on a pull request includes the authenticated user.
 public struct TeamMembershipResolver: Sendable {
+    /// Creates a stateless team membership resolver.
     public init() {}
 
     /// Returns every `RequestedTeamRef` on `pullRequest` that matches a team in `memberships`
@@ -11,6 +12,11 @@ public struct TeamMembershipResolver: Sendable {
     ///
     /// Matching supports both full `org/slug` keys and fallback slug-only comparison for older
     /// GitHub Enterprise Server payloads that omit organization names on `requested_teams`.
+    ///
+    /// - Parameters:
+    ///   - pullRequest: Pull request whose `requestedTeams` list is inspected.
+    ///   - memberships: Resolved GitHub team memberships across configured accounts.
+    /// - Returns: Subset of `pullRequest.requestedTeams` that include the owning account's user.
     public func matchingTeams(
         for pullRequest: PullRequest,
         memberships: [TeamMembership]

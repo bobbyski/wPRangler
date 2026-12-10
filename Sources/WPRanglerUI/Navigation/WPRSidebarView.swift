@@ -9,10 +9,19 @@ public struct WPRSidebarView: View {
     @Environment(\.colorScheme) private var colorScheme
     @Environment(\.colorSchemeContrast) private var contrast
 
+    /// Shared pull request store read for queue counts, filters, accounts, and repositories.
     @Bindable public var store: PRStore
+    /// Action invoked when the user taps the footer button to add a watched repository.
     public var onAddRepo: () -> Void
+    /// Action invoked when the user taps the footer settings button.
     public var onOpenSettings: () -> Void
 
+    /// Creates the navigation sidebar view.
+    ///
+    /// - Parameters:
+    ///   - store: The shared ``PRStore`` supplying queues, saved filters, accounts, and repositories.
+    ///   - onAddRepo: Callback triggered to present the add-repository flow.
+    ///   - onOpenSettings: Callback triggered to open application settings.
     public init(
         store: PRStore,
         onAddRepo: @escaping () -> Void,
@@ -23,6 +32,7 @@ public struct WPRSidebarView: View {
         self.onOpenSettings = onOpenSettings
     }
 
+    /// Renders the scrollable sidebar sections and quick-action footer.
     public var body: some View {
         let palette = WPRPalette(colorScheme: colorScheme, contrast: contrast)
         let baseline = store.baselineQueues
@@ -202,6 +212,7 @@ public struct WPRSidebarView: View {
         .background(palette.surface.opacity(0.45))
     }
 
+    /// Builds a smart-filter sidebar row that filters all open PRs by a single trigger.
     private func smartTriggerRow(
         title: String,
         trigger: PRTriggerFilter,
@@ -224,6 +235,7 @@ public struct WPRSidebarView: View {
         }
     }
 
+    /// Counts open pull requests matching the specified trigger filter across all accounts.
     private func countForTrigger(_ trigger: PRTriggerFilter) -> Int {
         var spec = FilterSpec.default
         spec.queueMode = .allOpen
@@ -236,6 +248,7 @@ public struct WPRSidebarView: View {
         ).allMatching.count
     }
 
+    /// Renders an interactive sidebar row with optional color dot, badge count, and ember selection spine.
     private func sidebarRow(
         title: String,
         count: Int?,

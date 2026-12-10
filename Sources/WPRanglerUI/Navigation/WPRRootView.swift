@@ -19,6 +19,7 @@ public struct WPRRootView: View {
     @Environment(\.colorScheme) private var colorScheme
     @Environment(\.colorSchemeContrast) private var contrast
 
+    /// Shared pull request store driving navigation, queues, filters, and selection.
     @Bindable public var store: PRStore
 
     @State private var isSidebarVisible: Bool = true
@@ -30,6 +31,9 @@ public struct WPRRootView: View {
     @State private var isSettingsPresented: Bool = false
     @State private var activeDetailTab: PRDetailTab = .overview
 
+    /// Creates the adaptive root view backed by the given pull request store.
+    ///
+    /// - Parameter store: The observable ``PRStore`` supplying accounts, queues, and preferences.
     public init(store: PRStore) {
         self.store = store
     }
@@ -42,6 +46,7 @@ public struct WPRRootView: View {
         #endif
     }
 
+    /// Renders either the compact mobile root or the regular multi-pane desktop shell.
     public var body: some View {
         Group {
             if isCompactLayout {
@@ -53,6 +58,7 @@ public struct WPRRootView: View {
         .preferredColorScheme(store.preferences.appearance.swiftUIColorScheme)
     }
 
+    /// Builds the regular-width desktop shell with toolbar, sidebar, workspace, inspector, and modal sheets.
     private var regularDesktopLayout: some View {
         let palette = WPRPalette(colorScheme: colorScheme, contrast: contrast)
 

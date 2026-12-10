@@ -13,6 +13,7 @@ public enum PRQueueMode: String, Codable, Sendable, CaseIterable, Identifiable {
     /// Shows all PRs matching active filters across watched repositories.
     case allOpen
 
+    /// Stable identifier matching the raw queue mode value.
     public var id: String { rawValue }
 
     /// Display title for sidebar rows and active filter chips.
@@ -37,8 +38,10 @@ public enum PRTriggerFilter: String, Codable, Sendable, CaseIterable, Identifiab
     /// The pull request was authored by one of the user's configured identities.
     case authoredByMe
 
+    /// Stable identifier matching the raw trigger filter value.
     public var id: String { rawValue }
 
+    /// Full descriptive title shown in the filter popover.
     public var displayTitle: String {
         switch self {
         case .requestingMe: return "Requesting me directly"
@@ -48,6 +51,7 @@ public enum PRTriggerFilter: String, Codable, Sendable, CaseIterable, Identifiab
         }
     }
 
+    /// Compact label displayed inside active filter chips.
     public var shortChipLabel: String {
         switch self {
         case .requestingMe: return "Requesting Me"
@@ -60,11 +64,15 @@ public enum PRTriggerFilter: String, Codable, Sendable, CaseIterable, Identifiab
 
 /// Boolean combinator for multi-select facets (triggers or labels).
 public enum FilterCombinator: String, Codable, Sendable, CaseIterable, Identifiable {
+    /// Match pull requests satisfying at least one selected item (`OR`).
     case any = "OR"
+    /// Match pull requests satisfying every selected item (`AND`).
     case all = "AND"
 
+    /// Stable identifier matching the raw combinator token (`"OR"` or `"AND"`).
     public var id: String { rawValue }
 
+    /// Human-readable label shown in combinator pickers.
     public var displayTitle: String {
         switch self {
         case .any: return "Any (OR)"
@@ -75,14 +83,21 @@ public enum FilterCombinator: String, Codable, Sendable, CaseIterable, Identifia
 
 /// State filter facet for pull requests.
 public enum PRStateFilter: String, Codable, Sendable, CaseIterable, Identifiable {
+    /// Only open, non-draft pull requests.
     case openOnly
+    /// All open pull requests, including drafts.
     case includeDrafts
+    /// Only open pull requests marked as drafts.
     case draftsOnly
+    /// Only closed or merged pull requests.
     case closedOnly
+    /// Pull requests in any lifecycle state.
     case all
 
+    /// Stable identifier matching the raw state filter value.
     public var id: String { rawValue }
 
+    /// Compact segmented-picker title for this state filter.
     public var shortTitle: String {
         switch self {
         case .openOnly: return "Open"
@@ -96,13 +111,19 @@ public enum PRStateFilter: String, Codable, Sendable, CaseIterable, Identifiable
 
 /// CI check status filter facet.
 public enum CIFilterOption: String, Codable, Sendable, CaseIterable, Identifiable {
+    /// Do not filter by CI check status.
     case any
+    /// Only pull requests whose aggregate CI status is passing.
     case passing
+    /// Only pull requests with at least one failing check run.
     case failing
+    /// Only pull requests with checks currently queued or in progress.
     case pending
 
+    /// Stable identifier matching the raw CI filter option.
     public var id: String { rawValue }
 
+    /// Compact segmented-picker title for this CI filter.
     public var shortTitle: String {
         switch self {
         case .any: return "Any"
@@ -164,6 +185,22 @@ public struct FilterSpec: Codable, Sendable, Equatable, Hashable {
         self != .default
     }
 
+    /// Creates a composable filter specification evaluated by `PRFilterEngine`.
+    ///
+    /// - Parameters:
+    ///   - queueMode: Top-level queue presentation mode.
+    ///   - triggers: Involvement triggers required for matching PRs (empty disables trigger filtering).
+    ///   - triggerCombinator: Boolean combinator (`OR` or `AND`) applied across `triggers`.
+    ///   - includedLabels: Lowercased label names that matching PRs must carry.
+    ///   - excludedLabels: Lowercased label names that disqualify a PR.
+    ///   - labelCombinator: Boolean combinator (`OR` or `AND`) applied across `includedLabels`.
+    ///   - selectedTeamKeys: Optional `org/slug` or slug keys restricting team-requested PRs.
+    ///   - accountIDs: Optional set of `GitHubAccount.id` values to scope evaluation.
+    ///   - repositoryIDs: Optional set of `WatchedRepository.id` values to scope evaluation.
+    ///   - stateFilter: Lifecycle and draft state restriction.
+    ///   - ciFilter: Aggregate CI status restriction.
+    ///   - staleAfterDays: Optional minimum age in days since last update.
+    ///   - searchText: Free-text query matched against number, title, author, repo, branch, labels, and body.
     public init(
         queueMode: PRQueueMode = .dualQueues,
         triggers: Set<PRTriggerFilter> = [],
@@ -197,10 +234,19 @@ public struct FilterSpec: Codable, Sendable, Equatable, Hashable {
 
 /// A named filter slice pinned by the user in the sidebar.
 public struct SavedFilter: Identifiable, Codable, Sendable, Equatable, Hashable {
+    /// Stable local identifier for this saved filter.
     public let id: UUID
+    /// User-chosen display name shown in the sidebar.
     public var name: String
+    /// Captured filter specification applied when this item is selected.
     public var spec: FilterSpec
 
+    /// Creates a named saved filter.
+    ///
+    /// - Parameters:
+    ///   - id: Unique identifier (defaults to a newly generated `UUID`).
+    ///   - name: Display name for the sidebar entry.
+    ///   - spec: Filter specification to persist.
     public init(id: UUID = UUID(), name: String, spec: FilterSpec) {
         self.id = id
         self.name = name
@@ -210,10 +256,15 @@ public struct SavedFilter: Identifiable, Codable, Sendable, Equatable, Hashable 
 
 /// Concrete evaluation reasons explaining why a PR matched the user's attention triggers.
 public struct PRInvolvement: Sendable, Equatable, Hashable {
+    /// `true` when the pull request author matches the owning account's authenticated login.
     public let isAuthoredByMe: Bool
+    /// `true` when the owning account's login appears directly in `requested_reviewers`.
     public let isDirectlyRequested: Bool
+    /// Requested GitHub teams on this PR that include the authenticated user.
     public let matchedTeams: [RequestedTeamRef]
+    /// `true` when the user's `@login` was detected in the title, body, or comments.
     public let mentionsMe: Bool
+    /// Latest decisive review decision submitted by the authenticated user, if any.
     public let myLatestReview: ReviewDecision?
 
     /// True if any team the user belongs to is requested on this PR.
@@ -226,6 +277,14 @@ public struct PRInvolvement: Sendable, Equatable, Hashable {
         return isDirectlyRequested || isTeamRequested || mentionsMe
     }
 
+    /// Creates a computed involvement summary for a pull request.
+    ///
+    /// - Parameters:
+    ///   - isAuthoredByMe: Whether the current user authored the PR.
+    ///   - isDirectlyRequested: Whether the current user is directly requested to review.
+    ///   - matchedTeams: Teams requested on the PR that include the current user.
+    ///   - mentionsMe: Whether the current user is `@mentioned` in the PR text or comments.
+    ///   - myLatestReview: The user's latest decisive review state, or `nil` if unreviewed.
     public init(
         isAuthoredByMe: Bool,
         isDirectlyRequested: Bool,

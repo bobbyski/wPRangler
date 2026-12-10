@@ -15,10 +15,19 @@ public struct WPRMenuBarMenuView: View {
     @Environment(\.dismiss) private var dismiss
     @Environment(\.openSettings) private var openSettings
 
+    /// Shared store supplying baseline approval queues, sync state, and alert mute controls.
     @Bindable public var store: PRStore
+    /// Callback activating or opening the main wPRangler workspace window.
     public var onOpenMainWindow: () -> Void
+    /// Callback focusing a specific pull request by ID inside the main window.
     public var onFocusPullRequest: (String) -> Void
 
+    /// Creates the macOS menu bar popover view.
+    ///
+    /// - Parameters:
+    ///   - store: Central pull request store backing the approval queues and sync actions.
+    ///   - onOpenMainWindow: Closure invoked to bring the main window forward.
+    ///   - onFocusPullRequest: Closure invoked with a pull request's identifier when a row is clicked.
     public init(
         store: PRStore,
         onOpenMainWindow: @escaping () -> Void,
@@ -29,6 +38,7 @@ public struct WPRMenuBarMenuView: View {
         self.onFocusPullRequest = onFocusPullRequest
     }
 
+    /// Popover layout combining the sync header, scrollable dual approval queues, and action footer.
     public var body: some View {
         let palette = WPRPalette(colorScheme: colorScheme, contrast: contrast)
         let baseline = store.baselineQueues
@@ -86,6 +96,7 @@ public struct WPRMenuBarMenuView: View {
 
     // MARK: - Header
 
+    /// Renders the popover header bar with branding, pending review badge, mute status, and Sync Now button.
     private func headerBar(palette: WPRPalette, needsCount: Int) -> some View {
         HStack(spacing: 8) {
             Image(systemName: "arrow.triangle.pull")
@@ -131,6 +142,7 @@ public struct WPRMenuBarMenuView: View {
         .background(palette.bar)
     }
 
+    /// Concise status line describing active sync progress, last sync time, or watched repository count.
     private var syncSubtitle: String {
         if store.isSyncing {
             return "Syncing repositories…"
@@ -143,6 +155,7 @@ public struct WPRMenuBarMenuView: View {
 
     // MARK: - Queue Sections
 
+    /// Renders a section header strip displaying a queue title and count chip.
     private func queueHeader(
         title: String,
         count: Int,
@@ -165,6 +178,7 @@ public struct WPRMenuBarMenuView: View {
         }
     }
 
+    /// Renders a dimmed placeholder row when a menu bar approval queue is empty.
     private func emptyQueueRow(_ message: String, palette: WPRPalette) -> some View {
         Text(message)
             .font(WPRMetrics.captionFont)
@@ -174,6 +188,7 @@ public struct WPRMenuBarMenuView: View {
             .padding(.vertical, 10)
     }
 
+    /// Renders a compact pull request row with main-window focus and one-click browser handoff actions.
     private func prMenuRow(item: EvaluatedPullRequest, palette: WPRPalette) -> some View {
         let pr = item.pullRequest
         return HStack(alignment: .center, spacing: 8) {
@@ -230,6 +245,7 @@ public struct WPRMenuBarMenuView: View {
         }
     }
 
+    /// Renders a semantic 7pt status dot reflecting a pull request's aggregated CI state.
     private func statusDot(for state: CIStatus, palette: WPRPalette) -> some View {
         let color: Color
         switch state {
@@ -245,6 +261,7 @@ public struct WPRMenuBarMenuView: View {
 
     // MARK: - Footer Controls
 
+    /// Renders the popover footer with Open Window, Snooze/Mute menu, Settings, and Quit controls.
     private func footerBar(palette: WPRPalette) -> some View {
         HStack(spacing: 6) {
             Button("Open wPRangler") {

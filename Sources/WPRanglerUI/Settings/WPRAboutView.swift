@@ -14,14 +14,17 @@ public struct WPRAboutView: View {
     @Environment(\.colorScheme) private var colorScheme
     @Environment(\.colorSchemeContrast) private var contrast
 
+    /// Creates an About panel view.
     public init() {}
 
+    /// Formatted marketing version and build number read from `Bundle.main`.
     private var appVersionString: String {
         let short = Bundle.main.object(forInfoDictionaryKey: "CFBundleShortVersionString") as? String ?? "1.0.0"
         let build = Bundle.main.object(forInfoDictionaryKey: "CFBundleVersion") as? String ?? "1"
         return "Version \(short) (\(build))"
     }
 
+    /// Framed About layout presenting artwork, version details, license badges, and attribution.
     public var body: some View {
         let palette = WPRPalette(colorScheme: colorScheme, contrast: contrast)
 
@@ -67,6 +70,7 @@ public struct WPRAboutView: View {
         .frame(minWidth: 360, idealWidth: 380, maxWidth: 420)
     }
 
+    /// Renders the bundled `AboutArtwork` asset or falls back to a vector emblem when unavailable.
     @ViewBuilder
     private func aboutHeroImage(palette: WPRPalette) -> some View {
         Group {
@@ -98,6 +102,7 @@ public struct WPRAboutView: View {
         .accessibilityLabel("wPRangler artwork")
     }
 
+    /// Renders a fallback SF Symbol pull-request emblem when the bundled artwork asset is missing.
     private func fallbackEmblem(palette: WPRPalette) -> some View {
         ZStack {
             RoundedRectangle(cornerRadius: 22, style: .continuous)

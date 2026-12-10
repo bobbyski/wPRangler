@@ -11,11 +11,22 @@ public struct WPRPRListView: View {
     @Environment(\.colorScheme) private var colorScheme
     @Environment(\.colorSchemeContrast) private var contrast
 
+    /// Evaluated pull requests rendered as sequential table rows.
     public let items: [EvaluatedPullRequest]
+    /// Binding to the currently selected pull request identifier.
     @Binding public var selectedPRID: String?
+    /// When `true`, displays review tally chips in the third column instead of review triggers.
     public var showApprovalProgress: Bool
+    /// Action invoked when the user double-clicks a pull request row.
     public var onDoubleClick: (PullRequest) -> Void
 
+    /// Creates a flat-opaque pull request table view.
+    ///
+    /// - Parameters:
+    ///   - items: The evaluated pull requests to display.
+    ///   - selectedPRID: A binding to the currently selected pull request ID.
+    ///   - showApprovalProgress: Whether to show approval counts rather than reviewer triggers; defaults to `false`.
+    ///   - onDoubleClick: Callback triggered when a row is double-clicked.
     public init(
         items: [EvaluatedPullRequest],
         selectedPRID: Binding<String?>,
@@ -28,6 +39,7 @@ public struct WPRPRListView: View {
         self.onDoubleClick = onDoubleClick
     }
 
+    /// Renders the column header bar followed by pull request rows or an empty-state message.
     public var body: some View {
         let palette = WPRPalette(colorScheme: colorScheme, contrast: contrast)
 
@@ -83,6 +95,7 @@ public struct WPRPRListView: View {
     }
 }
 
+/// Single horizontal table row rendered inside ``WPRPRListView``.
 private struct PRListRow: View {
     let item: EvaluatedPullRequest
     let isSelected: Bool
@@ -181,6 +194,10 @@ private struct PRListRow: View {
 
 /// Shared chip and timestamp formatting helpers for List, Grid, and Detail views.
 public enum PRFormattingHelpers {
+    /// Builds a status chip summarizing the aggregate CI check state for a pull request.
+    ///
+    /// - Parameter pr: The pull request whose check runs and aggregate CI status are formatted.
+    /// - Returns: A ``WPRChip`` indicating passing counts, failing counts, pending state, or absence of CI.
     @MainActor
     public static func ciChip(for pr: PullRequest) -> WPRChip {
         switch pr.ciStatus {
@@ -196,6 +213,10 @@ public enum PRFormattingHelpers {
         }
     }
 
+    /// Infers a semantic chip tone from common GitHub label naming conventions.
+    ///
+    /// - Parameter name: The raw GitHub label name.
+    /// - Returns: A ``WPRChipTone`` matching security/bug, auth/UI, perf/backend, or neutral categories.
     public static func labelTone(for name: String) -> WPRChipTone {
         let lowered = name.lowercased()
         if lowered.contains("sec") || lowered.contains("bug") || lowered.contains("urgent") || lowered.contains("critical") {
@@ -210,6 +231,12 @@ public enum PRFormattingHelpers {
         return .neutral
     }
 
+    /// Formats a compact relative age string (for example `"now"`, `"12m ago"`, `"3h ago"`, or `"2d ago"`).
+    ///
+    /// - Parameters:
+    ///   - date: The past timestamp to compare against `now`.
+    ///   - now: The reference timestamp; defaults to the current date.
+    /// - Returns: A concise human-readable relative age string.
     public static func shortRelativeAge(from date: Date, now: Date = Date()) -> String {
         let seconds = max(0, Int(now.timeIntervalSince(date)))
         if seconds < 60 { return "now" }

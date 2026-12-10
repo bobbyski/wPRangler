@@ -5,12 +5,19 @@ import WPRanglerCore
 
 /// Semantic tone for Freebird status and metadata chips.
 public enum WPRChipTone: Sendable {
+    /// Positive success tone (passing checks, approvals).
     case ok
+    /// Cautionary warning tone (pending checks, changes requested).
     case warn
+    /// Negative error tone (failing checks, critical or bug labels).
     case bad
+    /// Informational tone (mentions, awaiting review).
     case info
+    /// Primary ember emphasis tone (direct review requests, Default Set 1).
     case ember
+    /// Secondary violet emphasis tone (team handles, dotfile indicators).
     case violet
+    /// Neutral low-emphasis tone (drafts, uncategorized labels, no CI).
     case neutral
 }
 
@@ -20,8 +27,12 @@ public struct WPRPrimaryButtonStyle: ButtonStyle {
     @Environment(\.colorSchemeContrast) private var contrast
     @Environment(\.isEnabled) private var isEnabled
 
+    /// Creates a primary ember pill button style.
     public init() {}
 
+    /// Builds the ember-styled capsule button for the given configuration.
+    ///
+    /// - Parameter configuration: The button label and pressed state provided by SwiftUI.
     public func makeBody(configuration: Configuration) -> some View {
         let palette = WPRPalette(colorScheme: colorScheme, contrast: contrast)
         configuration.label
@@ -55,14 +66,24 @@ public struct WPRGlassButtonStyle: ButtonStyle {
     @Environment(\.colorSchemeContrast) private var contrast
     @Environment(\.isEnabled) private var isEnabled
 
+    /// When `true`, renders the label in the palette's destructive error tint.
     public var isDestructive: Bool
+    /// When `true`, uses reduced font size and tighter capsule padding for toolbars and footers.
     public var compact: Bool
 
+    /// Creates a translucent glass pill button style.
+    ///
+    /// - Parameters:
+    ///   - isDestructive: Whether to tint the foreground as a destructive action; defaults to `false`.
+    ///   - compact: Whether to use compact typography and padding; defaults to `false`.
     public init(isDestructive: Bool = false, compact: Bool = false) {
         self.isDestructive = isDestructive
         self.compact = compact
     }
 
+    /// Builds the glass-styled capsule button for the given configuration.
+    ///
+    /// - Parameter configuration: The button label and pressed state provided by SwiftUI.
     public func makeBody(configuration: Configuration) -> some View {
         let palette = WPRPalette(colorScheme: colorScheme, contrast: contrast)
         configuration.label
@@ -89,8 +110,12 @@ public struct WPRToggleStyle: ToggleStyle {
     @Environment(\.colorScheme) private var colorScheme
     @Environment(\.colorSchemeContrast) private var contrast
 
+    /// Creates an ember-accented toggle style.
     public init() {}
 
+    /// Builds the custom pill switch paired with its label.
+    ///
+    /// - Parameter configuration: The toggle label and binding provided by SwiftUI.
     public func makeBody(configuration: Configuration) -> some View {
         let palette = WPRPalette(colorScheme: colorScheme, contrast: contrast)
         HStack(spacing: WPRMetrics.gapControl) {
@@ -133,11 +158,17 @@ public struct WPRCard<Content: View>: View {
     private let opaque: Bool
     private let content: Content
 
+    /// Creates a rounded Freebird card wrapping the provided content.
+    ///
+    /// - Parameters:
+    ///   - opaque: When `true`, fills the card with `surfaceOpaque` instead of translucent `surface`.
+    ///   - content: A view builder producing the card's inner content.
     public init(opaque: Bool = false, @ViewBuilder content: () -> Content) {
         self.opaque = opaque
         self.content = content()
     }
 
+    /// Renders the padded card surface with a continuous rounded border.
     public var body: some View {
         let palette = WPRPalette(colorScheme: colorScheme, contrast: contrast)
         content
@@ -159,10 +190,18 @@ public struct WPRSegmentedControl<Option: Identifiable & Hashable>: View {
     @Environment(\.colorScheme) private var colorScheme
     @Environment(\.colorSchemeContrast) private var contrast
 
+    /// Ordered list of selectable segment options.
     public let options: [Option]
+    /// Binding to the currently selected segment option.
     @Binding public var selection: Option
     private let labelBuilder: (Option) -> AnyView
 
+    /// Creates a segmented control displaying the given options with a custom per-segment label.
+    ///
+    /// - Parameters:
+    ///   - options: The ordered options rendered as segments.
+    ///   - selection: A binding to the active option.
+    ///   - label: A view builder producing the visual label for each option.
     public init(
         options: [Option],
         selection: Binding<Option>,
@@ -173,6 +212,7 @@ public struct WPRSegmentedControl<Option: Identifiable & Hashable>: View {
         self.labelBuilder = { AnyView(label($0)) }
     }
 
+    /// Renders the horizontal track with an animated ember pill on the active segment.
     public var body: some View {
         let palette = WPRPalette(colorScheme: colorScheme, contrast: contrast)
         HStack(spacing: 2) {
@@ -215,11 +255,22 @@ public struct WPRChip: View {
     @Environment(\.colorScheme) private var colorScheme
     @Environment(\.colorSchemeContrast) private var contrast
 
+    /// Concise text displayed inside the chip.
     public let text: String
+    /// Semantic color tone determining foreground and wash colors.
     public let tone: WPRChipTone
+    /// When `true`, displays a 6pt status dot ahead of the text.
     public let showDot: Bool
+    /// When `true`, renders the text in a monospaced font for handles or identifiers.
     public let monospaced: Bool
 
+    /// Creates a status or metadata chip.
+    ///
+    /// - Parameters:
+    ///   - text: The short label text shown inside the chip.
+    ///   - tone: The semantic ``WPRChipTone`` styling the chip.
+    ///   - showDot: Whether to prepend a leading status dot; defaults to `false`.
+    ///   - monospaced: Whether to use a monospaced font; defaults to `false`.
     public init(_ text: String, tone: WPRChipTone, showDot: Bool = false, monospaced: Bool = false) {
         self.text = text
         self.tone = tone
@@ -227,6 +278,7 @@ public struct WPRChip: View {
         self.monospaced = monospaced
     }
 
+    /// Renders the rounded chip with its resolved foreground and wash colors.
     public var body: some View {
         let palette = WPRPalette(colorScheme: colorScheme, contrast: contrast)
         let colors = resolveColors(palette)
@@ -253,6 +305,7 @@ public struct WPRChip: View {
         )
     }
 
+    /// Maps the chip's semantic ``tone`` to foreground and background palette colors.
     private func resolveColors(_ p: WPRPalette) -> (fg: Color, bg: Color) {
         switch tone {
         case .ok: return (p.ok, p.okWash)
@@ -270,12 +323,17 @@ public struct WPRChip: View {
 public struct WPRSectionLabel: View {
     @Environment(\.colorScheme) private var colorScheme
     @Environment(\.colorSchemeContrast) private var contrast
+    /// Raw section title text rendered in uppercase.
     public let title: String
 
+    /// Creates a Freebird section header label.
+    ///
+    /// - Parameter title: The section title text to display in uppercase.
     public init(_ title: String) {
         self.title = title
     }
 
+    /// Renders the tracked uppercase section header text.
     public var body: some View {
         let palette = WPRPalette(colorScheme: colorScheme, contrast: contrast)
         Text(title.uppercased())
@@ -290,12 +348,25 @@ public struct WPRQueueDisclosureHeader: View {
     @Environment(\.colorScheme) private var colorScheme
     @Environment(\.colorSchemeContrast) private var contrast
 
+    /// Primary queue heading displayed in uppercase.
     public let title: String
+    /// Secondary count or repository summary shown beside the title.
     public let subtitle: String
+    /// Text displayed inside the trailing badge chip.
     public let badgeText: String
+    /// Semantic tone applied to the trailing badge chip.
     public let badgeTone: WPRChipTone
+    /// Binding controlling whether the associated queue section is expanded.
     @Binding public var isExpanded: Bool
 
+    /// Creates an interactive disclosure band header for a pull request queue.
+    ///
+    /// - Parameters:
+    ///   - title: The queue heading shown in uppercase.
+    ///   - subtitle: Optional supporting summary displayed after a middot separator.
+    ///   - badgeText: The label shown in the trailing badge chip.
+    ///   - badgeTone: The semantic tone of the trailing badge chip.
+    ///   - isExpanded: A binding that toggles the queue's expanded state.
     public init(
         title: String,
         subtitle: String,
@@ -310,6 +381,7 @@ public struct WPRQueueDisclosureHeader: View {
         self._isExpanded = isExpanded
     }
 
+    /// Renders the full-width collapsible header button with chevron, titles, and badge.
     public var body: some View {
         let palette = WPRPalette(colorScheme: colorScheme, contrast: contrast)
         Button {

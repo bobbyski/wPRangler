@@ -23,6 +23,8 @@ extension PRStore {
     }
 
     /// Prompts the user for OS notification permission and refreshes status.
+    ///
+    /// - Returns: `true` if notification authorization was granted by the user.
     @discardableResult
     public func requestNotificationAuthorization() async -> Bool {
         let granted = await notificationService.requestAuthorization()
@@ -31,6 +33,12 @@ extension PRStore {
     }
 
     /// Temporarily mutes new-PR alerts for `minutes` minutes from `now`.
+    ///
+    /// Passing a non-positive value clears any active snooze immediately.
+    ///
+    /// - Parameters:
+    ///   - minutes: Duration of the temporary mute window in minutes.
+    ///   - now: Reference start timestamp (defaults to `Date()`).
     public func snoozeAlerts(forMinutes minutes: Int, from now: Date = Date()) {
         guard minutes > 0 else {
             clearAlertSnooze()
@@ -41,6 +49,8 @@ extension PRStore {
     }
 
     /// Mutes new-PR alerts until 9:00 AM local time the next morning.
+    ///
+    /// - Parameter now: Reference timestamp used to compute tomorrow's 9:00 AM boundary.
     public func snoozeAlertsUntilTomorrow(from now: Date = Date()) {
         let calendar = Calendar.current
         if let nextDay = calendar.date(byAdding: .day, value: 1, to: now),
@@ -60,6 +70,10 @@ extension PRStore {
     }
 
     /// Toggles the master new-PR alert enablement flag.
+    ///
+    /// Re-enabling alerts also clears any active temporary snooze window.
+    ///
+    /// - Parameter enabled: `true` to allow local new-PR notifications; `false` to mute them.
     public func setAlertsEnabled(_ enabled: Bool) {
         guard preferences.notifications.isEnabled != enabled else { return }
         preferences.notifications.isEnabled = enabled
@@ -70,6 +84,8 @@ extension PRStore {
     }
 
     /// Sends a test notification so the user can confirm OS banner delivery from Settings.
+    ///
+    /// - Throws: An error from `notificationService` if posting the test notification fails.
     public func sendTestNotification() async throws {
         try await notificationService.postTestNotification()
         notificationAuthorizationStatus = await notificationService.authorizationStatus()
@@ -78,6 +94,11 @@ extension PRStore {
     // MARK: - Click-to-Focus Routing
 
     /// Selects a pull request in the main workspace and invokes any registered window-activation hook.
+    ///
+    /// If the target pull request is currently excluded by active narrowing filters, resets `filterSpec`
+    /// to `.default` so the item becomes visible.
+    ///
+    /// - Parameter pullRequestID: Composite pull request identifier (`"<repoID>#<number>"`) to select.
     public func focusPullRequest(id pullRequestID: String) {
         if !evaluatedQueues.allMatching.contains(where: { $0.id == pullRequestID }) {
             // Reset active narrowing filters if the targeted PR is currently hidden by a filter slice.
@@ -103,6 +124,8 @@ extension PRStore {
     }
 
     /// Updates the background auto-refresh interval (`0` disables auto-refresh) and reconfigures polling.
+    ///
+    /// - Parameter seconds: Desired polling cadence in seconds (negative values are clamped to `0`).
     public func setAutoRefreshInterval(_ seconds: Int) {
         let clamped = max(0, seconds)
         guard preferences.autoRefreshIntervalSeconds != clamped else { return }
@@ -113,6 +136,7 @@ extension PRStore {
 
     // MARK: - Internal Detection Pipeline
 
+    /// Diffs the latest pull request snapshot against the previous one, records recent alerts, and delivers OS notifications.
     internal func evaluateAndDeliverNewPRAlerts(
         previousPullRequests: [PullRequest],
         priorBaselinedRepoIDs: Set<UUID>,

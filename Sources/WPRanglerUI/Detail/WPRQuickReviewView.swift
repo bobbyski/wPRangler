@@ -9,9 +9,13 @@ public struct WPRQuickReviewView: View {
     @Environment(\.colorScheme) private var colorScheme
     @Environment(\.colorSchemeContrast) private var contrast
 
+    /// Shared store used to look up the signing account and submit the review via GitHub API.
     @Bindable public var store: PRStore
+    /// Pull request receiving the quick review.
     public let pullRequest: PullRequest
+    /// Optional callback switching the parent inspector to the embedded web view for inline diffs.
     public var onOpenEmbeddedWeb: (() -> Void)?
+    /// Optional callback invoked after a review is submitted successfully.
     public var onCompleted: (() -> Void)?
 
     @State private var event: QuickReviewEvent = .approve
@@ -20,6 +24,13 @@ public struct WPRQuickReviewView: View {
     @State private var errorMessage: String?
     @State private var confirmationMessage: String?
 
+    /// Creates a Quick Review composer for the given pull request.
+    ///
+    /// - Parameters:
+    ///   - store: Central pull request store used to resolve the account and post the review.
+    ///   - pullRequest: Target pull request to review.
+    ///   - onOpenEmbeddedWeb: Optional action to switch to the embedded web diff view.
+    ///   - onCompleted: Optional callback triggered after a successful submission.
     public init(
         store: PRStore,
         pullRequest: PullRequest,
@@ -32,10 +43,12 @@ public struct WPRQuickReviewView: View {
         self.onCompleted = onCompleted
     }
 
+    /// Account whose token will sign and submit this review.
     private var signingAccount: GitHubAccount? {
         store.allAccounts.first(where: { $0.id == pullRequest.accountID })
     }
 
+    /// Quick review card with account indicator, review event selector, note editor, and submit controls.
     public var body: some View {
         let palette = WPRPalette(colorScheme: colorScheme, contrast: contrast)
 
@@ -123,6 +136,7 @@ public struct WPRQuickReviewView: View {
         }
     }
 
+    /// Validates non-empty review comments when required and dispatches the quick review submission.
     private func submitReview() {
         let trimmed = bodyText.trimmingCharacters(in: .whitespacesAndNewlines)
         if (event == .requestChanges || event == .comment) && trimmed.isEmpty {

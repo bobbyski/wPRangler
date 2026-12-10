@@ -9,15 +9,23 @@ public struct WPRAccountsSettingsView: View {
     @Environment(\.colorScheme) private var colorScheme
     @Environment(\.colorSchemeContrast) private var contrast
 
+    /// Shared store managing Keychain accounts, connection tests, and optional dotfile discovery.
     @Bindable public var store: PRStore
+    /// Callback presenting the modal Add Account sheet.
     public var onAddAccount: () -> Void
     @State private var importError: String?
 
+    /// Creates the Settings › Accounts view.
+    ///
+    /// - Parameters:
+    ///   - store: Central pull request store backing account persistence and verification.
+    ///   - onAddAccount: Closure invoked when the user clicks **+ Add Account…**.
     public init(store: PRStore, onAddAccount: @escaping () -> Void) {
         self.store = store
         self.onAddAccount = onAddAccount
     }
 
+    /// Scrollable account management cards for Keychain credentials and macOS home directory discovery.
     public var body: some View {
         let palette = WPRPalette(colorScheme: colorScheme, contrast: contrast)
 
@@ -113,6 +121,7 @@ public struct WPRAccountsSettingsView: View {
         }
     }
 
+    /// Renders a Keychain-backed account row with connection status, team count, Test, and Remove actions.
     private func accountRow(_ account: GitHubAccount, palette: WPRPalette) -> some View {
         HStack(spacing: 10) {
             VStack(alignment: .leading, spacing: 2) {
@@ -158,6 +167,7 @@ public struct WPRAccountsSettingsView: View {
         )
     }
 
+    /// Renders a read-only home-directory-discovered credential row with an Import to Keychain action.
     private func discoveredRow(_ discovered: GitHubAccount, palette: WPRPalette) -> some View {
         HStack(spacing: 10) {
             VStack(alignment: .leading, spacing: 2) {

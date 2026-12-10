@@ -5,13 +5,19 @@ import WPRanglerCore
 
 /// Tabs available inside the PR Detail Inspector (styled as Freebird `.words` tabs).
 public enum PRDetailTab: String, CaseIterable, Identifiable, Sendable {
+    /// Pull request summary, reviewers, labels, submitted reviews, and quick review composer.
     case overview
+    /// List of CI check runs for the head commit.
     case checks
+    /// Summary list of changed files with line counts and status indicators.
     case files
+    /// Embedded `WKWebView` rendering the pull request directly on GitHub.
     case webView
 
+    /// Stable identifier backed by the tab's raw string value.
     public var id: String { rawValue }
 
+    /// Human-readable tab label displayed in the inspector tab bar.
     public var title: String {
         switch self {
         case .overview: return "Overview"
@@ -28,11 +34,22 @@ public struct WPRPRDetailView: View {
     @Environment(\.colorScheme) private var colorScheme
     @Environment(\.colorSchemeContrast) private var contrast
 
+    /// Shared store used for loading changed files and submitting quick reviews.
     @Bindable public var store: PRStore
+    /// Evaluated pull request with computed user-involvement metadata to inspect.
     public let evaluated: EvaluatedPullRequest
+    /// Binding to the currently selected inspector tab.
     @Binding public var activeTab: PRDetailTab
+    /// Callback invoked when opening the pull request or a check run URL externally.
     public var onOpenInBrowser: (URL) -> Void
 
+    /// Creates a pull request detail inspector view.
+    ///
+    /// - Parameters:
+    ///   - store: Central pull request store powering file loading and quick review submission.
+    ///   - evaluated: The evaluated pull request to display.
+    ///   - activeTab: Binding controlling which detail tab is active.
+    ///   - onOpenInBrowser: Closure invoked when opening a GitHub URL in the external browser.
     public init(
         store: PRStore,
         evaluated: EvaluatedPullRequest,
@@ -47,6 +64,7 @@ public struct WPRPRDetailView: View {
 
     private var pr: PullRequest { evaluated.pullRequest }
 
+    /// Inspector header, tab strip, and active tab content with automatic changed-file loading.
     public var body: some View {
         let palette = WPRPalette(colorScheme: colorScheme, contrast: contrast)
 
@@ -144,6 +162,7 @@ public struct WPRPRDetailView: View {
         }
     }
 
+    /// Builds the Overview tab showing the PR description, reviewers, teams, labels, reviews, and quick review form.
     private func overviewContent(palette: WPRPalette) -> some View {
         ScrollView {
             VStack(alignment: .leading, spacing: 12) {
@@ -217,6 +236,7 @@ public struct WPRPRDetailView: View {
         }
     }
 
+    /// Builds the Checks tab listing CI check runs for the head commit with external detail links.
     private func checksContent(palette: WPRPalette) -> some View {
         ScrollView {
             VStack(spacing: 0) {
@@ -257,6 +277,7 @@ public struct WPRPRDetailView: View {
         .background(palette.surfaceOpaque)
     }
 
+    /// Builds the Files tab showing the v1 changed-file summary and a shortcut into the embedded web diff view.
     private func filesContent(palette: WPRPalette) -> some View {
         VStack(spacing: 0) {
             // Notice strip pointing to Embedded Web View for full v1 diff reading

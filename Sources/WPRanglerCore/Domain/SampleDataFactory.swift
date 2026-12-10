@@ -5,13 +5,22 @@ import Foundation
 /// Generates realistic multi-account sample data matching the wPRangler Concept Paper
 /// for SwiftUI Previews and optional Demo Mode exploration before adding a live token.
 public enum SampleDataFactory {
+    /// Complete in-memory dataset used to populate SwiftUI previews and Demo Mode.
     public struct SampleBundle: Sendable {
+        /// Sample GitHub Enterprise and personal `github.com` accounts.
         public let accounts: [GitHubAccount]
+        /// Sample watched repositories across the demo accounts.
         public let repositories: [WatchedRepository]
+        /// Sample organization team memberships backing team-request matching.
         public let teams: [TeamMembership]
+        /// Sample pull requests covering both *Needs My Approval* and *My PRs Waiting* queues.
         public let pullRequests: [PullRequest]
     }
 
+    /// Builds a deterministic multi-account demo dataset anchored around `now`.
+    ///
+    /// - Parameter now: Reference timestamp from which sample PR creation and update dates are offset.
+    /// - Returns: A ``SampleBundle`` containing 2 accounts, 4 repositories, 4 teams, and 8 pull requests.
     public static func makeDemoBundle(now: Date = Date()) -> SampleBundle {
         let corpID = UUID(uuidString: "11111111-1111-4111-8111-111111111111")!
         let personalID = UUID(uuidString: "22222222-2222-4222-8222-222222222222")!

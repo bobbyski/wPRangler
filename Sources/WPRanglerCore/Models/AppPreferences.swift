@@ -4,12 +4,17 @@ import Foundation
 
 /// Standard Apple appearance choice (no custom theming).
 public enum AppearancePreference: String, Codable, Sendable, CaseIterable, Identifiable {
+    /// Follow the current macOS/iOS system appearance setting.
     case system
+    /// Always use Apple Light Mode.
     case light
+    /// Always use Apple Dark Mode.
     case dark
 
+    /// Stable identifier matching the raw preference value.
     public var id: String { rawValue }
 
+    /// Human-readable label shown in Settings appearance pickers.
     public var displayTitle: String {
         switch self {
         case .system: return "System"
@@ -21,11 +26,15 @@ public enum AppearancePreference: String, Codable, Sendable, CaseIterable, Ident
 
 /// Workspace display format toggled from the toolbar selector.
 public enum PRDisplayFormat: String, Codable, Sendable, CaseIterable, Identifiable {
+    /// Single-column compact table/list layout.
     case list
+    /// Multi-column responsive card grid layout.
     case grid
 
+    /// Stable identifier matching the raw display format value.
     public var id: String { rawValue }
 
+    /// Human-readable label shown in the toolbar format switcher.
     public var displayTitle: String {
         switch self {
         case .list: return "List"
@@ -36,11 +45,15 @@ public enum PRDisplayFormat: String, Codable, Sendable, CaseIterable, Identifiab
 
 /// Preferred action when double-clicking or opening a PR web view.
 public enum PRWebOpenPreference: String, Codable, Sendable, CaseIterable, Identifiable {
+    /// Open pull requests inside the in-app embedded `WKWebView` pane.
     case embeddedWebView
+    /// Hand off pull request URLs directly to the user's default system browser.
     case defaultBrowser
 
+    /// Stable identifier matching the raw web-open preference value.
     public var id: String { rawValue }
 
+    /// Human-readable label shown in Settings web-open pickers.
     public var displayTitle: String {
         switch self {
         case .embeddedWebView: return "Embedded Web View"
@@ -74,6 +87,15 @@ public struct NotificationPreferences: Codable, Sendable, Equatable {
         snoozedUntil: nil
     )
 
+    /// Creates a notification preferences value with configurable trigger rules and snooze state.
+    ///
+    /// - Parameters:
+    ///   - isEnabled: Master toggle controlling whether local alerts can fire.
+    ///   - alertOnDirectReviewRequest: Whether to alert when the user is directly requested as a reviewer.
+    ///   - alertOnTeamReviewRequest: Whether to alert when one of the user's teams is requested.
+    ///   - alertOnMention: Whether to alert when the user is `@mentioned` in title, body, or comments.
+    ///   - alertOnAllNewPRs: Whether to alert on all newly opened non-self PRs in watched repositories.
+    ///   - snoozedUntil: Optional expiration timestamp for a temporary mute window.
     public init(
         isEnabled: Bool = true,
         alertOnDirectReviewRequest: Bool = true,
@@ -90,14 +112,20 @@ public struct NotificationPreferences: Codable, Sendable, Equatable {
         self.snoozedUntil = snoozedUntil
     }
 
-    /// Returns `true` if notifications are disabled or actively snoozed at `now`.
+    /// Returns whether notifications are disabled or actively snoozed at a given reference time.
+    ///
+    /// - Parameter now: Reference timestamp used to evaluate `snoozedUntil`.
+    /// - Returns: `true` if alerts should be suppressed at `now`; otherwise `false`.
     public func isMuted(at now: Date = Date()) -> Bool {
         if !isEnabled { return true }
         if let snoozedUntil, snoozedUntil > now { return true }
         return false
     }
 
-    /// Returns `true` if a temporary snooze window is active at `now`.
+    /// Returns whether a temporary snooze window is active at a given reference time.
+    ///
+    /// - Parameter now: Reference timestamp used to compare against `snoozedUntil`.
+    /// - Returns: `true` if `snoozedUntil` is set and lies in the future relative to `now`.
     public func isSnoozed(at now: Date = Date()) -> Bool {
         guard let snoozedUntil else { return false }
         return snoozedUntil > now
@@ -135,6 +163,16 @@ public struct AppPreferences: Codable, Sendable, Equatable {
         notifications: .default
     )
 
+    /// Creates an `AppPreferences` value with safe enterprise defaults.
+    ///
+    /// - Parameters:
+    ///   - appearance: Apple Light, Dark, or System appearance choice.
+    ///   - displayFormat: List or multi-column grid layout for the workspace.
+    ///   - discoverHomeDirectoryTokens: Opt-in macOS setting for read-only `$HOME` token discovery.
+    ///   - webOpenPreference: Preferred destination when opening pull requests on the web.
+    ///   - autoRefreshIntervalSeconds: Background ETag polling cadence in seconds (`0` disables polling).
+    ///   - showMenuBarBadge: Whether to display the optional macOS menu bar item and count badge.
+    ///   - notifications: Local alert trigger and snooze rules.
     public init(
         appearance: AppearancePreference = .system,
         displayFormat: PRDisplayFormat = .list,
@@ -164,6 +202,9 @@ public struct AppPreferences: Codable, Sendable, Equatable {
     }
 
     /// Resilient decoder preserving compatibility with older `state.json` files lacking newer keys.
+    ///
+    /// - Parameter decoder: Decoder reading serialized preferences.
+    /// - Throws: `DecodingError` if an existing key is present with an incompatible type.
     public init(from decoder: Decoder) throws {
         let container = try decoder.container(keyedBy: CodingKeys.self)
         self.appearance = try container.decodeIfPresent(AppearancePreference.self, forKey: .appearance) ?? .system

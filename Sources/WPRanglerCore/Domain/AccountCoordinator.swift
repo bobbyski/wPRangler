@@ -23,6 +23,11 @@ public final class AccountCoordinator: @unchecked Sendable {
     private var ephemeralTokens: [UUID: String] = [:]
 
     /// Creates an account coordinator with injectable adapters for testing.
+    ///
+    /// - Parameters:
+    ///   - tokenStore: Persistence store for Keychain-backed Personal Access Tokens.
+    ///   - dotfileScanner: Read-only scanner for macOS home-directory credential files.
+    ///   - homeDirectoryProvider: Closure returning the home directory root to scan.
     public init(
         tokenStore: TokenStoreProtocol = KeychainTokenStore(),
         dotfileScanner: HomeDotfileScanning = HomeDotfileScanner(),
@@ -40,6 +45,15 @@ public final class AccountCoordinator: @unchecked Sendable {
     }
 
     /// Saves a new Keychain-backed account and stores its Personal Access Token securely.
+    ///
+    /// - Parameters:
+    ///   - label: Display name for the account.
+    ///   - host: GitHub or GitHub Enterprise hostname or URL.
+    ///   - login: Authenticated GitHub username (may be empty if unverified).
+    ///   - token: Personal Access Token to persist in Keychain.
+    ///   - syncToiCloudKeychain: Whether to opt the Keychain item into iCloud Keychain sync.
+    /// - Returns: The newly created ``GitHubAccount`` metadata record.
+    /// - Throws: `TokenStoreError` if persisting the token to Keychain fails.
     public func addKeychainAccount(
         label: String,
         host: String,
@@ -61,7 +75,12 @@ public final class AccountCoordinator: @unchecked Sendable {
         return account
     }
 
-    /// Updates an existing Keychain-backed account's token if `newToken` is provided.
+    /// Updates an existing Keychain-backed account's token.
+    ///
+    /// - Parameters:
+    ///   - newToken: Replacement Personal Access Token to save.
+    ///   - account: Target account whose Keychain entry should be overwritten.
+    /// - Throws: `TokenStoreError` if writing to Keychain fails.
     public func updateKeychainToken(
         _ newToken: String,
         for account: GitHubAccount
@@ -74,6 +93,9 @@ public final class AccountCoordinator: @unchecked Sendable {
     }
 
     /// Removes a Keychain-backed account's secret token (or clears an ephemeral dotfile token).
+    ///
+    /// - Parameter account: Account whose credentials should be purged.
+    /// - Throws: `TokenStoreError` if deleting a Keychain item fails.
     public func removeCredentials(for account: GitHubAccount) throws {
         if account.source == .keychain {
             try tokenStore.deleteToken(for: account.id)
@@ -85,6 +107,10 @@ public final class AccountCoordinator: @unchecked Sendable {
     }
 
     /// Resolves the active Personal Access Token for `account` from Keychain or ephemeral dotfile memory.
+    ///
+    /// - Parameter account: Account whose token is requested.
+    /// - Returns: The stored token string, or `nil` if unavailable.
+    /// - Throws: `TokenStoreError` if reading from Keychain fails.
     public func token(for account: GitHubAccount) throws -> String? {
         if account.source == .keychain {
             return try tokenStore.readToken(for: account.id)
@@ -98,6 +124,11 @@ public final class AccountCoordinator: @unchecked Sendable {
     /// `(host, login)` already owned by a Keychain account.
     ///
     /// When `isEnabled == false`, immediately clears all ephemeral tokens from memory and returns `[]`.
+    ///
+    /// - Parameters:
+    ///   - isEnabled: Whether opt-in home-directory credential discovery is currently enabled.
+    ///   - existingKeychainAccounts: Keychain accounts that take precedence over discovered credentials.
+    /// - Returns: Ephemeral ``GitHubAccount`` values discovered from home-directory files.
     public func refreshDotfileDiscovery(
         isEnabled: Bool,
         existingKeychainAccounts: [GitHubAccount]
@@ -152,6 +183,13 @@ public final class AccountCoordinator: @unchecked Sendable {
     }
 
     /// Promotes a read-only dotfile-discovered account into a permanent Apple Keychain account.
+    ///
+    /// - Parameters:
+    ///   - discovered: Ephemeral dotfile-discovered account to promote.
+    ///   - label: Optional custom display label (defaults to `discovered.host`).
+    ///   - syncToiCloudKeychain: Whether the new Keychain entry should sync via iCloud Keychain.
+    /// - Returns: The newly persisted Keychain-backed ``GitHubAccount``.
+    /// - Throws: `TokenStoreError.emptyToken` if no ephemeral token is cached, or a Keychain write error.
     public func importDiscoveredAccountToKeychain(
         _ discovered: GitHubAccount,
         label: String? = nil,
