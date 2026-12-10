@@ -10,12 +10,13 @@
 ## Dashboard
 
 ```
-Overall Progress  ███████████████████████████░░░░░   85%   (22 / 26 checks)
+Overall Progress  ██████████████████████░░░░░░░░░░   69%   (22 / 32 checks)
 
 Phase 1 · Foundations & Auth       ██████████████████████████  100%  ✅ Complete
 Phase 2 · Sync & Filter Engine     ██████████████████████████  100%  ✅ Complete
 Phase 3 · Mac, iPad & iOS Views    ██████████████████████████  100%  ✅ Complete
-Phase 4 · Hardening & v1.0 Ship    ░░░░░░░░░░░░░░░░░░░░░░░░░░    0%  ⏳ Pending
+Phase 4 · Menu Bar & New-PR Alerts ░░░░░░░░░░░░░░░░░░░░░░░░░░    0%  ⏳ Pending
+Phase 5 · Hardening & v1.0 Ship    ░░░░░░░░░░░░░░░░░░░░░░░░░░    0%  ⏳ Pending
 ```
 
 **Status key:** ✅ Done &nbsp;|&nbsp; 🔄 In Progress &nbsp;|&nbsp; ⏳ Pending &nbsp;|&nbsp; 🚫 Blocked
@@ -25,9 +26,10 @@ Phase 4 · Hardening & v1.0 Ship    ░░░░░░░░░░░░░░�
 | 1 | Foundations & Auth | §1, §2, §3, §4.2, §6 | 7 / 7 | 100% | ✅ Complete |
 | 2 | Sync & Filter Engine | §2, §3, §4.1, §5 | 7 / 7 | 100% | ✅ Complete |
 | 3 | Mac, iPad & iOS Views | §6, §7 | 8 / 8 | 100% | ✅ Complete |
-| 4 | Hardening & v1.0 Ship | §7, §8 | 0 / 4 | 0% | ⏳ Pending |
+| 4 | Menu Bar & New-PR Alerts | §5.1, §6 | 0 / 6 | 0% | ⏳ Pending |
+| 5 | Hardening & v1.0 Ship | §7, §8 | 0 / 4 | 0% | ⏳ Pending |
 
-**Denominator: 26 checks across four v1.0 phases**, listed in the phase tables below and nowhere else.
+**Denominator: 32 checks across five v1.0 phases**, listed in the phase tables below and nowhere else.
 
 ---
 
@@ -74,11 +76,26 @@ Phase 4 · Hardening & v1.0 Ship    ░░░░░░░░░░░░░░�
 
 ---
 
-## Phase 4 — Hardening & v1.0 Ship ⏳ 0%
+## Phase 4 — Menu Bar & New-PR Alerts ⏳ 0%
+
+Native macOS Menu Bar icon & rich menu, background ETag auto-refresh scheduler, and Apple `UserNotifications` alerts when new PRs arrive.
 
 | # | Check | Spec | Status | Evidence |
 | --- | --- | --- | --- | --- |
-| 4.1 | Full VoiceOver & keyboard navigation pass per screen | §7 | ⏳ Pending | |
-| 4.2 | Live GitHub.com + GitHub Enterprise Server end-to-end verification | §4.1 | ⏳ Pending | |
-| 4.3 | Increase Contrast & Dynamic Type visual verification | §7 | ⏳ Pending | |
-| 4.4 | Final security checklist & v1.0 release tagging | §1, §7 | ⏳ Pending | |
+| 4.1 | `NewPRAlertDetector` pure diff engine (first-sync baseline suppression, PR ID deduplication, trigger matching) | §5.1 | ⏳ Pending | |
+| 4.2 | `PRNotificationService` (`UserNotifications` protocol + mock, notification click activates app & selects PR) | §5.1 | ⏳ Pending | |
+| 4.3 | Background auto-refresh scheduler respecting `autoRefreshIntervalSeconds` & ETag 304 caching | §4.1, §5.1 | ⏳ Pending | |
+| 4.4 | Rich macOS Menu Bar icon & menu (live badge, dual-queue PR list, Open in App / Browser, Sync Now, Mute Alerts) | §6 | ⏳ Pending | |
+| 4.5 | **GUI:** Settings › Notifications pane (enable alerts, trigger toggles, polling interval, Snooze, Test Notification) | §5.1, §6 | ⏳ Pending | |
+| 4.6 | Unit tests covering new-PR detection, initial-sync suppression, snooze/mute, and alert payload formatting | §5.1 | ⏳ Pending | |
+
+---
+
+## Phase 5 — Hardening & v1.0 Ship ⏳ 0%
+
+| # | Check | Spec | Status | Evidence |
+| --- | --- | --- | --- | --- |
+| 5.1 | Full VoiceOver & keyboard navigation pass per screen | §7 | ⏳ Pending | |
+| 5.2 | Live GitHub.com + GitHub Enterprise Server end-to-end verification | §4.1 | ⏳ Pending | |
+| 5.3 | Increase Contrast & Dynamic Type visual verification | §7 | ⏳ Pending | |
+| 5.4 | Final security checklist & v1.0 release tagging | §1, §7 | ⏳ Pending | |

@@ -151,6 +151,13 @@ Precedence: **Keychain > `hosts.yml` > `.git-credentials` > `.netrc`**. Disablin
 2. **Default Queue 2 — My PRs Waiting for Approval:** Open PR authored by the account's authenticated `login` across any enabled account.
 3. **Wide-Spread Composable Facets:** Queue scope, multi-select Labels (include/exclude, OR/AND), Triggers (`requestingMe`, `requestingMyTeams`, `mentionsMe`, `authoredByMe` with `any`/`all` trigger mode), Account & Repository scope, PR State (`open`, `draft`, `closed`), CI Status (`passing`, `failing`, `pending`, `any`), Stale age threshold, and instant free-text search across `#number`, title, author, repo, branch, and body.
 
+### 5.1 New-PR Alert Detection & Notifications
+
+When background or manual sync discovers pull requests not seen in the prior repository snapshot:
+- **Baseline suppression:** The very first sync of a newly added repository establishes the baseline and emits **zero** alerts so users are never flooded by pre-existing open PRs.
+- **Configurable alert triggers (Settings › Notifications):** Alert on newly opened PRs matching *Needs My Approval* (direct request, team request, `@mentions`) by default, with an optional toggle to alert on *All New PRs in Watched Repositories*, plus temporary **Mute / Snooze** controls.
+- **Native Apple `UserNotifications`:** Delivers local notifications (`UNUserNotificationCenter`) containing `#number`, repo, title, author, and trigger reason. Clicking a notification brings wPRangler forward and selects that PR.
+
 ---
 
 ## 6. The Screens (Universal SwiftUI — Freebird Look)
@@ -159,7 +166,8 @@ Precedence: **Keychain > `hosts.yml` > `.git-credentials` > `.netrc`**. Disablin
 - **PR Detail Inspector:** Title, violet `#number`, branch arrow, `+add −del`, Freebird `.words` tabs (`Overview`, `Checks`, `Files`, `Embedded Web View`), and the **Quick Review** composer with segmented `Comment | Request Changes | Approve` control.
 - **Embedded Web View (`WKWebView`):** Native WebKit view with Back/Forward/Reload, violet URL pill, `Jump to Conversation`, `Copy URL`, and `Open in Browser` (`⌘O`), strictly isolated from Keychain tokens.
 - **iOS / Compact Width:** `NavigationStack` with segmented queue switcher (`Needs Me` / `My PRs`), pull-to-refresh, filter sheet, detail view, Quick Review bottom sheet, and modal web view sheet.
-- **Settings:** `General`, `Appearance` (`Light | Dark | System` only), `Accounts` (Keychain + opt-in macOS dotfile discovery), `Repositories`, and `Saved Filters`.
+- **Settings:** `General`, `Appearance` (`Light | Dark | System` only), `Notifications` (new-PR alert triggers, polling interval, quiet/snooze, Test Alert), `Accounts` (Keychain + opt-in macOS dotfile discovery), `Repositories`, and `Saved Filters`.
+- **macOS Menu Bar Icon & Menu:** Always-available `MenuBarExtra` icon with live approval count badge, expandable menu listing *PRs Needing My Approval* and *My PRs Waiting* with one-click focus in app (or browser handoff), **Sync Now**, **Mute Alerts**, **Open wPRangler**, and **Settings…**.
 
 ---
 
@@ -180,5 +188,6 @@ Precedence: **Keychain > `hosts.yml` > `.git-credentials` > `.netrc`**. Disablin
 - **Phase 1 — Foundations & Auth:** MIT repo, `WPRTheme`, `KeychainTokenStore`, `HomeDotfileScanner`, `AccountCoordinator`
 - **Phase 2 — Sync & Filter Engine:** `GitHubAPIClient` + ETag, `TeamMembershipResolver`, `LocalCacheStore`, `PRFilterEngine`, `PRStore`
 - **Phase 3 — Mac, iPad & iOS Views:** List/Grid views with disclosure triangles, Detail & Quick Review, Embedded `WKWebView`, Filter Bar/Popover, Settings, Universal Xcode Project
-- **Phase 4 — Hardening & v1.0 Ship:** Accessibility & VoiceOver audit, live enterprise GHE soak, v1.0 release
-- **Phase 5 — v2.0 Native Diff Workbench (Future):** Native syntax-highlighted diffs (`--code-*`), inline comments, native merge
+- **Phase 4 — Menu Bar & New-PR Alerts:** Rich macOS Menu Bar icon & menu, background ETag polling scheduler, `NewPRAlertDetector` (baseline-safe), Apple `UserNotifications` alerts, and Settings › Notifications
+- **Phase 5 — Hardening & v1.0 Ship:** Accessibility & VoiceOver audit, live enterprise GHE soak, Increase Contrast pass, v1.0 release
+- **Phase 6 — v2.0 Native Diff Workbench (Future):** Native syntax-highlighted diffs (`--code-*`), inline comments, native merge

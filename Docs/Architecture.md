@@ -98,5 +98,5 @@ Keychain API tokens are attached only to `URLSession` requests matching the acco
 
 - `Sources/WPRanglerCore`: Platform-independent domain models, Keychain & dotfile scanners, GitHub REST v3 client, local JSON cache, deterministic filter engine, and `@Observable PRStore`.
 - `Sources/WPRanglerUI`: Universal SwiftUI views for macOS, iPadOS, and iOS (`WPRTheme`, adaptive split/stack shell, List & Grid views with disclosure triangles, Detail & Quick Review, Embedded `WKWebView`, Filter Popover, and Settings).
-- `Sources/wPRanglerApp`: Multiplatform `@main` SwiftUI app entry point, macOS Settings scene, and optional macOS Menu Bar badge.
+- `Sources/wPRanglerApp`: Multiplatform `@main` SwiftUI app entry point, macOS Settings scene, macOS Menu Bar icon/menu (`MenuBarExtra`), and Apple `UserNotifications` new-PR alert routing (Phase 4).
 - `Tests/WPRanglerCoreTests`: Offline Swift Testing / XCTest unit test suite covering dotfile parsing, Keychain precedence, ETag caching, team matching, 7-axis filtering, Quick Review submission, and cache hygiene.
