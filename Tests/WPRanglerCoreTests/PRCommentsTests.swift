@@ -281,4 +281,30 @@ struct PRCommentsTests {
         #expect(store.unresolvedReviewThreadCount(for: pr.id) == 0)
         #expect(store.resolvedReviewThreadCount(for: pr.id) == 2)
     }
+
+    @Test("PRReview computes direct anchor URLs and strips HTML comments from preview snippets")
+    func reviewDeepLinkAndPreviewCleanup() {
+        let pr = makePR(accountID: UUID())
+
+        let fallbackReview = PRReview(
+            id: 987654,
+            authorLogin: "cursor[bot]",
+            state: .commented,
+            body: "<!-- BUGBOT_REVIEW -->\n<!-- BUGBOT_REVIEW_STALE -->\nFound 2 potential issues.",
+            submittedAt: Date()
+        )
+        #expect(fallbackReview.webURL(for: pr).absoluteString == "https://github.com/bobbyski/wPRangler/pull/1#pullrequestreview-987654")
+        #expect(fallbackReview.cleanPreviewText == "Found 2 potential issues.")
+
+        let explicitURL = URL(string: "https://github.com/bobbyski/wPRangler/pull/1#pullrequestreview-111")!
+        let explicitReview = PRReview(
+            id: 111,
+            authorLogin: "elena",
+            state: .approved,
+            body: "Looks good!",
+            submittedAt: Date(),
+            htmlURL: explicitURL
+        )
+        #expect(explicitReview.webURL(for: pr) == explicitURL)
+    }
 }

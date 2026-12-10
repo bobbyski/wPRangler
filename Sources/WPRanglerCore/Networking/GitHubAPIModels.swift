@@ -176,10 +176,12 @@ struct GitHubReviewDTO: Decodable {
     let state: String
     let body: String?
     let submittedAt: Date?
+    let htmlURL: URL?
 
     enum CodingKeys: String, CodingKey {
         case id, user, state, body
         case submittedAt = "submitted_at"
+        case htmlURL = "html_url"
     }
 }
 

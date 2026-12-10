@@ -111,6 +111,8 @@ public struct PRReview: Codable, Sendable, Equatable, Hashable, Identifiable {
     public let body: String
     /// Timestamp when the review was submitted.
     public let submittedAt: Date
+    /// Optional direct GitHub web URL anchoring to this review (`#pullrequestreview-<id>`).
+    public let htmlURL: URL?
 
     /// Creates a pull request review record.
     ///
@@ -120,12 +122,43 @@ public struct PRReview: Codable, Sendable, Equatable, Hashable, Identifiable {
     ///   - state: Decision state for the review.
     ///   - body: Optional review comment text.
     ///   - submittedAt: Timestamp when the review was submitted.
-    public init(id: Int, authorLogin: String, state: ReviewDecision, body: String = "", submittedAt: Date) {
+    ///   - htmlURL: Optional direct GitHub anchor URL for this review.
+    public init(
+        id: Int,
+        authorLogin: String,
+        state: ReviewDecision,
+        body: String = "",
+        submittedAt: Date,
+        htmlURL: URL? = nil
+    ) {
         self.id = id
         self.authorLogin = authorLogin
         self.state = state
         self.body = body
         self.submittedAt = submittedAt
+        self.htmlURL = htmlURL
+    }
+
+    /// Resolves the canonical GitHub web URL jumping directly to this review on `pullRequest`.
+    ///
+    /// - Parameter pullRequest: Owning pull request used as the fallback anchor base URL.
+    /// - Returns: Direct review URL (`htmlURL` if present, otherwise `<pr.htmlURL>#pullrequestreview-<id>`).
+    public func webURL(for pullRequest: PullRequest) -> URL {
+        if let htmlURL { return htmlURL }
+        return URL(string: "\(pullRequest.htmlURL.absoluteString)#pullrequestreview-\(id)") ?? pullRequest.htmlURL
+    }
+
+    /// Single-line preview text with leading/embedded HTML comments (`<!-- ... -->`) stripped for readability.
+    public var cleanPreviewText: String {
+        var result = body
+        while let start = result.range(of: "<!--"),
+              let end = result.range(of: "-->", range: start.upperBound..<result.endIndex) {
+            result.removeSubrange(start.lowerBound..<end.upperBound)
+        }
+        return result
+            .replacingOccurrences(of: "\r\n", with: " ")
+            .replacingOccurrences(of: "\n", with: " ")
+            .trimmingCharacters(in: .whitespacesAndNewlines)
     }
 }
 

@@ -484,7 +484,8 @@ public final class URLSessionGitHubAPIClient: GitHubAPIClientProtocol, Sendable 
             authorLogin: dto.user?.login ?? account.login,
             state: ReviewDecision(rawValue: dto.state.uppercased()) ?? .commented,
             body: dto.body ?? body,
-            submittedAt: dto.submittedAt ?? Date()
+            submittedAt: dto.submittedAt ?? Date(),
+            htmlURL: dto.htmlURL
         )
     }
 
@@ -513,7 +514,8 @@ public final class URLSessionGitHubAPIClient: GitHubAPIClientProtocol, Sendable 
                 authorLogin: login,
                 state: decision,
                 body: dto.body ?? "",
-                submittedAt: dto.submittedAt ?? Date.distantPast
+                submittedAt: dto.submittedAt ?? Date.distantPast,
+                htmlURL: dto.htmlURL
             )
         }
     }

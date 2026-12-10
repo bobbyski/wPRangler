@@ -46,6 +46,8 @@ public struct WPRPRDetailView: View {
     /// Callback invoked when opening the pull request or a check run URL externally.
     public var onOpenInBrowser: (URL) -> Void
 
+    @State private var requestedWebURL: URL?
+
     /// Creates a pull request detail inspector view.
     ///
     /// - Parameters:
@@ -166,7 +168,12 @@ public struct WPRPRDetailView: View {
             case .overview:
                 overviewContent(palette: palette)
             case .comments:
-                WPRPRCommentsView(store: store, pullRequest: pr, onOpenInBrowser: onOpenInBrowser)
+                WPRPRCommentsView(
+                    store: store,
+                    pullRequest: pr,
+                    onJumpToComment: { jumpToURL($0) },
+                    onOpenInBrowser: onOpenInBrowser
+                )
             case .checks:
                 checksContent(palette: palette)
             case .files:
@@ -175,6 +182,7 @@ public struct WPRPRDetailView: View {
                 let account = store.allAccounts.first(where: { $0.id == pr.accountID })
                 WPREmbeddedWebView(
                     pullRequest: pr,
+                    requestedURL: requestedWebURL,
                     accountLabel: account.map { "\($0.label) (\($0.host))" },
                     preferredBrowser: account?.preferredBrowser ?? .system,
                     onOpenInBrowser: onOpenInBrowser
@@ -182,9 +190,22 @@ public struct WPRPRDetailView: View {
             }
         }
         .task(id: pr.id) {
+            requestedWebURL = nil
             async let files: Void = store.loadChangedFilesIfNeeded(for: pr)
             async let comments: Void = store.loadCommentThreads(for: pr)
             _ = await (files, comments)
+        }
+    }
+
+    /// Jumps directly to a specific GitHub review or comment anchor URL in the Embedded Web View
+    /// (or the account's preferred external browser when `webOpenPreference == .defaultBrowser`).
+    private func jumpToURL(_ url: URL) {
+        switch store.preferences.webOpenPreference {
+        case .embeddedWebView:
+            requestedWebURL = url
+            activeTab = .webView
+        case .defaultBrowser:
+            onOpenInBrowser(url)
         }
     }
 
@@ -225,26 +246,22 @@ public struct WPRPRDetailView: View {
 
                         if !pr.reviews.isEmpty {
                             Divider().overlay(palette.line)
-                            VStack(alignment: .leading, spacing: 6) {
-                                WPRSectionLabel("Submitted Reviews (\(pr.reviews.count))")
+                            VStack(alignment: .leading, spacing: 4) {
+                                HStack {
+                                    WPRSectionLabel("Submitted Reviews (\(pr.reviews.count))")
+                                    Spacer()
+                                    Text("Click any review to jump directly to it")
+                                        .font(.system(size: 10))
+                                        .foregroundStyle(palette.textDim)
+                                }
                                 ForEach(pr.reviews) { review in
-                                    HStack(alignment: .top, spacing: 8) {
-                                        WPRChip(
-                                            review.state == .approved ? "Approved" : (review.state == .changesRequested ? "Changes" : "Comment"),
-                                            tone: review.state == .approved ? .ok : (review.state == .changesRequested ? .warn : .info),
-                                            showDot: true
-                                        )
-                                        Text("@\(review.authorLogin)")
-                                            .font(WPRMetrics.monoSmallFont)
-                                            .foregroundStyle(palette.text)
-                                        if !review.body.isEmpty {
-                                            Text(review.body)
-                                                .font(WPRMetrics.secondaryFont)
-                                                .foregroundStyle(palette.textSecondary)
-                                                .lineLimit(2)
-                                        }
-                                        Spacer()
-                                    }
+                                    let reviewURL = review.webURL(for: pr)
+                                    PRSubmittedReviewRow(
+                                        review: review,
+                                        palette: palette,
+                                        onJump: { jumpToURL(reviewURL) },
+                                        onOpenExternal: { onOpenInBrowser(reviewURL) }
+                                    )
                                 }
                             }
                         }
@@ -367,5 +384,69 @@ public struct WPRPRDetailView: View {
             }
             .background(palette.surfaceOpaque)
         }
+    }
+}
+
+/// Interactive review row inside Overview › Submitted Reviews that jumps directly to the review anchor on click.
+private struct PRSubmittedReviewRow: View {
+    let review: PRReview
+    let palette: WPRPalette
+    let onJump: () -> Void
+    let onOpenExternal: () -> Void
+
+    @State private var isHovering: Bool = false
+
+    var body: some View {
+        let preview = review.cleanPreviewText
+
+        HStack(alignment: .center, spacing: 8) {
+            Button(action: onJump) {
+                HStack(alignment: .top, spacing: 8) {
+                    WPRChip(
+                        review.state == .approved ? "Approved" : (review.state == .changesRequested ? "Changes" : "Comment"),
+                        tone: review.state == .approved ? .ok : (review.state == .changesRequested ? .warn : .info),
+                        showDot: true
+                    )
+                    Text("@\(review.authorLogin)")
+                        .font(WPRMetrics.monoSmallFont)
+                        .foregroundStyle(palette.text)
+                        .lineLimit(1)
+                    if !preview.isEmpty {
+                        Text(preview)
+                            .font(WPRMetrics.secondaryFont)
+                            .foregroundStyle(palette.textSecondary)
+                            .lineLimit(2)
+                            .multilineTextAlignment(.leading)
+                    }
+                    Spacer(minLength: 4)
+                    if review.submittedAt > .distantPast {
+                        Text(PRFormattingHelpers.shortRelativeAge(from: review.submittedAt))
+                            .font(WPRMetrics.captionFont)
+                            .foregroundStyle(palette.textDim)
+                            .lineLimit(1)
+                    }
+                }
+                .contentShape(Rectangle())
+            }
+            .buttonStyle(.plain)
+            .help("Jump directly to @\(review.authorLogin)'s review")
+
+            Button(action: onOpenExternal) {
+                Image(systemName: "arrow.up.right.square")
+                    .font(.system(size: 11))
+                    .foregroundStyle(isHovering ? palette.secondary : palette.textDim)
+            }
+            .buttonStyle(.plain)
+            .help("Open @\(review.authorLogin)'s review in external browser")
+        }
+        .padding(.horizontal, 6)
+        .padding(.vertical, 4)
+        .background(
+            RoundedRectangle(cornerRadius: 6, style: .continuous)
+                .fill(isHovering ? palette.accentWash.opacity(0.65) : Color.clear)
+        )
+        #if os(macOS)
+        .onHover { isHovering = $0 }
+        #endif
     }
 }

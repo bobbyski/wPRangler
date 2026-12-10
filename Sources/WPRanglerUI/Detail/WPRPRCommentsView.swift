@@ -14,6 +14,8 @@ public struct WPRPRCommentsView: View {
     @Bindable public var store: PRStore
     /// Pull request whose comments and review threads are displayed.
     public let pullRequest: PullRequest
+    /// Optional callback jumping directly to a specific comment's GitHub anchor inside the Embedded Web View.
+    public var onJumpToComment: ((URL) -> Void)?
     /// Callback invoked when jumping to a specific comment URL in the external browser.
     public var onOpenInBrowser: (URL) -> Void
 
@@ -28,14 +30,17 @@ public struct WPRPRCommentsView: View {
     /// - Parameters:
     ///   - store: Central pull request store backing comment operations.
     ///   - pullRequest: Target pull request to display comments for.
+    ///   - onJumpToComment: Optional action jumping directly to a comment anchor URL inside the app.
     ///   - onOpenInBrowser: Closure invoked when opening a comment link in the default browser.
     public init(
         store: PRStore,
         pullRequest: PullRequest,
+        onJumpToComment: ((URL) -> Void)? = nil,
         onOpenInBrowser: @escaping (URL) -> Void
     ) {
         self.store = store
         self.pullRequest = pullRequest
+        self.onJumpToComment = onJumpToComment
         self.onOpenInBrowser = onOpenInBrowser
     }
 
@@ -85,6 +90,7 @@ public struct WPRPRCommentsView: View {
                                 store: store,
                                 pullRequest: pullRequest,
                                 thread: thread,
+                                onJumpToComment: onJumpToComment,
                                 onOpenInBrowser: onOpenInBrowser
                             )
                         }
@@ -310,6 +316,7 @@ private struct PRCommentThreadCard: View {
     @Bindable var store: PRStore
     let pullRequest: PullRequest
     let thread: PRCommentThread
+    let onJumpToComment: ((URL) -> Void)?
     let onOpenInBrowser: (URL) -> Void
 
     @State private var isReplying: Bool = false
@@ -401,11 +408,26 @@ private struct PRCommentThreadCard: View {
         HStack(spacing: 6) {
             if thread.kind == .reviewThread {
                 if let location = thread.locationLabel {
-                    Text(location)
-                        .font(WPRMetrics.monoSmallFont)
-                        .foregroundStyle(palette.secondary)
-                        .lineLimit(1)
-                        .truncationMode(.middle)
+                    if let rootURL = thread.rootComment?.htmlURL, let onJumpToComment {
+                        Button {
+                            onJumpToComment(rootURL)
+                        } label: {
+                            Text(location)
+                                .font(WPRMetrics.monoSmallFont)
+                                .foregroundStyle(palette.secondary)
+                                .underline()
+                                .lineLimit(1)
+                                .truncationMode(.middle)
+                        }
+                        .buttonStyle(.plain)
+                        .help("Jump directly to \(location) in Embedded Web View")
+                    } else {
+                        Text(location)
+                            .font(WPRMetrics.monoSmallFont)
+                            .foregroundStyle(palette.secondary)
+                            .lineLimit(1)
+                            .truncationMode(.middle)
+                    }
                 } else {
                     WPRChip("Review Thread", tone: .violet)
                 }
@@ -457,6 +479,15 @@ private struct PRCommentThreadCard: View {
                     .foregroundStyle(palette.textDim)
                 Spacer()
                 if let url = comment.htmlURL {
+                    if let onJumpToComment {
+                        Button("Jump to Comment") {
+                            onJumpToComment(url)
+                        }
+                        .buttonStyle(.plain)
+                        .font(.system(size: 10.5, weight: .medium))
+                        .foregroundStyle(palette.secondary)
+                        .help("Jump directly to this comment in Embedded Web View")
+                    }
                     Button {
                         onOpenInBrowser(url)
                     } label: {
@@ -465,7 +496,7 @@ private struct PRCommentThreadCard: View {
                             .foregroundStyle(palette.textDim)
                     }
                     .buttonStyle(.plain)
-                    .help("Open comment on GitHub")
+                    .help("Open comment in external browser")
                 }
             }
 

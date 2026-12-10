@@ -24,6 +24,8 @@ public struct WPREmbeddedWebView: View {
 
     /// Pull request whose GitHub web page is displayed in the embedded browser.
     public let pullRequest: PullRequest
+    /// Optional deep-link target URL (for example a specific review or comment anchor) to load instead of `pullRequest.htmlURL`.
+    public let requestedURL: URL?
     /// Optional human-readable label for the account owning this isolated cookie container.
     public let accountLabel: String?
     /// Preferred external browser configured for the owning account (used to label the handoff button).
@@ -38,24 +40,27 @@ public struct WPREmbeddedWebView: View {
     @State private var navigationTrigger = WebNavigationCommand()
     @State private var sessionEpoch: UUID = UUID()
 
-    /// Creates an embedded web inspector initialized at the pull request's HTML URL.
+    /// Creates an embedded web inspector initialized at `requestedURL` (or `pullRequest.htmlURL`).
     ///
     /// - Parameters:
     ///   - pullRequest: The pull request to load initially and reload whenever its ID changes.
+    ///   - requestedURL: Optional anchor URL (such as a specific review or comment) to jump directly to.
     ///   - accountLabel: Optional display label of the account whose isolated cookie store is active.
     ///   - preferredBrowser: External browser preference for the owning account; defaults to `.system`.
     ///   - onOpenInBrowser: Closure invoked with the active URL when opening in the external browser.
     public init(
         pullRequest: PullRequest,
+        requestedURL: URL? = nil,
         accountLabel: String? = nil,
         preferredBrowser: AccountBrowserPreference = .system,
         onOpenInBrowser: @escaping (URL) -> Void
     ) {
         self.pullRequest = pullRequest
+        self.requestedURL = requestedURL
         self.accountLabel = accountLabel
         self.preferredBrowser = preferredBrowser
         self.onOpenInBrowser = onOpenInBrowser
-        self._currentURL = State(initialValue: pullRequest.htmlURL)
+        self._currentURL = State(initialValue: requestedURL ?? pullRequest.htmlURL)
     }
 
     private var openButtonTitle: String {
@@ -149,7 +154,7 @@ public struct WPREmbeddedWebView: View {
             // Native WKWebView surface isolated per accountID cookie container
             WPRWebViewRepresentable(
                 accountID: pullRequest.accountID,
-                initialURL: pullRequest.htmlURL,
+                initialURL: requestedURL ?? pullRequest.htmlURL,
                 command: navigationTrigger,
                 currentURL: $currentURL,
                 canGoBack: $canGoBack,
@@ -159,8 +164,14 @@ public struct WPREmbeddedWebView: View {
             // Recreates the WKWebView with the target account's dedicated WKWebsiteDataStore whenever account changes.
             .id("\(pullRequest.accountID.uuidString)-\(sessionEpoch.uuidString)")
             .onChange(of: pullRequest.id) { _, _ in
-                currentURL = pullRequest.htmlURL
-                navigationTrigger = WebNavigationCommand(action: .load(pullRequest.htmlURL))
+                let destination = requestedURL ?? pullRequest.htmlURL
+                currentURL = destination
+                navigationTrigger = WebNavigationCommand(action: .load(destination))
+            }
+            .onChange(of: requestedURL) { _, newURL in
+                guard let newURL else { return }
+                currentURL = newURL
+                navigationTrigger = WebNavigationCommand(action: .load(newURL))
             }
 
             // Per-account cookie isolation & token safety footer
