@@ -7,6 +7,7 @@ import WPRanglerCore
 public enum WPRSettingsSection: String, CaseIterable, Identifiable {
     case general = "General"
     case appearance = "Appearance"
+    case notifications = "Notifications"
     case accounts = "Accounts"
     case repositories = "Repositories"
     case filters = "Saved Filters"
@@ -89,6 +90,8 @@ public struct WPRSettingsView: View {
                         generalPane(palette: palette)
                     case .appearance:
                         appearancePane(palette: palette)
+                    case .notifications:
+                        WPRNotificationsSettingsView(store: store)
                     case .accounts:
                         WPRAccountsSettingsView(store: store) {
                             isShowingAddAccount = true

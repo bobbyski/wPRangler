@@ -3,19 +3,19 @@
 
 *Tracks execution against [the Specification](SPEC.md) and [the Concept Paper](wPRangler-Concept-Paper.pdf). Every check cites its specification section and carries concrete test or build evidence before it is marked Done.*
 
-**Snapshot: Thursday 10 December 2026.** Phases 1–3 are complete with zero non-Apple dependencies, 16/16 Swift unit tests passing, and clean Swift 6 compilation across macOS 15+, iPadOS 18+, and iOS 18+.
+**Snapshot: Thursday 10 December 2026.** Phases 1–4 are complete with zero non-Apple dependencies, 21/21 Swift unit tests passing across 7 suites, and clean Swift 6 compilation across macOS 15+, iPadOS 18+, and iOS 18+.
 
 ---
 
 ## Dashboard
 
 ```
-Overall Progress  ██████████████████████░░░░░░░░░░   69%   (22 / 32 checks)
+Overall Progress  ████████████████████████████░░░░   88%   (28 / 32 checks)
 
 Phase 1 · Foundations & Auth       ██████████████████████████  100%  ✅ Complete
 Phase 2 · Sync & Filter Engine     ██████████████████████████  100%  ✅ Complete
 Phase 3 · Mac, iPad & iOS Views    ██████████████████████████  100%  ✅ Complete
-Phase 4 · Menu Bar & New-PR Alerts ░░░░░░░░░░░░░░░░░░░░░░░░░░    0%  ⏳ Pending
+Phase 4 · Menu Bar & New-PR Alerts ██████████████████████████  100%  ✅ Complete
 Phase 5 · Hardening & v1.0 Ship    ░░░░░░░░░░░░░░░░░░░░░░░░░░    0%  ⏳ Pending
 ```
 
@@ -26,7 +26,7 @@ Phase 5 · Hardening & v1.0 Ship    ░░░░░░░░░░░░░░�
 | 1 | Foundations & Auth | §1, §2, §3, §4.2, §6 | 7 / 7 | 100% | ✅ Complete |
 | 2 | Sync & Filter Engine | §2, §3, §4.1, §5 | 7 / 7 | 100% | ✅ Complete |
 | 3 | Mac, iPad & iOS Views | §6, §7 | 8 / 8 | 100% | ✅ Complete |
-| 4 | Menu Bar & New-PR Alerts | §5.1, §6 | 0 / 6 | 0% | ⏳ Pending |
+| 4 | Menu Bar & New-PR Alerts | §5.1, §6 | 6 / 6 | 100% | ✅ Complete |
 | 5 | Hardening & v1.0 Ship | §7, §8 | 0 / 4 | 0% | ⏳ Pending |
 
 **Denominator: 32 checks across five v1.0 phases**, listed in the phase tables below and nowhere else.
@@ -76,18 +76,18 @@ Phase 5 · Hardening & v1.0 Ship    ░░░░░░░░░░░░░░�
 
 ---
 
-## Phase 4 — Menu Bar & New-PR Alerts ⏳ 0%
+## Phase 4 — Menu Bar & New-PR Alerts ✅ 100%
 
 Native macOS Menu Bar icon & rich menu, background ETag auto-refresh scheduler, and Apple `UserNotifications` alerts when new PRs arrive.
 
 | # | Check | Spec | Status | Evidence |
 | --- | --- | --- | --- | --- |
-| 4.1 | `NewPRAlertDetector` pure diff engine (first-sync baseline suppression, PR ID deduplication, trigger matching) | §5.1 | ⏳ Pending | |
-| 4.2 | `PRNotificationService` (`UserNotifications` protocol + mock, notification click activates app & selects PR) | §5.1 | ⏳ Pending | |
-| 4.3 | Background auto-refresh scheduler respecting `autoRefreshIntervalSeconds` & ETag 304 caching | §4.1, §5.1 | ⏳ Pending | |
-| 4.4 | Rich macOS Menu Bar icon & menu (live badge, dual-queue PR list, Open in App / Browser, Sync Now, Mute Alerts) | §6 | ⏳ Pending | |
-| 4.5 | **GUI:** Settings › Notifications pane (enable alerts, trigger toggles, polling interval, Snooze, Test Notification) | §5.1, §6 | ⏳ Pending | |
-| 4.6 | Unit tests covering new-PR detection, initial-sync suppression, snooze/mute, and alert payload formatting | §5.1 | ⏳ Pending | |
+| 4.1 | `NewPRAlertDetector` pure diff engine (first-sync baseline suppression, PR ID deduplication, trigger matching) | §5.1 | ✅ Done | `NewPRAlertDetector.swift`; `NewPRAlertTests` (`initialBaselineSyncEmitsZeroAlerts`, `detectsConfiguredTriggersAndDeduplicates`) |
+| 4.2 | `PRNotificationService` (`UserNotifications` protocol + mock, notification click activates app & selects PR) | §5.1 | ✅ Done | `PRNotificationService.swift` (`UNUserNotificationCenter` + `InMemoryPRNotificationService`), `PRStore+Alerts.swift`; `storeSyncDeliversAlertsAndRoutesClick` |
+| 4.3 | Background auto-refresh scheduler respecting `autoRefreshIntervalSeconds` & ETag 304 caching | §4.1, §5.1 | ✅ Done | `PRAutoRefreshScheduler.swift`, `PRStore+Alerts.swift`; `NewPRAlertTests.autoRefreshSchedulerLifecycle` |
+| 4.4 | Rich macOS Menu Bar icon & menu (live badge, dual-queue PR list, Open in App / Browser, Sync Now, Mute Alerts) | §6 | ✅ Done | `WPRMenuBarMenuView.swift` & `wPRanglerApp.swift` (`MenuBarExtra` `.window` style); verified cleanly via `swiftc` macOS 15+ & iOS 18+ SDK checks |
+| 4.5 | **GUI:** Settings › Notifications pane (enable alerts, trigger toggles, polling interval, Snooze, Test Notification) | §5.1, §6 | ✅ Done | `WPRNotificationsSettingsView.swift` & `WPRSettingsView.swift`; compiled cleanly on macOS 15+ and iOS 18+ Simulator |
+| 4.6 | Unit tests covering new-PR detection, initial-sync suppression, snooze/mute, and alert payload formatting | §5.1 | ✅ Done | `NewPRAlertTests.swift` — 5/5 Phase 4 tests passing; 21/21 total tests passing across 7 suites in 0.097s |
 
 ---
 

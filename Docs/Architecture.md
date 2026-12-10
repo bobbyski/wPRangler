@@ -57,6 +57,7 @@
 - `Security` — hardware-backed Keychain storage for Personal Access Tokens
 - `WebKit` — embedded `WKWebView` PR inspection (strictly isolated from Keychain tokens)
 - `OSLog` — privacy-safe diagnostics with redacted credentials
+- `UserNotifications` — local macOS/iOS banners for newly opened Pull Requests with click-to-focus routing
 - `AppKit` / `UIKit` — minimal platform bridges (`WKWebView` representable, clipboard copy, browser handoff)
 
 ---
@@ -96,7 +97,7 @@ Keychain API tokens are attached only to `URLSession` requests matching the acco
 
 ## 5. Module Layout
 
-- `Sources/WPRanglerCore`: Platform-independent domain models, Keychain & dotfile scanners, GitHub REST v3 client, local JSON cache, deterministic filter engine, and `@Observable PRStore`.
-- `Sources/WPRanglerUI`: Universal SwiftUI views for macOS, iPadOS, and iOS (`WPRTheme`, adaptive split/stack shell, List & Grid views with disclosure triangles, Detail & Quick Review, Embedded `WKWebView`, Filter Popover, and Settings).
-- `Sources/wPRanglerApp`: Multiplatform `@main` SwiftUI app entry point, macOS Settings scene, macOS Menu Bar icon/menu (`MenuBarExtra`), and Apple `UserNotifications` new-PR alert routing (Phase 4).
-- `Tests/WPRanglerCoreTests`: Offline Swift Testing / XCTest unit test suite covering dotfile parsing, Keychain precedence, ETag caching, team matching, 7-axis filtering, Quick Review submission, and cache hygiene.
+- `Sources/WPRanglerCore`: Platform-independent domain models, Keychain & dotfile scanners, GitHub REST v3 client, local JSON cache, deterministic filter engine, `NewPRAlertDetector`, `PRNotificationService` (`UserNotifications`), `PRAutoRefreshScheduler`, and `@Observable PRStore`.
+- `Sources/WPRanglerUI`: Universal SwiftUI views for macOS, iPadOS, and iOS (`WPRTheme`, adaptive split/stack shell, List & Grid views with disclosure triangles, Detail & Quick Review, Embedded `WKWebView`, Filter Popover, Settings including Notifications, and macOS Menu Bar popover).
+- `Sources/wPRanglerApp`: Multiplatform `@main` SwiftUI app entry point, macOS Settings scene, macOS Menu Bar icon/menu (`MenuBarExtra`), and Apple `UserNotifications` new-PR alert routing.
+- `Tests/WPRanglerCoreTests`: Offline Swift Testing unit test suite covering dotfile parsing, Keychain precedence, ETag caching, team matching, 7-axis filtering, Quick Review submission, cache hygiene, baseline-safe new-PR alert detection, snooze/mute, click routing, and background auto-refresh.

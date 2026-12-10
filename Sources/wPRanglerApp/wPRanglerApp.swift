@@ -1,5 +1,8 @@
 // SPDX-License-Identifier: MIT
 
+#if os(macOS)
+import AppKit
+#endif
 import SwiftUI
 import WPRanglerCore
 import WPRanglerUI
@@ -9,14 +12,24 @@ import WPRanglerUI
 /// Built strictly on Apple first-party frameworks with zero external dependencies.
 @main
 struct wPRanglerApp: App {
+    private static let mainWindowID = "main"
+
     @State private var store = PRStore()
+    @State private var hasConfiguredLifecycle = false
+    @Environment(\.openWindow) private var openWindow
+    #if os(macOS)
+    @Environment(\.openSettings) private var openSettings
+    #endif
 
     var body: some Scene {
-        WindowGroup {
+        WindowGroup(id: Self.mainWindowID) {
             WPRRootView(store: store)
                 #if os(macOS)
                 .frame(minWidth: 880, minHeight: 560)
                 #endif
+                .task {
+                    configureAppLifecycle()
+                }
         }
         #if os(macOS)
         .windowStyle(.hiddenTitleBar)
@@ -63,31 +76,54 @@ struct wPRanglerApp: App {
                 set: { store.preferences.showMenuBarBadge = $0; store.persistState() }
             )
         ) {
-            VStack(alignment: .leading, spacing: 6) {
-                Text("wPRangler · \(store.needsMyApprovalCount) awaiting approval")
-                    .font(.headline)
-                Divider()
-                ForEach(store.baselineQueues.needsMyApproval.prefix(6)) { item in
-                    Button("#\(item.pullRequest.number) \(item.pullRequest.title)") {
-                        WPRPlatformBridge.openInDefaultBrowser(item.pullRequest.htmlURL)
-                    }
+            WPRMenuBarMenuView(
+                store: store,
+                onOpenMainWindow: {
+                    activateMainWindow()
+                },
+                onFocusPullRequest: { prID in
+                    store.focusPullRequest(id: prID)
+                    activateMainWindow()
+                },
+                onOpenSettings: {
+                    NSApplication.shared.activate(ignoringOtherApps: true)
+                    openSettings()
                 }
-                if store.baselineQueues.needsMyApproval.isEmpty {
-                    Text("No PRs awaiting your approval")
-                        .foregroundStyle(.secondary)
-                }
-                Divider()
-                Button("Sync Now") {
-                    Task { await store.syncAll() }
-                }
+            )
+            .task {
+                configureAppLifecycle()
             }
         } label: {
             HStack(spacing: 3) {
-                Image(systemName: "arrow.triangle.pull")
+                Image(systemName: store.areAlertsMuted ? "bell.slash" : "arrow.triangle.pull")
                 if store.needsMyApprovalCount > 0 {
                     Text("\(store.needsMyApprovalCount)")
+                        .monospacedDigit()
                 }
             }
+            .accessibilityLabel("wPRangler: \(store.needsMyApprovalCount) pull requests awaiting approval")
+        }
+        .menuBarExtraStyle(.window)
+        #endif
+    }
+
+    private func configureAppLifecycle() {
+        guard !hasConfiguredLifecycle else { return }
+        hasConfiguredLifecycle = true
+        store.onFocusPullRequest = { _ in
+            activateMainWindow()
+        }
+        store.startAutoRefresh()
+        Task {
+            await store.refreshNotificationAuthorizationStatus()
+        }
+    }
+
+    private func activateMainWindow() {
+        #if os(macOS)
+        NSApplication.shared.activate(ignoringOtherApps: true)
+        if NSApplication.shared.windows.first(where: { $0.isVisible && $0.canBecomeMain }) == nil {
+            openWindow(id: Self.mainWindowID)
         }
         #endif
     }
