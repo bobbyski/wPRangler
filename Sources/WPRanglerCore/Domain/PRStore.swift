@@ -53,6 +53,14 @@ public final class PRStore {
     public var lastErrorMessage: String?
     /// True when viewing loaded sample/demo PRs before adding real accounts.
     public var isDemoMode: Bool = false
+    /// Repositories whose initial baseline sync has completed (suppresses first-sync alert floods).
+    public var baselinedRepositoryIDs: Set<UUID> = []
+    /// Current Apple `UserNotifications` authorization status.
+    public var notificationAuthorizationStatus: PRNotificationAuthorizationStatus = .notDetermined
+    /// Most recent new-PR alerts emitted during sync passes (newest first).
+    public var recentAlerts: [NewPRAlert] = []
+    /// Optional app-layer hook invoked when a notification or menu bar action focuses a PR.
+    public var onFocusPullRequest: (@MainActor (String) -> Void)?
 
     // MARK: - Dependencies
 
@@ -61,6 +69,9 @@ public final class PRStore {
     private let syncService: PRSyncService
     private let cacheStore: LocalCacheStoreProtocol
     private let filterEngine: PRFilterEngine
+    internal let alertDetector: NewPRAlertDetector
+    internal let notificationService: PRNotificationServiceProtocol
+    internal let autoRefreshScheduler: PRAutoRefreshScheduler
     private let logger = Logger(subsystem: "com.wprangler.app", category: "PRStore")
 
     /// Creates a `PRStore` with injectable adapters for production or deterministic tests.
@@ -69,6 +80,9 @@ public final class PRStore {
         apiClient: GitHubAPIClientProtocol = URLSessionGitHubAPIClient(),
         cacheStore: LocalCacheStoreProtocol = LocalCacheStore(),
         filterEngine: PRFilterEngine = PRFilterEngine(),
+        alertDetector: NewPRAlertDetector = NewPRAlertDetector(),
+        notificationService: PRNotificationServiceProtocol = UserNotificationCenterService(),
+        autoRefreshScheduler: PRAutoRefreshScheduler = PRAutoRefreshScheduler(),
         loadInitialState: Bool = true
     ) {
         self.accountCoordinator = accountCoordinator
@@ -76,6 +90,15 @@ public final class PRStore {
         self.syncService = PRSyncService(accountCoordinator: accountCoordinator, apiClient: apiClient)
         self.cacheStore = cacheStore
         self.filterEngine = filterEngine
+        self.alertDetector = alertDetector
+        self.notificationService = notificationService
+        self.autoRefreshScheduler = autoRefreshScheduler
+
+        self.notificationService.installNotificationClickHandler { [weak self] pullRequestID in
+            Task { @MainActor [weak self] in
+                self?.focusPullRequest(id: pullRequestID)
+            }
+        }
 
         if loadInitialState {
             loadFromDisk()
@@ -139,6 +162,7 @@ public final class PRStore {
             teamMemberships = snapshot.teamMemberships
             savedFilters = snapshot.savedFilters
             preferences = snapshot.preferences
+            baselinedRepositoryIDs = snapshot.baselinedRepositoryIDs
             refreshDotfileDiscovery()
             if selectedPRID == nil {
                 selectedPRID = evaluatedQueues.allMatching.first?.id
@@ -158,7 +182,8 @@ public final class PRStore {
             pullRequests: pullRequests,
             teamMemberships: teamMemberships,
             savedFilters: savedFilters,
-            preferences: preferences
+            preferences: preferences,
+            baselinedRepositoryIDs: baselinedRepositoryIDs
         )
         do {
             try cacheStore.save(snapshot)
@@ -280,6 +305,7 @@ public final class PRStore {
         let removedRepoIDs = Set(watchedRepositories.filter { $0.accountID == account.id }.map(\.id))
         watchedRepositories.removeAll { $0.accountID == account.id }
         pullRequests.removeAll { removedRepoIDs.contains($0.repositoryID) }
+        baselinedRepositoryIDs.subtract(removedRepoIDs)
         teamMemberships.removeAll { $0.accountID == account.id }
         persistState()
     }
@@ -332,6 +358,7 @@ public final class PRStore {
     public func removeWatchedRepository(_ repo: WatchedRepository) {
         watchedRepositories.removeAll { $0.id == repo.id }
         pullRequests.removeAll { $0.repositoryID == repo.id }
+        baselinedRepositoryIDs.remove(repo.id)
         filterSpec.repositoryIDs.remove(repo.id)
         persistState()
     }
@@ -379,11 +406,15 @@ public final class PRStore {
             }
         }
 
+        let previousPullRequests = pullRequests
+        let priorBaselinedRepoIDs = baselinedRepositoryIDs
+
         var updatedPRsByRepo = Dictionary(grouping: pullRequests, by: \.repositoryID)
         var notModifiedCount = 0
 
         for repoUpdate in outcome.repoUpdates {
             updateRepoSyncMetadata(repoUpdate.repositoryID, etag: repoUpdate.etag, syncedAt: repoUpdate.syncedAt)
+            baselinedRepositoryIDs.insert(repoUpdate.repositoryID)
             if repoUpdate.wasNotModified {
                 notModifiedCount += 1
             } else if let freshPRs = repoUpdate.pullRequests {
@@ -404,6 +435,11 @@ public final class PRStore {
         let cacheNote = notModifiedCount > 0 ? " · \(notModifiedCount) cached (304)" : ""
         statusMessage = "Synced \(watchedRepositories.count) repos\(cacheNote)"
         persistState()
+
+        await evaluateAndDeliverNewPRAlerts(
+            previousPullRequests: previousPullRequests,
+            priorBaselinedRepoIDs: priorBaselinedRepoIDs
+        )
     }
 
     /// Loads changed file statistics for a selected pull request on demand.

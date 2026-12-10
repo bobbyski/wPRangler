@@ -18,6 +18,8 @@ public struct LocalCacheSnapshot: Codable, Sendable, Equatable {
     public var savedFilters: [SavedFilter]
     /// Non-secret application preferences (with `discoverHomeDirectoryTokens == false` by default).
     public var preferences: AppPreferences
+    /// Repository IDs whose initial baseline sync has completed (suppresses first-sync alert floods).
+    public var baselinedRepositoryIDs: Set<UUID>
 
     public static let empty = LocalCacheSnapshot(
         keychainAccounts: [],
@@ -25,7 +27,8 @@ public struct LocalCacheSnapshot: Codable, Sendable, Equatable {
         pullRequests: [],
         teamMemberships: [],
         savedFilters: [],
-        preferences: .default
+        preferences: .default,
+        baselinedRepositoryIDs: []
     )
 
     public init(
@@ -34,7 +37,8 @@ public struct LocalCacheSnapshot: Codable, Sendable, Equatable {
         pullRequests: [PullRequest],
         teamMemberships: [TeamMembership],
         savedFilters: [SavedFilter],
-        preferences: AppPreferences
+        preferences: AppPreferences,
+        baselinedRepositoryIDs: Set<UUID> = []
     ) {
         self.keychainAccounts = keychainAccounts
         self.watchedRepositories = watchedRepositories
@@ -42,6 +46,38 @@ public struct LocalCacheSnapshot: Codable, Sendable, Equatable {
         self.teamMemberships = teamMemberships
         self.savedFilters = savedFilters
         self.preferences = preferences
+        self.baselinedRepositoryIDs = baselinedRepositoryIDs
+    }
+
+    private enum CodingKeys: String, CodingKey {
+        case keychainAccounts
+        case watchedRepositories
+        case pullRequests
+        case teamMemberships
+        case savedFilters
+        case preferences
+        case baselinedRepositoryIDs
+    }
+
+    /// Resilient decoder supporting pre-Phase-4 cache files that did not store `baselinedRepositoryIDs`.
+    public init(from decoder: Decoder) throws {
+        let container = try decoder.container(keyedBy: CodingKeys.self)
+        let accounts = try container.decodeIfPresent([GitHubAccount].self, forKey: .keychainAccounts) ?? []
+        let repos = try container.decodeIfPresent([WatchedRepository].self, forKey: .watchedRepositories) ?? []
+        let prs = try container.decodeIfPresent([PullRequest].self, forKey: .pullRequests) ?? []
+        let teams = try container.decodeIfPresent([TeamMembership].self, forKey: .teamMemberships) ?? []
+        let filters = try container.decodeIfPresent([SavedFilter].self, forKey: .savedFilters) ?? []
+        let prefs = try container.decodeIfPresent(AppPreferences.self, forKey: .preferences) ?? .default
+        let baselined = try container.decodeIfPresent(Set<UUID>.self, forKey: .baselinedRepositoryIDs)
+            ?? Set(repos.compactMap { $0.lastSyncedAt != nil ? $0.id : nil })
+
+        self.keychainAccounts = accounts
+        self.watchedRepositories = repos
+        self.pullRequests = prs
+        self.teamMemberships = teams
+        self.savedFilters = filters
+        self.preferences = prefs
+        self.baselinedRepositoryIDs = baselined
     }
 }
 
