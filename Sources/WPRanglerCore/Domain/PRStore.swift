@@ -65,18 +65,22 @@ public final class PRStore {
     /// Optional app-layer hook invoked when a notification or menu bar action focuses a PR.
     @ObservationIgnored
     public var onFocusPullRequest: (@MainActor (String) -> Void)?
+    /// Loaded comment threads (review threads with resolved state + conversation comments) keyed by PR ID.
+    public var commentThreadsByPRID: [String: [PRCommentThread]] = [:]
+    /// Pull request IDs currently fetching comment threads from GitHub.
+    public var loadingCommentPRIDs: Set<String> = []
 
     // MARK: - Dependencies
 
-    private let accountCoordinator: AccountCoordinator
-    private let apiClient: GitHubAPIClientProtocol
+    internal let accountCoordinator: AccountCoordinator
+    internal let apiClient: GitHubAPIClientProtocol
     private let syncService: PRSyncService
     private let cacheStore: LocalCacheStoreProtocol
     private let filterEngine: PRFilterEngine
     internal let alertDetector: NewPRAlertDetector
     internal let notificationService: PRNotificationServiceProtocol
     internal let autoRefreshScheduler: PRAutoRefreshScheduler
-    private let logger = Logger(subsystem: "com.wprangler.app", category: "PRStore")
+    internal let logger = Logger(subsystem: "com.wprangler.app", category: "PRStore")
 
     /// Creates a `PRStore` with injectable adapters for production or deterministic tests.
     ///
@@ -216,6 +220,7 @@ public final class PRStore {
         watchedRepositories = bundle.repositories
         teamMemberships = bundle.teams
         pullRequests = bundle.pullRequests
+        commentThreadsByPRID = bundle.commentThreadsByPRID
         filterSpec = .default
         selectedPRID = evaluatedQueues.needsMyApproval.first?.id
         lastSyncedAt = Date()
@@ -230,6 +235,7 @@ public final class PRStore {
         watchedRepositories = []
         teamMemberships = []
         pullRequests = []
+        commentThreadsByPRID = [:]
         selectedPRID = nil
         loadFromDisk()
         statusMessage = "Ready"

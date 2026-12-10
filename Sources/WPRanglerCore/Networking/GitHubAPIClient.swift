@@ -86,6 +86,128 @@ public protocol GitHubAPIClientProtocol: Sendable {
         account: GitHubAccount,
         token: String
     ) async throws -> PRReview
+
+    /// Loads pull request conversation comments and inline review threads (with resolved state).
+    ///
+    /// - Parameters:
+    ///   - pullRequest: Pull request whose comment threads should be fetched.
+    ///   - account: Account owning `pullRequest`.
+    ///   - token: Personal Access Token for `account`.
+    /// - Returns: Ordered ``PRCommentThread`` items combining review threads and conversation comments.
+    /// - Throws: ``GitHubAPIError`` or a transport/decoding error on failure.
+    func fetchCommentThreads(
+        for pullRequest: PullRequest,
+        account: GitHubAccount,
+        token: String
+    ) async throws -> [PRCommentThread]
+
+    /// Posts a new top-level conversation comment on a pull request.
+    ///
+    /// - Parameters:
+    ///   - pullRequest: Target pull request.
+    ///   - body: Markdown comment text to publish.
+    ///   - account: Account authoring the comment.
+    ///   - token: Personal Access Token for `account`.
+    /// - Returns: A new conversation ``PRCommentThread`` representing the posted comment.
+    /// - Throws: ``GitHubAPIError`` or a transport/decoding error on failure.
+    func postIssueComment(
+        for pullRequest: PullRequest,
+        body: String,
+        account: GitHubAccount,
+        token: String
+    ) async throws -> PRCommentThread
+
+    /// Posts a reply to an existing inline code review thread.
+    ///
+    /// - Parameters:
+    ///   - pullRequest: Target pull request.
+    ///   - thread: Review thread receiving the reply.
+    ///   - body: Markdown reply text.
+    ///   - account: Account authoring the reply.
+    ///   - token: Personal Access Token for `account`.
+    /// - Returns: The newly created ``PRCommentItem``.
+    /// - Throws: ``GitHubAPIError`` or a transport/decoding error on failure.
+    func replyToReviewThread(
+        for pullRequest: PullRequest,
+        thread: PRCommentThread,
+        body: String,
+        account: GitHubAccount,
+        token: String
+    ) async throws -> PRCommentItem
+
+    /// Marks an inline review thread resolved or unresolved via GitHub GraphQL.
+    ///
+    /// - Parameters:
+    ///   - threadID: GraphQL node identifier of the review thread.
+    ///   - resolved: `true` to resolve the thread; `false` to reopen it.
+    ///   - account: Account performing the mutation.
+    ///   - token: Personal Access Token for `account`.
+    /// - Returns: Confirmed resolution state returned by GitHub.
+    /// - Throws: ``GitHubAPIError`` or a transport/decoding error on failure.
+    func setReviewThreadResolved(
+        threadID: String,
+        resolved: Bool,
+        account: GitHubAccount,
+        token: String
+    ) async throws -> Bool
+}
+
+public extension GitHubAPIClientProtocol {
+    /// Default empty implementation for test doubles that do not exercise comment threads.
+    func fetchCommentThreads(
+        for pullRequest: PullRequest,
+        account: GitHubAccount,
+        token: String
+    ) async throws -> [PRCommentThread] {
+        []
+    }
+
+    /// Default stub implementation for test doubles that do not exercise comment posting.
+    func postIssueComment(
+        for pullRequest: PullRequest,
+        body: String,
+        account: GitHubAccount,
+        token: String
+    ) async throws -> PRCommentThread {
+        PRCommentThread(
+            id: "stub-\(UUID().uuidString)",
+            kind: .conversation,
+            comments: [
+                PRCommentItem(
+                    id: UUID().uuidString,
+                    authorLogin: account.login,
+                    body: body,
+                    createdAt: Date()
+                )
+            ]
+        )
+    }
+
+    /// Default stub implementation for test doubles that do not exercise thread replies.
+    func replyToReviewThread(
+        for pullRequest: PullRequest,
+        thread: PRCommentThread,
+        body: String,
+        account: GitHubAccount,
+        token: String
+    ) async throws -> PRCommentItem {
+        PRCommentItem(
+            id: UUID().uuidString,
+            authorLogin: account.login,
+            body: body,
+            createdAt: Date()
+        )
+    }
+
+    /// Default stub implementation for test doubles that do not exercise thread resolution.
+    func setReviewThreadResolved(
+        threadID: String,
+        resolved: Bool,
+        account: GitHubAccount,
+        token: String
+    ) async throws -> Bool {
+        resolved
+    }
 }
 
 /// First-party `URLSession` GitHub REST v3 client supporting `github.com` and GitHub Enterprise Server.
@@ -439,7 +561,7 @@ public final class URLSessionGitHubAPIClient: GitHubAPIClientProtocol, Sendable 
 
     /// Builds a GitHub REST v3 `URLRequest` with pinned API version (`2022-11-28`), bearer auth
     /// scoped strictly to `baseURL`, and optional conditional `If-None-Match` header.
-    private func makeRequest(
+    internal func makeRequest(
         baseURL: URL,
         path: String,
         method: String = "GET",
@@ -481,7 +603,7 @@ public final class URLSessionGitHubAPIClient: GitHubAPIClientProtocol, Sendable 
     }
 
     /// Executes `request` and validates that the HTTP status code falls within `200...299`.
-    private func perform(request: URLRequest, host: String) async throws -> (Data, HTTPURLResponse) {
+    internal func perform(request: URLRequest, host: String) async throws -> (Data, HTTPURLResponse) {
         let (data, http) = try await rawPerform(request: request)
         try validateHTTPStatus(http, data: data, host: host)
         return (data, http)
@@ -525,7 +647,7 @@ public final class URLSessionGitHubAPIClient: GitHubAPIClientProtocol, Sendable 
     }
 
     /// Decodes an ISO-8601 JSON payload into `type`, wrapping decoding errors in ``GitHubAPIError/decodingFailed(_:)``.
-    private func decode<T: Decodable>(_ type: T.Type, from data: Data) throws -> T {
+    internal func decode<T: Decodable>(_ type: T.Type, from data: Data) throws -> T {
         let decoder = JSONDecoder()
         decoder.dateDecodingStrategy = .iso8601
         do {

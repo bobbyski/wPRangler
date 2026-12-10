@@ -7,6 +7,8 @@ import WPRanglerCore
 public enum PRDetailTab: String, CaseIterable, Identifiable, Sendable {
     /// Pull request summary, reviewers, labels, submitted reviews, and quick review composer.
     case overview
+    /// Inline review threads (with Hide Resolved filter and reply/resolve controls) and conversation comments.
+    case comments
     /// List of CI check runs for the head commit.
     case checks
     /// Summary list of changed files with line counts and status indicators.
@@ -21,6 +23,7 @@ public enum PRDetailTab: String, CaseIterable, Identifiable, Sendable {
     public var title: String {
         switch self {
         case .overview: return "Overview"
+        case .comments: return "Comments"
         case .checks: return "Checks"
         case .files: return "Files"
         case .webView: return "Embedded Web View"
@@ -112,37 +115,46 @@ public struct WPRPRDetailView: View {
             .padding(.bottom, 8)
 
             // Freebird .words tab bar (2pt ember underline on active tab)
-            HStack(spacing: 18) {
-                ForEach(PRDetailTab.allCases) { tab in
-                    let isSelected = (activeTab == tab)
-                    Button {
-                        activeTab = tab
-                    } label: {
-                        HStack(spacing: 5) {
-                            Text(tab.title)
-                                .font(.system(size: 12.5, weight: isSelected ? .semibold : .regular))
-                                .foregroundStyle(isSelected ? palette.text : palette.textSecondary)
-                                .lineLimit(1)
-                            if tab == .checks && !pr.checkRuns.isEmpty {
-                                WPRChip("\(pr.passingCheckCount)/\(pr.checkRuns.count)", tone: pr.ciStatus == .failing ? .bad : (pr.ciStatus == .passing ? .ok : .warn))
-                            } else if tab == .files && pr.changedFileCount > 0 {
-                                WPRChip("\(pr.changedFileCount)", tone: .neutral)
+            ScrollView(.horizontal, showsIndicators: false) {
+                HStack(spacing: 14) {
+                    ForEach(PRDetailTab.allCases) { tab in
+                        let isSelected = (activeTab == tab)
+                        Button {
+                            activeTab = tab
+                        } label: {
+                            HStack(spacing: 5) {
+                                Text(tab.title)
+                                    .font(.system(size: 12.5, weight: isSelected ? .semibold : .regular))
+                                    .foregroundStyle(isSelected ? palette.text : palette.textSecondary)
+                                    .lineLimit(1)
+                                if tab == .comments {
+                                    let unresolved = store.unresolvedReviewThreadCount(for: pr.id)
+                                    let total = store.commentThreads(for: pr.id).count
+                                    if unresolved > 0 {
+                                        WPRChip("\(unresolved)", tone: .warn)
+                                    } else if total > 0 {
+                                        WPRChip("\(total)", tone: .neutral)
+                                    }
+                                } else if tab == .checks && !pr.checkRuns.isEmpty {
+                                    WPRChip("\(pr.passingCheckCount)/\(pr.checkRuns.count)", tone: pr.ciStatus == .failing ? .bad : (pr.ciStatus == .passing ? .ok : .warn))
+                                } else if tab == .files && pr.changedFileCount > 0 {
+                                    WPRChip("\(pr.changedFileCount)", tone: .neutral)
+                                }
+                            }
+                            .padding(.vertical, 7)
+                            .overlay(alignment: .bottom) {
+                                if isSelected {
+                                    Rectangle()
+                                        .fill(palette.accent)
+                                        .frame(height: 2)
+                                }
                             }
                         }
-                        .padding(.vertical, 7)
-                        .overlay(alignment: .bottom) {
-                            if isSelected {
-                                Rectangle()
-                                    .fill(palette.accent)
-                                    .frame(height: 2)
-                            }
-                        }
+                        .buttonStyle(.plain)
                     }
-                    .buttonStyle(.plain)
                 }
-                Spacer()
+                .padding(.horizontal, 16)
             }
-            .padding(.horizontal, 16)
             .background(palette.bar)
             .overlay(alignment: .bottom) {
                 Rectangle().fill(palette.lineStrong).frame(height: 1)
@@ -152,6 +164,8 @@ public struct WPRPRDetailView: View {
             switch activeTab {
             case .overview:
                 overviewContent(palette: palette)
+            case .comments:
+                WPRPRCommentsView(store: store, pullRequest: pr, onOpenInBrowser: onOpenInBrowser)
             case .checks:
                 checksContent(palette: palette)
             case .files:
@@ -161,7 +175,9 @@ public struct WPRPRDetailView: View {
             }
         }
         .task(id: pr.id) {
-            await store.loadChangedFilesIfNeeded(for: pr)
+            async let files: Void = store.loadChangedFilesIfNeeded(for: pr)
+            async let comments: Void = store.loadCommentThreads(for: pr)
+            _ = await (files, comments)
         }
     }
 
