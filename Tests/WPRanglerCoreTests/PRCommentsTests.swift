@@ -415,4 +415,102 @@ struct PRCommentsTests {
         #expect(capturedRequests[2].method == "PATCH")
         #expect(capturedRequests[2].path == "/repos/bobbyski/wPRangler/issues/comments/901")
     }
+
+    @Test("MarkdownBlockParser parses embedded HTML details, tables, lists, pre/code, images, and inline tags")
+    func parsesEmbeddedHTMLBlocksAndInlineTags() {
+        let source = """
+        <!-- BUGBOT_REVIEW -->
+        <h2 align="center">Bot <b>Summary</b></h2>
+        <p>Use <kbd>Cmd</kbd> + <code>K</code> or <a href="https://example.com/docs"><b>Read Docs</b></a>.<br/>Preserve `<span>literal</span>` &amp; &#x2705;.</p>
+
+        <details open>
+        <summary>Additional Details &amp; Trace</summary>
+
+        ### Root Cause
+        <ul>
+          <li>First <em>critical</em> check</li>
+          <li>Second <del>legacy</del> item</li>
+        </ul>
+
+        </details>
+
+        <table>
+          <thead>
+            <tr><th>File</th><th>Status</th></tr>
+          </thead>
+          <tbody>
+            <tr><td><code>Auth.swift</code></td><td><b>Fixed</b></td></tr>
+          </tbody>
+        </table>
+
+        <pre><code>let items: Array&lt;String&gt; = ["a &amp; b"]</code></pre>
+
+        <blockquote>Quoted <i>HTML</i> note</blockquote>
+        <hr />
+        <p align="center"><a href="https://example.com/pr"><img src="https://example.com/shot.png" alt="Preview Screenshot"></a></p>
+
+        <p><a href="https://cursor.com/open"><picture>
+          <source media="(prefers-color-scheme: dark)" srcset="https://cursor.com/dark.svg">
+          <img alt="Fix in Cursor" src="https://cursor.com/light.svg">
+        </picture></a>&nbsp;<a href="https://cursor.com/web"><picture>
+          <img alt="Fix in Web" src="https://cursor.com/web.svg">
+        </picture></a></p>
+        """
+
+        let blocks = MarkdownBlockParser.parse(source)
+        #expect(blocks == [
+            .heading(level: 2, text: "Bot **Summary**"),
+            .paragraph("Use `Cmd` + `K` or [**Read Docs**](https://example.com/docs).\nPreserve `<span>literal</span>` & ✅."),
+            .details(
+                summary: "Additional Details & Trace",
+                isOpenByDefault: true,
+                children: [
+                    .heading(level: 3, text: "Root Cause"),
+                    .bulletItem(text: "First *critical* check"),
+                    .bulletItem(text: "Second ~~legacy~~ item")
+                ]
+            ),
+            .table(
+                headers: ["File", "Status"],
+                rows: [["`Auth.swift`", "**Fixed**"]]
+            ),
+            .codeBlock(language: nil, code: #"let items: Array<String> = ["a & b"]"#),
+            .blockquote("Quoted *HTML* note"),
+            .horizontalRule,
+            .image(
+                url: URL(string: "https://example.com/shot.png")!,
+                alt: "Preview Screenshot",
+                linkURL: URL(string: "https://example.com/pr")!
+            ),
+            .paragraph("[Fix in Cursor](https://cursor.com/open) [Fix in Web](https://cursor.com/web)")
+        ])
+    }
+
+    @Test("MarkdownBlockParser parses GFM pipe tables and standalone Markdown images")
+    func parsesGFMPipeTablesAndMarkdownImages() {
+        let source = """
+        | Check | Result |
+        | :--- | ---: |
+        | Unit Tests | **Pass** |
+        | Lint | `0 warnings` |
+
+        [![Build Badge](https://example.com/badge.png)](https://example.com/ci)
+        """
+
+        let blocks = MarkdownBlockParser.parse(source)
+        #expect(blocks == [
+            .table(
+                headers: ["Check", "Result"],
+                rows: [
+                    ["Unit Tests", "**Pass**"],
+                    ["Lint", "`0 warnings`"]
+                ]
+            ),
+            .image(
+                url: URL(string: "https://example.com/badge.png")!,
+                alt: "Build Badge",
+                linkURL: URL(string: "https://example.com/ci")!
+            )
+        ])
+    }
 }
