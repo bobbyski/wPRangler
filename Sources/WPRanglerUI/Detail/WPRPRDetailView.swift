@@ -11,7 +11,7 @@ public enum PRDetailTab: String, CaseIterable, Identifiable, Sendable {
     case comments
     /// List of CI check runs for the head commit.
     case checks
-    /// Summary list of changed files with line counts and status indicators.
+    /// Accordion changed files diff viewer with inline/side-by-side mode, context selector, and inline comments.
     case files
     /// Embedded `WKWebView` rendering the pull request directly on GitHub.
     case webView
@@ -181,7 +181,13 @@ public struct WPRPRDetailView: View {
             case .checks:
                 checksContent(palette: palette)
             case .files:
-                filesContent(palette: palette)
+                WPRPRFilesView(
+                    store: store,
+                    pullRequest: pr,
+                    onJumpToComment: { jumpToURL($0) },
+                    onOpenInBrowser: onOpenInBrowser,
+                    onOpenEmbeddedWeb: { activeTab = .webView }
+                )
             case .webView:
                 let account = store.allAccounts.first(where: { $0.id == pr.accountID })
                 WPREmbeddedWebView(
@@ -395,72 +401,6 @@ public struct WPRPRDetailView: View {
             }
         }
         .background(palette.surfaceOpaque)
-    }
-
-    /// Builds the Files tab showing the v1 changed-file summary and a shortcut into the embedded web diff view.
-    private func filesContent(palette: WPRPalette) -> some View {
-        VStack(spacing: 0) {
-            // Notice strip pointing to Embedded Web View for full v1 diff reading
-            HStack(spacing: 8) {
-                Circle().fill(palette.info).frame(width: 7, height: 7)
-                Text("v1 lists changed files here. Open Embedded Web View for full inline diffs and line comments (native diffs arrive in v2).")
-                    .font(WPRMetrics.secondaryFont)
-                    .foregroundStyle(palette.textSecondary)
-                Spacer()
-                Button("Open Files in Web View") {
-                    activeTab = .webView
-                }
-                .buttonStyle(WPRGlassButtonStyle(compact: true))
-            }
-            .padding(.horizontal, 14)
-            .padding(.vertical, 8)
-            .background(palette.infoWash)
-            .overlay(alignment: .bottom) {
-                Rectangle().fill(palette.lineStrong).frame(height: 1)
-            }
-
-            ScrollView {
-                VStack(spacing: 0) {
-                    if pr.changedFiles.isEmpty {
-                        Text(verbatim: "\(pr.changedFileCount) file(s) changed (+\(pr.additions) −\(pr.deletions)). Switch to Embedded Web View to inspect the diff.")
-                            .font(WPRMetrics.secondaryFont)
-                            .foregroundStyle(palette.textDim)
-                            .padding(16)
-                    } else {
-                        ForEach(pr.changedFiles) { file in
-                            HStack(spacing: 10) {
-                                Text(file.filename)
-                                    .font(WPRMetrics.monoSmallFont)
-                                    .foregroundStyle(palette.text)
-                                    .lineLimit(1)
-                                    .truncationMode(.middle)
-                                Spacer()
-                                Text(verbatim: "+\(file.additions)")
-                                    .font(WPRMetrics.monoSmallFont)
-                                    .foregroundStyle(palette.ok)
-                                Text(verbatim: "−\(file.deletions)")
-                                    .font(WPRMetrics.monoSmallFont)
-                                    .foregroundStyle(palette.bad)
-                                Text(file.statusLetter)
-                                    .font(.system(size: 11, weight: .bold, design: .monospaced))
-                                    .foregroundStyle(
-                                        file.statusLetter == "A" ? palette.ok :
-                                        (file.statusLetter == "D" ? palette.bad : palette.info)
-                                    )
-                                    .frame(width: 16)
-                            }
-                            .padding(.horizontal, 16)
-                            .padding(.vertical, 8)
-                            .background(palette.surfaceOpaque)
-                            .overlay(alignment: .bottom) {
-                                Rectangle().fill(palette.line).frame(height: 1)
-                            }
-                        }
-                    }
-                }
-            }
-            .background(palette.surfaceOpaque)
-        }
     }
 }
 

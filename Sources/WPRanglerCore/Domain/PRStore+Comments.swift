@@ -275,4 +275,143 @@ extension PRStore {
         }
         statusMessage = "Comment updated on \(pullRequest.displayNumber)"
     }
+
+    /// Returns all inline code review threads matching repository-relative `path` on `pullRequestID`.
+    ///
+    /// - Parameters:
+    ///   - pullRequestID: Stable pull request identifier.
+    ///   - path: Repository-relative file path.
+    /// - Returns: Matching `.reviewThread` entries ordered by line number, then newest activity.
+    public func reviewThreads(for pullRequestID: String, path: String) -> [PRCommentThread] {
+        commentThreads(for: pullRequestID)
+            .filter { $0.kind == .reviewThread && $0.path == path }
+            .sorted { lhs, rhs in
+                if (lhs.line ?? Int.max) != (rhs.line ?? Int.max) {
+                    return (lhs.line ?? Int.max) < (rhs.line ?? Int.max)
+                }
+                return lhs.latestActivityAt < rhs.latestActivityAt
+            }
+    }
+
+    /// Posts a new inline diff review comment anchored to `path`, `line`, and `side`.
+    ///
+    /// - Parameters:
+    ///   - pullRequest: Target pull request.
+    ///   - path: Repository-relative file path.
+    ///   - line: 1-based line number in the diff.
+    ///   - side: Diff side (`LEFT` for base/deletions, `RIGHT` for head/additions/context).
+    ///   - body: Markdown comment text.
+    /// - Throws: ``GitHubAPIError`` if credentials are missing or GitHub rejects the comment.
+    public func postInlineReviewComment(
+        for pullRequest: PullRequest,
+        path: String,
+        line: Int,
+        side: PRDiffSide,
+        body: String
+    ) async throws {
+        let trimmed = body.trimmingCharacters(in: .whitespacesAndNewlines)
+        guard !trimmed.isEmpty else { return }
+
+        guard let account = allAccounts.first(where: { $0.id == pullRequest.accountID }) else {
+            throw GitHubAPIError.missingToken(accountLabel: "Unknown Account")
+        }
+
+        let newThread: PRCommentThread
+        if isDemoMode {
+            let item = PRCommentItem(
+                id: "demo-inline-\(UUID().uuidString)",
+                authorLogin: account.login.isEmpty ? account.label : account.login,
+                body: trimmed,
+                createdAt: Date()
+            )
+            newThread = PRCommentThread(
+                id: "demo-thread-\(item.id)",
+                kind: .reviewThread,
+                path: path,
+                line: line,
+                diffSide: side,
+                isResolved: false,
+                isOutdated: false,
+                supportsResolutionToggle: true,
+                comments: [item]
+            )
+        } else {
+            guard let token = try accountCoordinator.token(for: account), !token.isEmpty else {
+                throw GitHubAPIError.missingToken(accountLabel: account.label)
+            }
+            newThread = try await apiClient.postInlineReviewComment(
+                for: pullRequest,
+                path: path,
+                line: line,
+                side: side,
+                body: trimmed,
+                account: account,
+                token: token
+            )
+        }
+
+        var existing = commentThreadsByPRID[pullRequest.id] ?? []
+        existing.append(newThread)
+        commentThreadsByPRID[pullRequest.id] = PRCommentThread.filtered(existing, hideResolved: false)
+        statusMessage = "Inline comment added on \(path):\(line)"
+
+        // Refresh GraphQL threads in the background on live accounts so GraphQL thread IDs attach for Resolve/Unresolve.
+        if !isDemoMode {
+            await loadCommentThreads(for: pullRequest, force: true)
+        }
+    }
+
+    /// Cache key for full raw file content lookups.
+    nonisolated public static func fileContentCacheKey(pullRequestID: String, ref: String, path: String) -> String {
+        "\(pullRequestID)|\(ref)|\(path)"
+    }
+
+    /// Returns cached raw UTF-8 file contents for `path` at `ref`, if already loaded.
+    ///
+    /// - Parameters:
+    ///   - pullRequest: Owning pull request.
+    ///   - path: Repository-relative file path.
+    ///   - ref: Commit SHA (defaults to `pullRequest.headSHA`).
+    /// - Returns: Cached raw file text, or `nil`.
+    public func fileContent(for pullRequest: PullRequest, path: String, ref: String? = nil) -> String? {
+        let resolvedRef = ref ?? pullRequest.headSHA
+        guard !resolvedRef.isEmpty else { return nil }
+        let key = Self.fileContentCacheKey(pullRequestID: pullRequest.id, ref: resolvedRef, path: path)
+        return fileContentsByKey[key]
+    }
+
+    /// Lazily fetches and caches raw file contents at `ref` so expanded diff context (`5`/`10`/`25`/`All`)
+    /// can render authentic unchanged surrounding lines.
+    ///
+    /// - Parameters:
+    ///   - pullRequest: Owning pull request.
+    ///   - path: Repository-relative file path.
+    ///   - ref: Commit SHA (defaults to `pullRequest.headSHA`).
+    public func loadFileContentIfNeeded(for pullRequest: PullRequest, path: String, ref: String? = nil) async {
+        let resolvedRef = ref ?? pullRequest.headSHA
+        guard !resolvedRef.isEmpty else { return }
+        let key = Self.fileContentCacheKey(pullRequestID: pullRequest.id, ref: resolvedRef, path: path)
+        guard fileContentsByKey[key] == nil, !loadingFileContentKeys.contains(key) else { return }
+        guard !isDemoMode else { return }
+        guard let account = allAccounts.first(where: { $0.id == pullRequest.accountID }),
+              let token = try? accountCoordinator.token(for: account), !token.isEmpty else {
+            return
+        }
+
+        loadingFileContentKeys.insert(key)
+        defer { loadingFileContentKeys.remove(key) }
+
+        do {
+            let content = try await apiClient.fetchRawFileContent(
+                for: pullRequest,
+                path: path,
+                ref: resolvedRef,
+                account: account,
+                token: token
+            )
+            fileContentsByKey[key] = content
+        } catch {
+            logger.debug("Could not load full context for \(path, privacy: .public): \(error.localizedDescription, privacy: .public)")
+        }
+    }
 }

@@ -207,18 +207,22 @@ public struct PRCheckRun: Codable, Sendable, Equatable, Hashable, Identifiable {
     }
 }
 
-/// Summary of a file modified in a pull request (displayed in the v1 Files tab).
+/// Summary and unified diff patch of a file modified in a pull request.
 public struct PRChangedFile: Codable, Sendable, Equatable, Hashable, Identifiable {
     /// Stable identifier matching the repository-relative `filename`.
     public var id: String { filename }
     /// Repository-relative path of the modified file.
     public let filename: String
+    /// Previous repository-relative path when the file was renamed, or `nil`.
+    public let previousFilename: String?
     /// Raw GitHub change status (e.g., `"added"`, `"modified"`, `"removed"`, `"renamed"`).
     public let status: String
     /// Number of lines added in this file.
     public let additions: Int
     /// Number of lines deleted in this file.
     public let deletions: Int
+    /// Unified diff patch returned by GitHub (`GET /pulls/{n}/files`), or `nil` for binary/oversized files.
+    public let patch: String?
 
     /// Single-letter status code matching the Freebird Workbench Style Guide (`A`, `M`, `D`, `R`).
     public var statusLetter: String {
@@ -230,18 +234,29 @@ public struct PRChangedFile: Codable, Sendable, Equatable, Hashable, Identifiabl
         }
     }
 
-    /// Creates a changed-file summary entry.
+    /// Creates a changed-file entry.
     ///
     /// - Parameters:
     ///   - filename: Repository-relative file path.
+    ///   - previousFilename: Optional prior path for renamed files.
     ///   - status: Raw GitHub file status string.
     ///   - additions: Lines added in the diff.
     ///   - deletions: Lines removed in the diff.
-    public init(filename: String, status: String, additions: Int, deletions: Int) {
+    ///   - patch: Optional unified diff patch string.
+    public init(
+        filename: String,
+        previousFilename: String? = nil,
+        status: String,
+        additions: Int,
+        deletions: Int,
+        patch: String? = nil
+    ) {
         self.filename = filename
+        self.previousFilename = previousFilename
         self.status = status
         self.additions = additions
         self.deletions = deletions
+        self.patch = patch
     }
 }
 
@@ -306,8 +321,10 @@ public struct PullRequest: Identifiable, Codable, Sendable, Equatable, Hashable 
     public let headBranch: String
     /// Target branch name.
     public let baseBranch: String
-    /// Head commit SHA (used for CI check runs).
+    /// Head commit SHA (used for CI check runs, inline review comments, and full file context loading).
     public let headSHA: String
+    /// Optional base commit SHA (used when loading full context for removed files).
+    public let baseSHA: String?
     /// Canonical web URL for `WKWebView` or default browser handoff.
     public let htmlURL: URL
     /// Labels attached to this pull request.
@@ -394,7 +411,7 @@ public struct PullRequest: Identifiable, Codable, Sendable, Equatable, Hashable 
             accountID: accountID, repositoryID: repositoryID, repositoryFullName: repositoryFullName,
             number: number, title: title, body: body, authorLogin: authorLogin, state: state,
             isDraft: isDraft, headBranch: headBranch, baseBranch: baseBranch, headSHA: headSHA,
-            htmlURL: htmlURL, labels: labels, requestedReviewerLogins: requestedReviewerLogins,
+            baseSHA: baseSHA, htmlURL: htmlURL, labels: labels, requestedReviewerLogins: requestedReviewerLogins,
             requestedTeams: requestedTeams, reviews: updatedReviews, commentBodies: commentBodies,
             checkRuns: checkRuns, changedFiles: changedFiles, additions: additions,
             deletions: deletions, changedFileCount: changedFileCount, createdAt: createdAt,
@@ -430,7 +447,7 @@ public struct PullRequest: Identifiable, Codable, Sendable, Equatable, Hashable 
             accountID: accountID, repositoryID: repositoryID, repositoryFullName: repositoryFullName,
             number: number, title: title, body: body, authorLogin: authorLogin, state: state,
             isDraft: isDraft, headBranch: headBranch, baseBranch: baseBranch, headSHA: headSHA,
-            htmlURL: htmlURL, labels: labels, requestedReviewerLogins: requestedReviewerLogins,
+            baseSHA: baseSHA, htmlURL: htmlURL, labels: labels, requestedReviewerLogins: requestedReviewerLogins,
             requestedTeams: requestedTeams, reviews: reviews, commentBodies: commentBodies,
             checkRuns: checkRuns, changedFiles: files, additions: additions, deletions: deletions,
             changedFileCount: max(changedFileCount, files.count), createdAt: createdAt,
@@ -479,6 +496,7 @@ public struct PullRequest: Identifiable, Codable, Sendable, Equatable, Hashable 
         headBranch: String = "feature",
         baseBranch: String = "main",
         headSHA: String = "",
+        baseSHA: String? = nil,
         htmlURL: URL,
         labels: [PRLabel] = [],
         requestedReviewerLogins: [String] = [],
@@ -506,6 +524,7 @@ public struct PullRequest: Identifiable, Codable, Sendable, Equatable, Hashable 
         self.headBranch = headBranch
         self.baseBranch = baseBranch
         self.headSHA = headSHA
+        self.baseSHA = baseSHA
         self.htmlURL = htmlURL
         self.labels = labels
         self.requestedReviewerLogins = requestedReviewerLogins

@@ -69,6 +69,12 @@ public final class PRStore {
     public var commentThreadsByPRID: [String: [PRCommentThread]] = [:]
     /// Pull request IDs currently fetching comment threads from GitHub.
     public var loadingCommentPRIDs: Set<String> = []
+    /// Pull request IDs currently fetching changed files and diff patches from GitHub.
+    public var loadingFilesPRIDs: Set<String> = []
+    /// Cached full raw file contents keyed by `"<prID>|<ref>|<path>"` for expanded diff context (`5`/`10`/`25`/`All`).
+    public var fileContentsByKey: [String: String] = [:]
+    /// File content cache keys currently being fetched from GitHub.
+    public var loadingFileContentKeys: Set<String> = []
 
     // MARK: - Dependencies
 
@@ -227,6 +233,7 @@ public final class PRStore {
         teamMemberships = bundle.teams
         pullRequests = bundle.pullRequests
         commentThreadsByPRID = bundle.commentThreadsByPRID
+        fileContentsByKey = bundle.fileContentsByKey
         filterSpec = .default
         selectedPRID = evaluatedQueues.needsMyApproval.first?.id
         lastSyncedAt = Date()
@@ -242,6 +249,7 @@ public final class PRStore {
         teamMemberships = []
         pullRequests = []
         commentThreadsByPRID = [:]
+        fileContentsByKey = [:]
         selectedPRID = nil
         loadFromDisk()
         statusMessage = "Ready"
@@ -521,15 +529,23 @@ public final class PRStore {
         )
     }
 
-    /// Loads changed file statistics for a selected pull request on demand.
+    /// Loads changed file statistics and unified diff patches for a selected pull request on demand.
     ///
-    /// - Parameter pullRequest: Pull request whose changed files should be fetched if not already cached.
-    public func loadChangedFilesIfNeeded(for pullRequest: PullRequest) async {
-        guard !isDemoMode, pullRequest.changedFiles.isEmpty else { return }
+    /// - Parameters:
+    ///   - pullRequest: Pull request whose changed files should be fetched if missing or lacking diff patches.
+    ///   - force: When `true`, reloads changed files even if already cached.
+    public func loadChangedFilesIfNeeded(for pullRequest: PullRequest, force: Bool = false) async {
+        guard !isDemoMode else { return }
+        let needsFetch = pullRequest.changedFiles.isEmpty
+            || pullRequest.changedFiles.allSatisfy { $0.patch == nil }
+        guard force || needsFetch else { return }
+        guard !loadingFilesPRIDs.contains(pullRequest.id) else { return }
         guard let account = allAccounts.first(where: { $0.id == pullRequest.accountID }),
               let token = try? accountCoordinator.token(for: account), !token.isEmpty else {
             return
         }
+        loadingFilesPRIDs.insert(pullRequest.id)
+        defer { loadingFilesPRIDs.remove(pullRequest.id) }
         do {
             let files = try await apiClient.fetchChangedFiles(for: pullRequest, account: account, token: token)
             if let idx = pullRequests.firstIndex(where: { $0.id == pullRequest.id }) {

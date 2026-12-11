@@ -290,6 +290,117 @@ extension URLSessionGitHubAPIClient {
         )
     }
 
+    /// Posts a new inline diff review comment via `POST /repos/{owner}/{repo}/pulls/{number}/comments`.
+    ///
+    /// - Parameters:
+    ///   - pullRequest: Target pull request providing `headSHA`.
+    ///   - path: Repository-relative path of the commented file.
+    ///   - line: 1-based line number in the diff.
+    ///   - side: Diff side (`LEFT` for base/deletions, `RIGHT` for head/additions/context).
+    ///   - body: Markdown comment text.
+    ///   - account: Account authoring the comment.
+    ///   - token: Personal Access Token for `account`.
+    /// - Returns: A newly created inline ``PRCommentThread``.
+    /// - Throws: ``GitHubAPIError`` or an encoding/transport error on failure.
+    public func postInlineReviewComment(
+        for pullRequest: PullRequest,
+        path: String,
+        line: Int,
+        side: PRDiffSide,
+        body: String,
+        account: GitHubAccount,
+        token: String
+    ) async throws -> PRCommentThread {
+        guard let parts = WatchedRepository.parseOwnerAndName(from: pullRequest.repositoryFullName) else {
+            throw GitHubAPIError.invalidURL(pullRequest.repositoryFullName)
+        }
+        guard !pullRequest.headSHA.isEmpty else {
+            throw GitHubAPIError.httpStatus(code: 422, message: "Cannot post an inline diff comment because the head commit SHA is missing.")
+        }
+
+        var request = try makeRequest(
+            baseURL: account.apiBaseURL,
+            path: "/repos/\(parts.owner)/\(parts.name)/pulls/\(pullRequest.number)/comments",
+            method: "POST",
+            token: token
+        )
+        let payload = InlineReviewCommentPayloadDTO(
+            body: body,
+            commitID: pullRequest.headSHA,
+            path: path,
+            line: line,
+            side: side.rawValue
+        )
+        request.httpBody = try JSONEncoder().encode(payload)
+        request.setValue("application/json", forHTTPHeaderField: "Content-Type")
+
+        let (data, _) = try await perform(request: request, host: account.host)
+        let dto = try decode(RESTPullReviewCommentDTO.self, from: data)
+        let item = PRCommentItem(
+            id: dto.nodeID ?? "review-comment-\(dto.id)",
+            databaseID: dto.id,
+            authorLogin: dto.user?.login ?? account.login,
+            body: dto.body ?? body,
+            createdAt: dto.createdAt ?? Date(),
+            updatedAt: dto.updatedAt ?? dto.createdAt ?? Date(),
+            htmlURL: dto.htmlURL
+        )
+        let resolvedSide = dto.side.flatMap { PRDiffSide(rawValue: $0.uppercased()) } ?? side
+        return PRCommentThread(
+            id: "rest-thread-\(dto.id)",
+            kind: .reviewThread,
+            path: dto.path ?? path,
+            line: dto.line ?? dto.originalLine ?? line,
+            diffSide: resolvedSide,
+            isResolved: false,
+            isOutdated: false,
+            supportsResolutionToggle: false,
+            comments: [item]
+        )
+    }
+
+    /// Fetches raw UTF-8 file contents at `ref` via `GET /repos/{owner}/{repo}/contents/{path}?ref={ref}`
+    /// using GitHub's `application/vnd.github.raw+json` media type.
+    ///
+    /// - Parameters:
+    ///   - pullRequest: Pull request identifying the target repository.
+    ///   - path: Repository-relative file path.
+    ///   - ref: Commit SHA or branch name.
+    ///   - account: Account owning the repository request.
+    ///   - token: Personal Access Token for `account`.
+    /// - Returns: Raw UTF-8 text of the file.
+    /// - Throws: ``GitHubAPIError`` if the path is invalid, binary, or cannot be fetched.
+    public func fetchRawFileContent(
+        for pullRequest: PullRequest,
+        path: String,
+        ref: String,
+        account: GitHubAccount,
+        token: String
+    ) async throws -> String {
+        guard let parts = WatchedRepository.parseOwnerAndName(from: pullRequest.repositoryFullName) else {
+            throw GitHubAPIError.invalidURL(pullRequest.repositoryFullName)
+        }
+        let encodedPath = path
+            .split(separator: "/")
+            .map { segment in
+                String(segment).addingPercentEncoding(withAllowedCharacters: .urlPathAllowed) ?? String(segment)
+            }
+            .joined(separator: "/")
+        var request = try makeRequest(
+            baseURL: account.apiBaseURL,
+            path: "/repos/\(parts.owner)/\(parts.name)/contents/\(encodedPath)",
+            queryItems: [URLQueryItem(name: "ref", value: ref)],
+            token: token
+        )
+        request.setValue("application/vnd.github.raw+json", forHTTPHeaderField: "Accept")
+
+        let (data, _) = try await perform(request: request, host: account.host)
+        guard let content = String(data: data, encoding: .utf8) else {
+            throw GitHubAPIError.decodingFailed("File \(path) is not valid UTF-8 text.")
+        }
+        return content
+    }
+
     // MARK: - Private GraphQL & REST Helpers
 
     /// Computes the GraphQL endpoint URL for `github.com` or GitHub Enterprise Server.
@@ -359,6 +470,7 @@ extension URLSessionGitHubAPIClient {
                   path
                   line
                   originalLine
+                  diffSide
                   comments(first: 30) {
                     nodes {
                       id
@@ -401,6 +513,7 @@ extension URLSessionGitHubAPIClient {
                     kind: .reviewThread,
                     path: threadNode.path,
                     line: threadNode.line ?? threadNode.originalLine,
+                    diffSide: threadNode.diffSide.flatMap { PRDiffSide(rawValue: $0.uppercased()) },
                     isResolved: threadNode.isResolved,
                     isOutdated: threadNode.isOutdated,
                     supportsResolutionToggle: true,
@@ -491,6 +604,7 @@ extension URLSessionGitHubAPIClient {
                     kind: .reviewThread,
                     path: root.path,
                     line: root.line ?? root.originalLine,
+                    diffSide: root.side.flatMap { PRDiffSide(rawValue: $0.uppercased()) },
                     isResolved: false,
                     isOutdated: root.position == nil && root.line == nil,
                     supportsResolutionToggle: false,
@@ -528,6 +642,19 @@ private struct CommentBodyPayloadDTO: Encodable {
     let body: String
 }
 
+private struct InlineReviewCommentPayloadDTO: Encodable {
+    let body: String
+    let commitID: String
+    let path: String
+    let line: Int
+    let side: String
+
+    enum CodingKeys: String, CodingKey {
+        case body, path, line, side
+        case commitID = "commit_id"
+    }
+}
+
 private struct RESTUpdatedBodyDTO: Decodable {
     let body: String?
 }
@@ -557,6 +684,7 @@ private struct RESTPullReviewCommentDTO: Decodable {
     let path: String?
     let line: Int?
     let originalLine: Int?
+    let side: String?
     let position: Int?
     let body: String?
     let user: GitHubUserDTO?
@@ -565,7 +693,7 @@ private struct RESTPullReviewCommentDTO: Decodable {
     let htmlURL: URL?
 
     enum CodingKeys: String, CodingKey {
-        case id, path, line, position, body, user
+        case id, path, line, side, position, body, user
         case nodeID = "node_id"
         case inReplyToID = "in_reply_to_id"
         case originalLine = "original_line"
@@ -617,6 +745,7 @@ private struct GraphQLPRCommentsResponseDTO: Decodable {
                         let path: String?
                         let line: Int?
                         let originalLine: Int?
+                        let diffSide: String?
                         let comments: CommentConnectionDTO
                     }
                     let nodes: [ThreadNodeDTO]

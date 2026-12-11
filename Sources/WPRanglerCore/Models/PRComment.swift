@@ -2,6 +2,14 @@
 
 import Foundation
 
+/// Side of a unified or split diff targeted by an inline pull request review comment.
+public enum PRDiffSide: String, Codable, Sendable, Equatable, Hashable {
+    /// Original (base/deleted) side of the diff.
+    case left = "LEFT"
+    /// Updated (head/added/context) side of the diff.
+    case right = "RIGHT"
+}
+
 /// Distinguishes inline diff review threads (which support resolved/unresolved state on GitHub)
 /// from general pull request conversation comments.
 public enum PRCommentThreadKind: String, Codable, Sendable, Equatable, Hashable {
@@ -85,6 +93,8 @@ public struct PRCommentThread: Identifiable, Codable, Sendable, Equatable, Hasha
     public let path: String?
     /// Target line number in the diff for inline review threads, or `nil` when not line-scoped.
     public let line: Int?
+    /// Diff side (`LEFT` for base/deletions, `RIGHT` for head/additions) targeted by this review thread.
+    public let diffSide: PRDiffSide?
     /// Whether this review thread has been marked resolved on GitHub.
     public let isResolved: Bool
     /// Whether GitHub considers this review thread outdated due to subsequent commits.
@@ -110,6 +120,7 @@ public struct PRCommentThread: Identifiable, Codable, Sendable, Equatable, Hasha
         kind: PRCommentThreadKind,
         path: String? = nil,
         line: Int? = nil,
+        diffSide: PRDiffSide? = nil,
         isResolved: Bool = false,
         isOutdated: Bool = false,
         supportsResolutionToggle: Bool = false,
@@ -119,6 +130,7 @@ public struct PRCommentThread: Identifiable, Codable, Sendable, Equatable, Hasha
         self.kind = kind
         self.path = path
         self.line = line
+        self.diffSide = diffSide
         self.isResolved = isResolved
         self.isOutdated = isOutdated
         self.supportsResolutionToggle = supportsResolutionToggle
@@ -159,6 +171,7 @@ public struct PRCommentThread: Identifiable, Codable, Sendable, Equatable, Hasha
             kind: kind,
             path: path,
             line: line,
+            diffSide: diffSide,
             isResolved: resolved,
             isOutdated: isOutdated,
             supportsResolutionToggle: supportsResolutionToggle,
@@ -176,6 +189,7 @@ public struct PRCommentThread: Identifiable, Codable, Sendable, Equatable, Hasha
             kind: kind,
             path: path,
             line: line,
+            diffSide: diffSide,
             isResolved: isResolved,
             isOutdated: isOutdated,
             supportsResolutionToggle: supportsResolutionToggle,
@@ -193,6 +207,7 @@ public struct PRCommentThread: Identifiable, Codable, Sendable, Equatable, Hasha
             kind: kind,
             path: path,
             line: line,
+            diffSide: diffSide,
             isResolved: isResolved,
             isOutdated: isOutdated,
             supportsResolutionToggle: supportsResolutionToggle,

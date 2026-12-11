@@ -186,6 +186,46 @@ public protocol GitHubAPIClientProtocol: Sendable {
         account: GitHubAccount,
         token: String
     ) async throws -> PRCommentItem
+
+    /// Posts a new inline diff review comment attached to a specific file path, line, and side.
+    ///
+    /// - Parameters:
+    ///   - pullRequest: Target pull request (providing `headSHA`).
+    ///   - path: Repository-relative path of the commented file.
+    ///   - line: 1-based line number in the diff.
+    ///   - side: Diff side (`LEFT` for base/deletions, `RIGHT` for head/additions/context).
+    ///   - body: Markdown comment text.
+    ///   - account: Account authoring the inline comment.
+    ///   - token: Personal Access Token for `account`.
+    /// - Returns: Newly created inline ``PRCommentThread``.
+    /// - Throws: ``GitHubAPIError`` or a transport/decoding error on failure.
+    func postInlineReviewComment(
+        for pullRequest: PullRequest,
+        path: String,
+        line: Int,
+        side: PRDiffSide,
+        body: String,
+        account: GitHubAccount,
+        token: String
+    ) async throws -> PRCommentThread
+
+    /// Fetches raw UTF-8 file contents at commit `ref` for expanding diff context beyond 3 lines.
+    ///
+    /// - Parameters:
+    ///   - pullRequest: Pull request owning the repository.
+    ///   - path: Repository-relative file path.
+    ///   - ref: Commit SHA or branch name to fetch the file at.
+    ///   - account: Account owning the repository request.
+    ///   - token: Personal Access Token for `account`.
+    /// - Returns: Full UTF-8 text of the file at `ref`.
+    /// - Throws: ``GitHubAPIError`` or a transport error on failure.
+    func fetchRawFileContent(
+        for pullRequest: PullRequest,
+        path: String,
+        ref: String,
+        account: GitHubAccount,
+        token: String
+    ) async throws -> String
 }
 
 public extension GitHubAPIClientProtocol {
@@ -265,6 +305,43 @@ public extension GitHubAPIClientProtocol {
         token: String
     ) async throws -> PRCommentItem {
         comment.withBody(body)
+    }
+
+    /// Default stub implementation for test doubles that do not exercise inline review comments.
+    func postInlineReviewComment(
+        for pullRequest: PullRequest,
+        path: String,
+        line: Int,
+        side: PRDiffSide,
+        body: String,
+        account: GitHubAccount,
+        token: String
+    ) async throws -> PRCommentThread {
+        let item = PRCommentItem(
+            id: UUID().uuidString,
+            authorLogin: account.login,
+            body: body,
+            createdAt: Date()
+        )
+        return PRCommentThread(
+            id: "stub-inline-\(item.id)",
+            kind: .reviewThread,
+            path: path,
+            line: line,
+            diffSide: side,
+            comments: [item]
+        )
+    }
+
+    /// Default stub implementation for test doubles that do not exercise full file context fetching.
+    func fetchRawFileContent(
+        for pullRequest: PullRequest,
+        path: String,
+        ref: String,
+        account: GitHubAccount,
+        token: String
+    ) async throws -> String {
+        ""
     }
 }
 
@@ -455,6 +532,7 @@ public final class URLSessionGitHubAPIClient: GitHubAPIClientProtocol, Sendable 
                 headBranch: dto.head.ref,
                 baseBranch: dto.base.ref,
                 headSHA: dto.head.sha,
+                baseSHA: dto.base.sha,
                 htmlURL: dto.htmlURL,
                 labels: labels,
                 requestedReviewerLogins: reviewers,
@@ -500,7 +578,14 @@ public final class URLSessionGitHubAPIClient: GitHubAPIClientProtocol, Sendable 
         let (data, _) = try await perform(request: request, host: account.host)
         let dtos = try decode([GitHubChangedFileDTO].self, from: data)
         return dtos.map {
-            PRChangedFile(filename: $0.filename, status: $0.status, additions: $0.additions, deletions: $0.deletions)
+            PRChangedFile(
+                filename: $0.filename,
+                previousFilename: $0.previousFilename,
+                status: $0.status,
+                additions: $0.additions,
+                deletions: $0.deletions,
+                patch: $0.patch
+            )
         }
     }
 

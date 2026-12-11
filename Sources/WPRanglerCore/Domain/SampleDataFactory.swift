@@ -17,6 +17,8 @@ public enum SampleDataFactory {
         public let pullRequests: [PullRequest]
         /// Sample inline review threads (resolved and unresolved) and conversation comments keyed by PR ID.
         public let commentThreadsByPRID: [String: [PRCommentThread]]
+        /// Sample full head-revision file contents keyed by `PRStore.fileContentCacheKey` for expanded diff context.
+        public let fileContentsByKey: [String: String]
     }
 
     /// Builds a deterministic multi-account demo dataset anchored around `now`.
@@ -113,12 +115,79 @@ public enum SampleDataFactory {
                     PRCheckRun(id: 4, name: "release-build", status: "completed", conclusion: "success")
                 ],
                 changedFiles: [
-                    PRChangedFile(filename: "Sources/AuthService/JWKSKeyRing.swift", status: "modified", additions: 142, deletions: 34),
-                    PRChangedFile(filename: "Tests/AuthServiceTests/KeyRotationTests.swift", status: "added", additions: 72, deletions: 14)
+                    PRChangedFile(
+                        filename: "Sources/AuthService/JWKSKeyRing.swift",
+                        status: "modified",
+                        additions: 9,
+                        deletions: 2,
+                        patch: """
+                        @@ -8,9 +8,16 @@ public struct JWKSKeyRing: Sendable {
+                             public let activeKeyID: String
+                             public let signingSecret: Data
+                             public let rotatedAt: Date
+                        +    public let previousKeyID: String?
+                        +    public let overlapLeewaySeconds: TimeInterval
+                         
+                             public init(activeKeyID: String, signingSecret: Data, rotatedAt: Date = Date()) {
+                                 self.activeKeyID = activeKeyID
+                                 self.signingSecret = signingSecret
+                                 self.rotatedAt = rotatedAt
+                        +        self.previousKeyID = nil
+                        +        self.overlapLeewaySeconds = 60
+                             }
+                         
+                             public func accepts(keyID: String, at now: Date = Date()) -> Bool {
+                        -        return keyID == activeKeyID
+                        +        if keyID == activeKeyID { return true }
+                        +        guard let previousKeyID else { return false }
+                        +        let elapsed = now.timeIntervalSince(rotatedAt)
+                        +        return keyID == previousKeyID && elapsed <= overlapLeewaySeconds
+                             }
+                         }
+                        """
+                    ),
+                    PRChangedFile(
+                        filename: "Tests/AuthServiceTests/KeyRotationTests.swift",
+                        status: "added",
+                        additions: 14,
+                        deletions: 0,
+                        patch: """
+                        @@ -0,0 +1,14 @@
+                        +import Foundation
+                        +import Testing
+                        +@testable import AuthService
+                        +
+                        +@Suite("JWKS Key Rotation")
+                        +struct KeyRotationTests {
+                        +    @Test("Accepts previous signing key during overlap window")
+                        +    func acceptsPreviousKeyWithinOverlap() {
+                        +        let now = Date()
+                        +        let ring = JWKSKeyRing(activeKeyID: "kid-2", signingSecret: Data(), rotatedAt: now)
+                        +        #expect(ring.accepts(keyID: "kid-2", at: now))
+                        +        #expect(ring.overlapLeewaySeconds == 60)
+                        +    }
+                        +}
+                        """
+                    ),
+                    PRChangedFile(
+                        filename: "Sources/AuthService/AuthConfig.swift",
+                        status: "modified",
+                        additions: 2,
+                        deletions: 1,
+                        patch: """
+                        @@ -3,6 +3,7 @@ import Foundation
+                         public struct AuthConfig: Sendable {
+                             public let issuer: String
+                        -    public let jwksCacheTTL: TimeInterval = 300
+                        +    public let jwksCacheTTL: TimeInterval = 60
+                        +    public let allowDualKeyOverlap: Bool = true
+                         }
+                        """
+                    )
                 ],
-                additions: 214,
-                deletions: 48,
-                changedFileCount: 9,
+                additions: 25,
+                deletions: 3,
+                changedFileCount: 3,
                 createdAt: now.addingTimeInterval(-14_400),
                 updatedAt: now.addingTimeInterval(-7_200)
             ),
@@ -304,13 +373,15 @@ public enum SampleDataFactory {
         ]
 
         var sampleThreads: [String: [PRCommentThread]] = [:]
+        var sampleFileContents: [String: String] = [:]
         if let firstPR = prs.first {
             sampleThreads[firstPR.id] = [
                 PRCommentThread(
                     id: "demo-thread-unresolved-1",
                     kind: .reviewThread,
-                    path: "Sources/Auth/OAuthRotation.swift",
-                    line: 84,
+                    path: "Sources/AuthService/JWKSKeyRing.swift",
+                    line: 25,
+                    diffSide: .right,
                     isResolved: false,
                     isOutdated: false,
                     supportsResolutionToggle: true,
@@ -324,7 +395,7 @@ public enum SampleDataFactory {
                         PRCommentItem(
                             id: "demo-c-2",
                             authorLogin: "elena",
-                            body: "Good catch — I added a 60s overlap window in the latest commit. Mind double-checking line 92?",
+                            body: "Good catch — I added a 60s overlap window in the latest commit. Mind double-checking `overlapLeewaySeconds`?",
                             createdAt: now.addingTimeInterval(-1_400)
                         )
                     ]
@@ -332,8 +403,9 @@ public enum SampleDataFactory {
                 PRCommentThread(
                     id: "demo-thread-resolved-1",
                     kind: .reviewThread,
-                    path: "Tests/AuthTests/KeychainTests.swift",
-                    line: 41,
+                    path: "Tests/AuthServiceTests/KeyRotationTests.swift",
+                    line: 12,
+                    diffSide: .right,
                     isResolved: true,
                     isOutdated: false,
                     supportsResolutionToggle: true,
@@ -341,13 +413,13 @@ public enum SampleDataFactory {
                         PRCommentItem(
                             id: "demo-c-3",
                             authorLogin: "priya",
-                            body: "Nit: please verify `kSecAttrAccessibleAfterFirstUnlockThisDeviceOnly` is asserted here.",
+                            body: "Nit: please assert the default `overlapLeewaySeconds` explicitly here.",
                             createdAt: now.addingTimeInterval(-5_800)
                         ),
                         PRCommentItem(
                             id: "demo-c-4",
                             authorLogin: "elena",
-                            body: "Done — added an explicit assertion in commit `a1b2c3d`.",
+                            body: "Done — added `#expect(ring.overlapLeewaySeconds == 60)` in commit `a1b2c3d`.",
                             createdAt: now.addingTimeInterval(-4_900)
                         )
                     ]
@@ -365,6 +437,42 @@ public enum SampleDataFactory {
                     ]
                 )
             ]
+
+            let jwksKey = PRStore.fileContentCacheKey(
+                pullRequestID: firstPR.id,
+                ref: firstPR.headSHA,
+                path: "Sources/AuthService/JWKSKeyRing.swift"
+            )
+            sampleFileContents[jwksKey] = """
+            // SPDX-License-Identifier: MIT
+
+            import Foundation
+
+            /// Manages active and recently rotated OAuth JWKS signing keys.
+            /// Supports zero-downtime key rollover across distributed sessions.
+            public struct JWKSKeyRing: Sendable {
+                public let activeKeyID: String
+                public let signingSecret: Data
+                public let rotatedAt: Date
+                public let previousKeyID: String?
+                public let overlapLeewaySeconds: TimeInterval
+
+                public init(activeKeyID: String, signingSecret: Data, rotatedAt: Date = Date()) {
+                    self.activeKeyID = activeKeyID
+                    self.signingSecret = signingSecret
+                    self.rotatedAt = rotatedAt
+                    self.previousKeyID = nil
+                    self.overlapLeewaySeconds = 60
+                }
+
+                public func accepts(keyID: String, at now: Date = Date()) -> Bool {
+                    if keyID == activeKeyID { return true }
+                    guard let previousKeyID else { return false }
+                    let elapsed = now.timeIntervalSince(rotatedAt)
+                    return keyID == previousKeyID && elapsed <= overlapLeewaySeconds
+                }
+            }
+            """
         }
 
         return SampleBundle(
@@ -372,7 +480,8 @@ public enum SampleDataFactory {
             repositories: [authRepo, apiRepo, iosRepo, wprRepo],
             teams: teams,
             pullRequests: prs,
-            commentThreadsByPRID: sampleThreads
+            commentThreadsByPRID: sampleThreads,
+            fileContentsByKey: sampleFileContents
         )
     }
 }

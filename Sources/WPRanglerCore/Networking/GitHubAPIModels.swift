@@ -214,9 +214,16 @@ struct GitHubCheckRunsResponseDTO: Decodable {
 /// Wire DTO for a changed file entry from `GET .../pulls/{number}/files`.
 struct GitHubChangedFileDTO: Decodable {
     let filename: String
+    let previousFilename: String?
     let status: String
     let additions: Int
     let deletions: Int
+    let patch: String?
+
+    enum CodingKeys: String, CodingKey {
+        case filename, status, additions, deletions, patch
+        case previousFilename = "previous_filename"
+    }
 }
 
 /// Wire DTO for standard GitHub REST API error payloads, supporting both string and object `errors[]` entries.
