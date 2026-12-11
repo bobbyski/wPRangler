@@ -226,22 +226,14 @@ public struct WPRPRCommentsView: View {
                 Spacer()
             }
 
-            TextEditor(text: $newCommentBody)
-                .font(WPRMetrics.bodyFont)
-                .foregroundStyle(palette.text)
-                .scrollContentBackground(.hidden)
-                .frame(minHeight: 56, maxHeight: 100)
-                .padding(7)
-                .background(
-                    RoundedRectangle(cornerRadius: WPRMetrics.radiusField, style: .continuous)
-                        .fill(palette.field)
-                )
-                .overlay(
-                    RoundedRectangle(cornerRadius: WPRMetrics.radiusField, style: .continuous)
-                        .strokeBorder(palette.lineStrong, lineWidth: 1)
-                        .allowsHitTesting(false)
-                )
-                .accessibilityLabel("New pull request comment")
+            WPRMarkdownEditor(
+                text: $newCommentBody,
+                placeholder: "Write a Markdown comment to preview.",
+                minHeight: 56,
+                maxHeight: 120,
+                onOpenURL: onOpenInBrowser
+            )
+            .accessibilityLabel("New pull request comment")
 
             if let composerError {
                 Text(composerError)
@@ -323,6 +315,9 @@ private struct PRCommentThreadCard: View {
     @State private var replyText: String = ""
     @State private var isSubmittingReply: Bool = false
     @State private var isTogglingResolved: Bool = false
+    @State private var editingCommentID: String?
+    @State private var editingCommentDraft: String = ""
+    @State private var isSavingCommentEdit: Bool = false
     @State private var actionError: String?
 
     var body: some View {
@@ -347,21 +342,13 @@ private struct PRCommentThreadCard: View {
                 if thread.kind == .reviewThread {
                     if isReplying {
                         VStack(alignment: .leading, spacing: 6) {
-                            TextEditor(text: $replyText)
-                                .font(WPRMetrics.secondaryFont)
-                                .foregroundStyle(palette.text)
-                                .scrollContentBackground(.hidden)
-                                .frame(minHeight: 46, maxHeight: 90)
-                                .padding(6)
-                                .background(
-                                    RoundedRectangle(cornerRadius: WPRMetrics.radiusField, style: .continuous)
-                                        .fill(palette.field)
-                                )
-                                .overlay(
-                                    RoundedRectangle(cornerRadius: WPRMetrics.radiusField, style: .continuous)
-                                        .strokeBorder(palette.lineStrong, lineWidth: 1)
-                                        .allowsHitTesting(false)
-                                )
+                            WPRMarkdownEditor(
+                                text: $replyText,
+                                placeholder: "Write a Markdown reply to preview.",
+                                minHeight: 52,
+                                maxHeight: 110,
+                                onOpenURL: onOpenInBrowser
+                            )
                             HStack {
                                 Spacer()
                                 Button("Cancel") {
@@ -467,9 +454,12 @@ private struct PRCommentThreadCard: View {
         }
     }
 
-    /// Single comment row inside a thread card.
+    /// Single comment row inside a thread card, rendered as Markdown with in-place Source-mode editing.
     private func commentRow(comment: PRCommentItem, isReply: Bool, palette: WPRPalette) -> some View {
-        VStack(alignment: .leading, spacing: 4) {
+        let isEditingThis = (editingCommentID == comment.id)
+        let canEdit = store.isDemoMode || comment.databaseID != nil
+
+        return VStack(alignment: .leading, spacing: 5) {
             HStack(spacing: 6) {
                 Text("@\(comment.authorLogin)")
                     .font(WPRMetrics.monoSmallFont)
@@ -478,6 +468,17 @@ private struct PRCommentThreadCard: View {
                     .font(WPRMetrics.captionFont)
                     .foregroundStyle(palette.textDim)
                 Spacer()
+                if canEdit && !isEditingThis {
+                    Button("Edit") {
+                        editingCommentDraft = comment.body
+                        editingCommentID = comment.id
+                        actionError = nil
+                    }
+                    .buttonStyle(.plain)
+                    .font(.system(size: 10.5, weight: .medium))
+                    .foregroundStyle(palette.textSecondary)
+                    .help("Switch to Markdown source mode to edit this comment")
+                }
                 if let url = comment.htmlURL {
                     if let onJumpToComment {
                         Button("Jump to Comment") {
@@ -500,11 +501,41 @@ private struct PRCommentThreadCard: View {
                 }
             }
 
-            Text(comment.body)
-                .font(WPRMetrics.bodyFont)
-                .foregroundStyle(palette.textSecondary)
-                .textSelection(.enabled)
-                .fixedSize(horizontal: false, vertical: true)
+            if isEditingThis {
+                VStack(alignment: .leading, spacing: 6) {
+                    WPRMarkdownEditor(
+                        text: $editingCommentDraft,
+                        placeholder: "Write Markdown source to preview.",
+                        minHeight: 64,
+                        maxHeight: 160,
+                        onOpenURL: onOpenInBrowser
+                    )
+                    HStack {
+                        Spacer()
+                        Button("Cancel") {
+                            editingCommentID = nil
+                            actionError = nil
+                        }
+                        .buttonStyle(WPRGlassButtonStyle(compact: true))
+                        .disabled(isSavingCommentEdit)
+
+                        Button {
+                            saveCommentEdit(comment)
+                        } label: {
+                            HStack(spacing: 4) {
+                                if isSavingCommentEdit {
+                                    ProgressView().controlSize(.small)
+                                }
+                                Text("Save")
+                            }
+                        }
+                        .buttonStyle(WPRPrimaryButtonStyle())
+                        .disabled(isSavingCommentEdit || editingCommentDraft.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty)
+                    }
+                }
+            } else {
+                WPRMarkdownView(comment.body, onOpenURL: onOpenInBrowser)
+            }
         }
         .padding(.leading, isReply ? 10 : 0)
         .overlay(alignment: .leading) {
@@ -513,6 +544,30 @@ private struct PRCommentThreadCard: View {
                     .fill(palette.lineStrong)
                     .frame(width: 2)
                     .allowsHitTesting(false)
+            }
+        }
+    }
+
+    /// Saves an edited comment's Markdown source back to GitHub and returns to rendered mode.
+    private func saveCommentEdit(_ comment: PRCommentItem) {
+        let trimmed = editingCommentDraft.trimmingCharacters(in: .whitespacesAndNewlines)
+        guard !trimmed.isEmpty else { return }
+
+        actionError = nil
+        isSavingCommentEdit = true
+
+        Task {
+            defer { isSavingCommentEdit = false }
+            do {
+                try await store.updateComment(
+                    for: pullRequest,
+                    thread: thread,
+                    comment: comment,
+                    body: trimmed
+                )
+                editingCommentID = nil
+            } catch {
+                actionError = error.localizedDescription
             }
         }
     }

@@ -150,6 +150,42 @@ public protocol GitHubAPIClientProtocol: Sendable {
         account: GitHubAccount,
         token: String
     ) async throws -> Bool
+
+    /// Updates a pull request's Markdown description body via `PATCH /repos/{owner}/{repo}/pulls/{number}`.
+    ///
+    /// - Parameters:
+    ///   - pullRequest: Target pull request whose body should be updated.
+    ///   - body: Replacement Markdown description text.
+    ///   - account: Account performing the edit.
+    ///   - token: Personal Access Token for `account`.
+    /// - Returns: Confirmed Markdown body returned by GitHub.
+    /// - Throws: ``GitHubAPIError`` or a transport/decoding error on failure.
+    func updatePullRequestBody(
+        for pullRequest: PullRequest,
+        body: String,
+        account: GitHubAccount,
+        token: String
+    ) async throws -> String
+
+    /// Updates an existing PR conversation or inline review comment via GitHub REST `PATCH`.
+    ///
+    /// - Parameters:
+    ///   - pullRequest: Owning pull request.
+    ///   - threadKind: Whether the comment belongs to a `.conversation` or `.reviewThread`.
+    ///   - comment: Existing comment item being edited.
+    ///   - body: Replacement Markdown comment body.
+    ///   - account: Account performing the edit.
+    ///   - token: Personal Access Token for `account`.
+    /// - Returns: Updated ``PRCommentItem`` returned by GitHub.
+    /// - Throws: ``GitHubAPIError`` or a transport/decoding error on failure.
+    func updateComment(
+        for pullRequest: PullRequest,
+        threadKind: PRCommentThreadKind,
+        comment: PRCommentItem,
+        body: String,
+        account: GitHubAccount,
+        token: String
+    ) async throws -> PRCommentItem
 }
 
 public extension GitHubAPIClientProtocol {
@@ -207,6 +243,28 @@ public extension GitHubAPIClientProtocol {
         token: String
     ) async throws -> Bool {
         resolved
+    }
+
+    /// Default stub implementation for test doubles that do not exercise PR description edits.
+    func updatePullRequestBody(
+        for pullRequest: PullRequest,
+        body: String,
+        account: GitHubAccount,
+        token: String
+    ) async throws -> String {
+        body
+    }
+
+    /// Default stub implementation for test doubles that do not exercise comment edits.
+    func updateComment(
+        for pullRequest: PullRequest,
+        threadKind: PRCommentThreadKind,
+        comment: PRCommentItem,
+        body: String,
+        account: GitHubAccount,
+        token: String
+    ) async throws -> PRCommentItem {
+        comment.withBody(body)
     }
 }
 

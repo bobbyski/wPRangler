@@ -307,4 +307,112 @@ struct PRCommentsTests {
         )
         #expect(explicitReview.webURL(for: pr) == explicitURL)
     }
+
+    @Test("MarkdownBlockParser parses headings, code blocks, tasks, lists, quotes, rules, and strips HTML comments")
+    func parsesGitHubMarkdownBlocks() {
+        let source = """
+        <!-- BUGBOT_REVIEW
+        hidden metadata -->
+        ## Summary
+        Updated **auth** token rotation with `Keychain`.
+
+        - [x] Add Keychain store
+        - [ ] Run soak test
+        - Regular bullet
+        1. First step
+        > Note: Zero third-party libs.
+
+        ---
+
+        ```swift
+        let ok = true
+        ```
+        """
+
+        let blocks = MarkdownBlockParser.parse(source)
+        #expect(blocks == [
+            .heading(level: 2, text: "Summary"),
+            .paragraph("Updated **auth** token rotation with `Keychain`."),
+            .taskItem(checked: true, text: "Add Keychain store"),
+            .taskItem(checked: false, text: "Run soak test"),
+            .bulletItem(text: "Regular bullet"),
+            .numberedItem(number: 1, text: "First step"),
+            .blockquote("Note: Zero third-party libs."),
+            .horizontalRule,
+            .codeBlock(language: "swift", code: "let ok = true")
+        ])
+    }
+
+    @Test("Edits PR description and comment bodies via GitHub REST PATCH endpoints")
+    func editsDescriptionAndCommentsViaPATCH() async throws {
+        var capturedRequests: [(method: String, path: String)] = []
+
+        CommentsStubURLProtocol.handler = { request in
+            capturedRequests.append((request.httpMethod ?? "", request.url?.path ?? ""))
+            let path = request.url?.path ?? ""
+            if path.hasSuffix("/pulls/1") {
+                let data = #"{"body":"Updated **PR** body"}"#.data(using: .utf8)!
+                let response = HTTPURLResponse(url: request.url!, statusCode: 200, httpVersion: nil, headerFields: nil)!
+                return (response, data)
+            }
+            let data = """
+            {
+              "id": 901,
+              "node_id": "PRRC_1",
+              "body": "Edited inline **comment**",
+              "created_at": "2026-12-10T11:10:00Z",
+              "updated_at": "2026-12-10T12:00:00Z",
+              "user": { "login": "bobbyski" }
+            }
+            """.data(using: .utf8)!
+            let response = HTTPURLResponse(url: request.url!, statusCode: 200, httpVersion: nil, headerFields: nil)!
+            return (response, data)
+        }
+
+        let client = makeClient()
+        let account = GitHubAccount(label: "Personal", host: "github.com", login: "bobbyski")
+        let pr = makePR(accountID: account.id)
+
+        let updatedBody = try await client.updatePullRequestBody(
+            for: pr,
+            body: "Updated **PR** body",
+            account: account,
+            token: "ghp_test"
+        )
+        #expect(updatedBody == "Updated **PR** body")
+
+        let existingComment = PRCommentItem(
+            id: "PRRC_1",
+            databaseID: 901,
+            authorLogin: "bobbyski",
+            body: "Original",
+            createdAt: Date()
+        )
+        let editedReviewComment = try await client.updateComment(
+            for: pr,
+            threadKind: .reviewThread,
+            comment: existingComment,
+            body: "Edited inline **comment**",
+            account: account,
+            token: "ghp_test"
+        )
+        #expect(editedReviewComment.body == "Edited inline **comment**")
+
+        _ = try await client.updateComment(
+            for: pr,
+            threadKind: .conversation,
+            comment: existingComment,
+            body: "Edited conversation comment",
+            account: account,
+            token: "ghp_test"
+        )
+
+        #expect(capturedRequests.count == 3)
+        #expect(capturedRequests[0].method == "PATCH")
+        #expect(capturedRequests[0].path == "/repos/bobbyski/wPRangler/pulls/1")
+        #expect(capturedRequests[1].method == "PATCH")
+        #expect(capturedRequests[1].path == "/repos/bobbyski/wPRangler/pulls/comments/901")
+        #expect(capturedRequests[2].method == "PATCH")
+        #expect(capturedRequests[2].path == "/repos/bobbyski/wPRangler/issues/comments/901")
+    }
 }

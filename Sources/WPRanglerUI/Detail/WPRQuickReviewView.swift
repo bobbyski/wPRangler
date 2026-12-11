@@ -83,23 +83,14 @@ public struct WPRQuickReviewView: View {
                     }
                 }
 
-                // Review note editor with Freebird field styling
-                TextEditor(text: $bodyText)
-                    .font(WPRMetrics.bodyFont)
-                    .foregroundStyle(palette.text)
-                    .scrollContentBackground(.hidden)
-                    .frame(minHeight: 74, maxHeight: 120)
-                    .padding(8)
-                    .background(
-                        RoundedRectangle(cornerRadius: WPRMetrics.radiusField, style: .continuous)
-                            .fill(palette.field)
-                    )
-                    .overlay(
-                        RoundedRectangle(cornerRadius: WPRMetrics.radiusField, style: .continuous)
-                            .strokeBorder(palette.lineStrong, lineWidth: 1)
-                            .allowsHitTesting(false)
-                    )
-                    .accessibilityLabel("Review comment")
+                // Review note Markdown editor (Source / Preview)
+                WPRMarkdownEditor(
+                    text: $bodyText,
+                    placeholder: "Write a Markdown review note to preview.",
+                    minHeight: 74,
+                    maxHeight: 130
+                )
+                .accessibilityLabel("Review comment")
 
                 if isOwnPullRequest {
                     HStack(spacing: 6) {

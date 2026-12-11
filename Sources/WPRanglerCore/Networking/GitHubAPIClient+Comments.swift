@@ -208,6 +208,88 @@ extension URLSessionGitHubAPIClient {
         return thread?.isResolved ?? resolved
     }
 
+    /// Updates a pull request's Markdown description via `PATCH /repos/{owner}/{repo}/pulls/{number}`.
+    ///
+    /// - Parameters:
+    ///   - pullRequest: Target pull request.
+    ///   - body: Replacement Markdown description text.
+    ///   - account: Account performing the edit.
+    ///   - token: Personal Access Token for `account`.
+    /// - Returns: Confirmed Markdown body returned by GitHub.
+    /// - Throws: ``GitHubAPIError`` or an encoding/transport error on failure.
+    public func updatePullRequestBody(
+        for pullRequest: PullRequest,
+        body: String,
+        account: GitHubAccount,
+        token: String
+    ) async throws -> String {
+        guard let parts = WatchedRepository.parseOwnerAndName(from: pullRequest.repositoryFullName) else {
+            throw GitHubAPIError.invalidURL(pullRequest.repositoryFullName)
+        }
+        var request = try makeRequest(
+            baseURL: account.apiBaseURL,
+            path: "/repos/\(parts.owner)/\(parts.name)/pulls/\(pullRequest.number)",
+            method: "PATCH",
+            token: token
+        )
+        request.httpBody = try JSONEncoder().encode(CommentBodyPayloadDTO(body: body))
+        request.setValue("application/json", forHTTPHeaderField: "Content-Type")
+
+        let (data, _) = try await perform(request: request, host: account.host)
+        let dto = try decode(RESTUpdatedBodyDTO.self, from: data)
+        return dto.body ?? body
+    }
+
+    /// Updates an existing conversation comment (`PATCH .../issues/comments/{id}`) or inline review
+    /// comment (`PATCH .../pulls/comments/{id}`).
+    ///
+    /// - Parameters:
+    ///   - pullRequest: Owning pull request.
+    ///   - threadKind: `.conversation` or `.reviewThread`.
+    ///   - comment: Existing comment item containing a valid `databaseID`.
+    ///   - body: Replacement Markdown text.
+    ///   - account: Account performing the edit.
+    ///   - token: Personal Access Token for `account`.
+    /// - Returns: Updated ``PRCommentItem`` returned by GitHub.
+    /// - Throws: ``GitHubAPIError`` if `databaseID` is missing or GitHub rejects the update.
+    public func updateComment(
+        for pullRequest: PullRequest,
+        threadKind: PRCommentThreadKind,
+        comment: PRCommentItem,
+        body: String,
+        account: GitHubAccount,
+        token: String
+    ) async throws -> PRCommentItem {
+        guard let parts = WatchedRepository.parseOwnerAndName(from: pullRequest.repositoryFullName) else {
+            throw GitHubAPIError.invalidURL(pullRequest.repositoryFullName)
+        }
+        guard let databaseID = comment.databaseID else {
+            throw GitHubAPIError.httpStatus(code: 422, message: "Cannot edit this comment because its numeric GitHub ID is unavailable.")
+        }
+
+        let endpointSegment = threadKind == .reviewThread ? "pulls/comments" : "issues/comments"
+        var request = try makeRequest(
+            baseURL: account.apiBaseURL,
+            path: "/repos/\(parts.owner)/\(parts.name)/\(endpointSegment)/\(databaseID)",
+            method: "PATCH",
+            token: token
+        )
+        request.httpBody = try JSONEncoder().encode(CommentBodyPayloadDTO(body: body))
+        request.setValue("application/json", forHTTPHeaderField: "Content-Type")
+
+        let (data, _) = try await perform(request: request, host: account.host)
+        let dto = try decode(RESTIssueCommentDTO.self, from: data)
+        return PRCommentItem(
+            id: comment.id,
+            databaseID: dto.id,
+            authorLogin: dto.user?.login ?? comment.authorLogin,
+            body: dto.body ?? body,
+            createdAt: dto.createdAt ?? comment.createdAt,
+            updatedAt: dto.updatedAt ?? Date(),
+            htmlURL: dto.htmlURL ?? comment.htmlURL
+        )
+    }
+
     // MARK: - Private GraphQL & REST Helpers
 
     /// Computes the GraphQL endpoint URL for `github.com` or GitHub Enterprise Server.
@@ -444,6 +526,10 @@ extension URLSessionGitHubAPIClient {
 
 private struct CommentBodyPayloadDTO: Encodable {
     let body: String
+}
+
+private struct RESTUpdatedBodyDTO: Decodable {
+    let body: String?
 }
 
 private struct RESTIssueCommentDTO: Decodable {

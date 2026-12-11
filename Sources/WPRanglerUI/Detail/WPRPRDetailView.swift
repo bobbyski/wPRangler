@@ -47,6 +47,10 @@ public struct WPRPRDetailView: View {
     public var onOpenInBrowser: (URL) -> Void
 
     @State private var requestedWebURL: URL?
+    @State private var isEditingDescription: Bool = false
+    @State private var descriptionDraft: String = ""
+    @State private var isSavingDescription: Bool = false
+    @State private var descriptionError: String?
 
     /// Creates a pull request detail inspector view.
     ///
@@ -191,6 +195,8 @@ public struct WPRPRDetailView: View {
         }
         .task(id: pr.id) {
             requestedWebURL = nil
+            isEditingDescription = false
+            descriptionError = nil
             async let files: Void = store.loadChangedFilesIfNeeded(for: pr)
             async let comments: Void = store.loadCommentThreads(for: pr)
             _ = await (files, comments)
@@ -213,14 +219,69 @@ public struct WPRPRDetailView: View {
     private func overviewContent(palette: WPRPalette) -> some View {
         ScrollView {
             VStack(alignment: .leading, spacing: 12) {
-                // Summary & Metadata Card
+                // Summary & Metadata Card (Rendered Markdown with Source-mode Edit)
                 WPRCard {
                     VStack(alignment: .leading, spacing: 10) {
-                        WPRSectionLabel("Summary")
-                        Text(pr.body.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty ? "No description provided." : pr.body)
-                            .font(WPRMetrics.bodyFont)
-                            .foregroundStyle(palette.textSecondary)
-                            .textSelection(.enabled)
+                        HStack {
+                            WPRSectionLabel("Summary")
+                            Spacer()
+                            if !isEditingDescription {
+                                Button("Edit") {
+                                    descriptionDraft = pr.body
+                                    descriptionError = nil
+                                    isEditingDescription = true
+                                }
+                                .buttonStyle(WPRGlassButtonStyle(compact: true))
+                                .help("Switch to Markdown source mode to edit the PR description")
+                            }
+                        }
+
+                        if isEditingDescription {
+                            VStack(alignment: .leading, spacing: 8) {
+                                WPRMarkdownEditor(
+                                    text: $descriptionDraft,
+                                    placeholder: "No description provided.",
+                                    minHeight: 110,
+                                    maxHeight: 240,
+                                    onOpenURL: onOpenInBrowser
+                                )
+
+                                if let descriptionError {
+                                    Text(descriptionError)
+                                        .font(WPRMetrics.captionFont)
+                                        .foregroundStyle(palette.bad)
+                                }
+
+                                HStack {
+                                    Spacer()
+                                    Button("Cancel") {
+                                        isEditingDescription = false
+                                        descriptionError = nil
+                                    }
+                                    .buttonStyle(WPRGlassButtonStyle(compact: true))
+                                    .disabled(isSavingDescription)
+
+                                    Button {
+                                        saveDescription()
+                                    } label: {
+                                        HStack(spacing: 5) {
+                                            if isSavingDescription {
+                                                ProgressView().controlSize(.small)
+                                            }
+                                            Text("Save Description")
+                                        }
+                                    }
+                                    .buttonStyle(WPRPrimaryButtonStyle())
+                                    .disabled(isSavingDescription)
+                                }
+                            }
+                        } else {
+                            WPRMarkdownView(
+                                pr.body,
+                                emptyPlaceholder: "No description provided.",
+                                onOpenURL: onOpenInBrowser
+                            )
+                        }
 
                         Divider().overlay(palette.line)
 
@@ -276,6 +337,22 @@ public struct WPRPRDetailView: View {
                 )
             }
             .padding(16)
+        }
+    }
+
+    /// Persists the edited Markdown PR description back to GitHub and returns to rendered view mode.
+    private func saveDescription() {
+        descriptionError = nil
+        isSavingDescription = true
+
+        Task {
+            defer { isSavingDescription = false }
+            do {
+                try await store.updatePullRequestDescription(for: pr, body: descriptionDraft)
+                isEditingDescription = false
+            } catch {
+                descriptionError = error.localizedDescription
+            }
         }
     }
 

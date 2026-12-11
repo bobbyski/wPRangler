@@ -55,6 +55,24 @@ public struct PRCommentItem: Identifiable, Codable, Sendable, Equatable, Hashabl
         self.updatedAt = updatedAt ?? createdAt
         self.htmlURL = htmlURL
     }
+
+    /// Returns a copy of this comment with an updated Markdown body and edit timestamp.
+    ///
+    /// - Parameters:
+    ///   - updatedBody: Replacement Markdown body text.
+    ///   - updatedAt: Timestamp of the edit; defaults to the current date.
+    /// - Returns: Updated ``PRCommentItem``.
+    public func withBody(_ updatedBody: String, updatedAt: Date = Date()) -> PRCommentItem {
+        PRCommentItem(
+            id: id,
+            databaseID: databaseID,
+            authorLogin: authorLogin,
+            body: updatedBody,
+            createdAt: createdAt,
+            updatedAt: updatedAt,
+            htmlURL: htmlURL
+        )
+    }
 }
 
 /// A pull request comment thread — either an inline resolvable code review thread or a conversation comment.
@@ -162,6 +180,23 @@ public struct PRCommentThread: Identifiable, Codable, Sendable, Equatable, Hasha
             isOutdated: isOutdated,
             supportsResolutionToggle: supportsResolutionToggle,
             comments: comments + [reply]
+        )
+    }
+
+    /// Returns a copy of this thread replacing the comment matching `updated.id`.
+    ///
+    /// - Parameter updated: Replacement comment item.
+    /// - Returns: Updated ``PRCommentThread``.
+    public func replacingComment(_ updated: PRCommentItem) -> PRCommentThread {
+        PRCommentThread(
+            id: id,
+            kind: kind,
+            path: path,
+            line: line,
+            isResolved: isResolved,
+            isOutdated: isOutdated,
+            supportsResolutionToggle: supportsResolutionToggle,
+            comments: comments.map { $0.id == updated.id ? updated : $0 }
         )
     }
 

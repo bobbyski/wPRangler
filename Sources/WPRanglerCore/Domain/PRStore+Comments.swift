@@ -193,4 +193,86 @@ extension PRStore {
         }
         statusMessage = confirmedState ? "Thread marked resolved" : "Thread reopened"
     }
+
+    /// Updates a pull request's Markdown description body on GitHub (or in memory during Demo Mode).
+    ///
+    /// - Parameters:
+    ///   - pullRequest: Target pull request.
+    ///   - body: Replacement Markdown description text.
+    /// - Throws: ``GitHubAPIError`` if credentials are missing or GitHub rejects the update.
+    public func updatePullRequestDescription(
+        for pullRequest: PullRequest,
+        body: String
+    ) async throws {
+        guard let account = allAccounts.first(where: { $0.id == pullRequest.accountID }) else {
+            throw GitHubAPIError.missingToken(accountLabel: "Unknown Account")
+        }
+
+        let confirmedBody: String
+        if isDemoMode {
+            confirmedBody = body
+        } else {
+            guard let token = try accountCoordinator.token(for: account), !token.isEmpty else {
+                throw GitHubAPIError.missingToken(accountLabel: account.label)
+            }
+            confirmedBody = try await apiClient.updatePullRequestBody(
+                for: pullRequest,
+                body: body,
+                account: account,
+                token: token
+            )
+        }
+
+        if let idx = pullRequests.firstIndex(where: { $0.id == pullRequest.id }) {
+            pullRequests[idx] = pullRequests[idx].withBody(confirmedBody)
+        }
+        statusMessage = "Description updated on \(pullRequest.displayNumber)"
+        persistState()
+    }
+
+    /// Updates an existing PR conversation comment or inline review comment on GitHub (or in Demo Mode).
+    ///
+    /// - Parameters:
+    ///   - pullRequest: Owning pull request.
+    ///   - thread: Thread containing `comment`.
+    ///   - comment: Comment being edited.
+    ///   - body: Replacement Markdown body text.
+    /// - Throws: ``GitHubAPIError`` if credentials are missing or GitHub rejects the edit.
+    public func updateComment(
+        for pullRequest: PullRequest,
+        thread: PRCommentThread,
+        comment: PRCommentItem,
+        body: String
+    ) async throws {
+        let trimmed = body.trimmingCharacters(in: .whitespacesAndNewlines)
+        guard !trimmed.isEmpty else { return }
+
+        guard let account = allAccounts.first(where: { $0.id == pullRequest.accountID }) else {
+            throw GitHubAPIError.missingToken(accountLabel: "Unknown Account")
+        }
+
+        let updatedComment: PRCommentItem
+        if isDemoMode {
+            updatedComment = comment.withBody(trimmed)
+        } else {
+            guard let token = try accountCoordinator.token(for: account), !token.isEmpty else {
+                throw GitHubAPIError.missingToken(accountLabel: account.label)
+            }
+            updatedComment = try await apiClient.updateComment(
+                for: pullRequest,
+                threadKind: thread.kind,
+                comment: comment,
+                body: trimmed,
+                account: account,
+                token: token
+            )
+        }
+
+        var existing = commentThreadsByPRID[pullRequest.id] ?? []
+        if let idx = existing.firstIndex(where: { $0.id == thread.id }) {
+            existing[idx] = existing[idx].replacingComment(updatedComment)
+            commentThreadsByPRID[pullRequest.id] = existing
+        }
+        statusMessage = "Comment updated on \(pullRequest.displayNumber)"
+    }
 }

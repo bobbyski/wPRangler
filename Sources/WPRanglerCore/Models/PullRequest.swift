@@ -402,6 +402,25 @@ public struct PullRequest: Identifiable, Codable, Sendable, Equatable, Hashable 
         )
     }
 
+    /// Returns a copy of this pull request with an updated Markdown description body.
+    ///
+    /// - Parameters:
+    ///   - updatedBody: Replacement Markdown description text.
+    ///   - updatedAt: New last-updated timestamp; defaults to the current date.
+    /// - Returns: A new ``PullRequest`` value preserving all other fields.
+    public func withBody(_ updatedBody: String, updatedAt: Date = Date()) -> PullRequest {
+        PullRequest(
+            accountID: accountID, repositoryID: repositoryID, repositoryFullName: repositoryFullName,
+            number: number, title: title, body: updatedBody, authorLogin: authorLogin, state: state,
+            isDraft: isDraft, headBranch: headBranch, baseBranch: baseBranch, headSHA: headSHA,
+            htmlURL: htmlURL, labels: labels, requestedReviewerLogins: requestedReviewerLogins,
+            requestedTeams: requestedTeams, reviews: reviews, commentBodies: commentBodies,
+            checkRuns: checkRuns, changedFiles: changedFiles, additions: additions,
+            deletions: deletions, changedFileCount: changedFileCount, createdAt: createdAt,
+            updatedAt: updatedAt
+        )
+    }
+
     /// Returns a copy of this pull request with updated changed file metadata.
     ///
     /// - Parameter files: Replacement list of changed file summaries.
