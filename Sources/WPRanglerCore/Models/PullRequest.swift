@@ -172,7 +172,9 @@ public struct PRCheckRun: Codable, Sendable, Equatable, Hashable, Identifiable {
     public let status: String
     /// Raw GitHub conclusion string when completed (e.g., `"success"`, `"failure"`), or `nil` while running.
     public let conclusion: String?
-    /// Optional web URL linking to the CI provider's detailed check logs.
+    /// Optional GitHub web URL for this check run (`html_url`).
+    public let htmlURL: URL?
+    /// Optional web URL linking to the CI provider's detailed check logs (`details_url`).
     public let detailsURL: URL?
 
     /// Maps raw GitHub check run status/conclusion into a semantic `CIStatus`.
@@ -190,6 +192,31 @@ public struct PRCheckRun: Codable, Sendable, Equatable, Hashable, Identifiable {
         }
     }
 
+    /// Resolves the canonical URL to open when clicking this check run inside the app.
+    ///
+    /// Prefers GitHub's check run `htmlURL`, then `detailsURL`, and falls back to
+    /// `<pr.htmlURL>/checks?check_run_id=<id>` so every check row is always navigable.
+    ///
+    /// - Parameter pullRequest: Owning pull request used as the fallback base URL.
+    /// - Returns: Direct URL targeting this check run.
+    public func webURL(for pullRequest: PullRequest) -> URL {
+        if let htmlURL { return htmlURL }
+        if let detailsURL { return detailsURL }
+        return URL(string: "\(pullRequest.htmlURL.absoluteString)/checks?check_run_id=\(id)") ?? pullRequest.htmlURL
+    }
+
+    /// Resolves the preferred external URL when popping this check run out to an external browser.
+    ///
+    /// Prefers `detailsURL` (for external CI/scanner dashboards when present), then `htmlURL`,
+    /// then the GitHub PR checks anchor fallback.
+    ///
+    /// - Parameter pullRequest: Owning pull request used as the fallback base URL.
+    /// - Returns: Direct external URL targeting this check run.
+    public func externalURL(for pullRequest: PullRequest) -> URL {
+        if let detailsURL { return detailsURL }
+        return webURL(for: pullRequest)
+    }
+
     /// Creates a CI check run record.
     ///
     /// - Parameters:
@@ -197,12 +224,21 @@ public struct PRCheckRun: Codable, Sendable, Equatable, Hashable, Identifiable {
     ///   - name: Name of the check run.
     ///   - status: Raw execution status string.
     ///   - conclusion: Raw conclusion string once completed, or `nil`.
+    ///   - htmlURL: Optional GitHub check run page URL.
     ///   - detailsURL: Optional link to external check details.
-    public init(id: Int, name: String, status: String, conclusion: String?, detailsURL: URL? = nil) {
+    public init(
+        id: Int,
+        name: String,
+        status: String,
+        conclusion: String?,
+        htmlURL: URL? = nil,
+        detailsURL: URL? = nil
+    ) {
         self.id = id
         self.name = name
         self.status = status
         self.conclusion = conclusion
+        self.htmlURL = htmlURL
         self.detailsURL = detailsURL
     }
 }

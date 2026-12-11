@@ -698,7 +698,14 @@ public final class URLSessionGitHubAPIClient: GitHubAPIClientProtocol, Sendable 
         let (data, _) = try await perform(request: request, host: account.host)
         let dto = try decode(GitHubCheckRunsResponseDTO.self, from: data)
         return dto.checkRuns.map {
-            PRCheckRun(id: $0.id, name: $0.name, status: $0.status, conclusion: $0.conclusion, detailsURL: $0.detailsURL)
+            PRCheckRun(
+                id: $0.id,
+                name: $0.name,
+                status: $0.status,
+                conclusion: $0.conclusion,
+                htmlURL: $0.htmlURL,
+                detailsURL: $0.detailsURL
+            )
         }
     }
 

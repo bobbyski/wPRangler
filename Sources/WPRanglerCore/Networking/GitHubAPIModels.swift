@@ -197,10 +197,12 @@ struct GitHubCheckRunsResponseDTO: Decodable {
         let name: String
         let status: String
         let conclusion: String?
+        let htmlURL: URL?
         let detailsURL: URL?
 
         enum CodingKeys: String, CodingKey {
             case id, name, status, conclusion
+            case htmlURL = "html_url"
             case detailsURL = "details_url"
         }
     }

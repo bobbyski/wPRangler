@@ -308,6 +308,33 @@ struct PRCommentsTests {
         #expect(explicitReview.webURL(for: pr) == explicitURL)
     }
 
+    @Test("PRCheckRun resolves GitHub check run URLs with htmlURL, detailsURL, and check_run_id fallback")
+    func checkRunDeepLinkResolution() {
+        let pr = makePR(accountID: UUID())
+        let htmlURL = URL(string: "https://github.com/bobbyski/wPRangler/runs/5001")!
+        let detailsURL = URL(string: "https://ci.example.com/builds/5001")!
+
+        let withBoth = PRCheckRun(
+            id: 5001,
+            name: "Wiz SAST Scanner",
+            status: "completed",
+            conclusion: "success",
+            htmlURL: htmlURL,
+            detailsURL: detailsURL
+        )
+        #expect(withBoth.webURL(for: pr) == htmlURL)
+        #expect(withBoth.externalURL(for: pr) == detailsURL)
+
+        let fallbackOnly = PRCheckRun(
+            id: 5002,
+            name: "prechecks / prechecks",
+            status: "completed",
+            conclusion: "failure"
+        )
+        #expect(fallbackOnly.webURL(for: pr).absoluteString == "https://github.com/bobbyski/wPRangler/pull/1/checks?check_run_id=5002")
+        #expect(fallbackOnly.externalURL(for: pr).absoluteString == "https://github.com/bobbyski/wPRangler/pull/1/checks?check_run_id=5002")
+    }
+
     @Test("MarkdownBlockParser parses headings, code blocks, tasks, lists, quotes, rules, and strips HTML comments")
     func parsesGitHubMarkdownBlocks() {
         let source = """

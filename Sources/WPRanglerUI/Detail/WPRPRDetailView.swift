@@ -362,7 +362,7 @@ public struct WPRPRDetailView: View {
         }
     }
 
-    /// Builds the Checks tab listing CI check runs for the head commit with external detail links.
+    /// Builds the Checks tab listing CI check runs for the head commit, each clickable to jump directly to the check.
     private func checksContent(palette: WPRPalette) -> some View {
         ScrollView {
             VStack(spacing: 0) {
@@ -372,30 +372,29 @@ public struct WPRPRDetailView: View {
                         .foregroundStyle(palette.textDim)
                         .padding(16)
                 } else {
+                    HStack {
+                        WPRSectionLabel("CI Check Runs (\(pr.passingCheckCount)/\(pr.checkRuns.count) passing)")
+                        Spacer()
+                        Text("Click any check to view details")
+                            .font(.system(size: 10))
+                            .foregroundStyle(palette.textDim)
+                    }
+                    .padding(.horizontal, 16)
+                    .padding(.vertical, 7)
+                    .background(palette.bar)
+                    .overlay(alignment: .bottom) {
+                        Rectangle().fill(palette.line).frame(height: 1)
+                    }
+
                     ForEach(pr.checkRuns) { run in
-                        HStack(spacing: 10) {
-                            WPRChip(
-                                run.normalizedStatus.displayLabel,
-                                tone: run.normalizedStatus == .passing ? .ok : (run.normalizedStatus == .failing ? .bad : .warn),
-                                showDot: true
-                            )
-                            Text(run.name)
-                                .font(WPRMetrics.bodySemiboldFont)
-                                .foregroundStyle(palette.text)
-                            Spacer()
-                            if let detailsURL = run.detailsURL {
-                                Button("View ↗") {
-                                    onOpenInBrowser(detailsURL)
-                                }
-                                .buttonStyle(WPRGlassButtonStyle(compact: true))
-                            }
-                        }
-                        .padding(.horizontal, 16)
-                        .padding(.vertical, 9)
-                        .background(palette.surfaceOpaque)
-                        .overlay(alignment: .bottom) {
-                            Rectangle().fill(palette.line).frame(height: 1)
-                        }
+                        let checkURL = run.webURL(for: pr)
+                        let externalURL = run.externalURL(for: pr)
+                        PRCheckRunRow(
+                            run: run,
+                            palette: palette,
+                            onJump: { jumpToURL(checkURL) },
+                            onOpenExternal: { onOpenInBrowser(externalURL) }
+                        )
                     }
                 }
             }
@@ -462,6 +461,59 @@ private struct PRSubmittedReviewRow: View {
             RoundedRectangle(cornerRadius: 6, style: .continuous)
                 .fill(isHovering ? palette.accentWash.opacity(0.65) : Color.clear)
         )
+        #if os(macOS)
+        .onHover { isHovering = $0 }
+        #endif
+    }
+}
+
+/// Interactive CI check run row inside the Checks tab that jumps directly to the check run on click.
+private struct PRCheckRunRow: View {
+    let run: PRCheckRun
+    let palette: WPRPalette
+    let onJump: () -> Void
+    let onOpenExternal: () -> Void
+
+    @State private var isHovering: Bool = false
+
+    var body: some View {
+        HStack(spacing: 10) {
+            Button(action: onJump) {
+                HStack(spacing: 10) {
+                    WPRChip(
+                        run.normalizedStatus.displayLabel,
+                        tone: run.normalizedStatus == .passing ? .ok : (run.normalizedStatus == .failing ? .bad : .warn),
+                        showDot: true
+                    )
+                    Text(run.name)
+                        .font(WPRMetrics.bodySemiboldFont)
+                        .foregroundStyle(palette.text)
+                        .lineLimit(1)
+                        .truncationMode(.tail)
+                    Spacer(minLength: 6)
+                    Image(systemName: "chevron.right")
+                        .font(.system(size: 10, weight: .semibold))
+                        .foregroundStyle(isHovering ? palette.secondary : palette.textDim)
+                }
+                .contentShape(Rectangle())
+            }
+            .buttonStyle(.plain)
+            .help("Open \(run.name) check details")
+
+            Button(action: onOpenExternal) {
+                Image(systemName: "arrow.up.right.square")
+                    .font(.system(size: 12))
+                    .foregroundStyle(isHovering ? palette.secondary : palette.textDim)
+            }
+            .buttonStyle(.plain)
+            .help("Open \(run.name) in external browser")
+        }
+        .padding(.horizontal, 16)
+        .padding(.vertical, 9)
+        .background(isHovering ? palette.accentWash.opacity(0.65) : palette.surfaceOpaque)
+        .overlay(alignment: .bottom) {
+            Rectangle().fill(palette.line).frame(height: 1)
+        }
         #if os(macOS)
         .onHover { isHovering = $0 }
         #endif
