@@ -94,4 +94,40 @@ struct PRStoreTests {
         #expect(api.submittedEvents == [.approve])
         #expect(store.evaluatedQueues.needsMyApproval.isEmpty)
     }
+
+    @Test("Renames saved filter in place, persists change, and ignores blank names")
+    func renameSavedFilterPersistsAndIgnoresBlank() throws {
+        let cacheURL = FileManager.default.temporaryDirectory
+            .appendingPathComponent("wprangler-rename-filter-\(UUID().uuidString).json")
+        defer { try? FileManager.default.removeItem(at: cacheURL) }
+
+        let coordinator = AccountCoordinator(tokenStore: InMemoryTokenStore())
+        let cache = LocalCacheStore(fileURL: cacheURL)
+        let store = PRStore(
+            accountCoordinator: coordinator,
+            apiClient: MockAPIClient(),
+            cacheStore: cache,
+            loadInitialState: false
+        )
+
+        store.filterSpec = FilterSpec(queueMode: .allOpen, includedLabels: ["security"])
+        store.saveCurrentFilter(named: "Securty PRs")
+        #expect(store.savedFilters.count == 1)
+        let original = store.savedFilters[0]
+
+        // Blank / whitespace-only rename is ignored
+        store.renameSavedFilter(original, to: "   ")
+        #expect(store.savedFilters[0].name == "Securty PRs")
+
+        // Valid rename trims whitespace, keeps ID and spec, and persists to cache
+        store.renameSavedFilter(original, to: "  Security PRs  ")
+        #expect(store.savedFilters.count == 1)
+        #expect(store.savedFilters[0].id == original.id)
+        #expect(store.savedFilters[0].spec == original.spec)
+        #expect(store.savedFilters[0].name == "Security PRs")
+
+        let reloaded = try cache.load()
+        #expect(reloaded.savedFilters.first?.name == "Security PRs")
+        #expect(reloaded.savedFilters.first?.id == original.id)
+    }
 }

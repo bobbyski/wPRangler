@@ -623,6 +623,20 @@ public final class PRStore {
         persistState()
     }
 
+    /// Renames an existing saved custom filter in place while preserving its ID and filter specification.
+    ///
+    /// - Parameters:
+    ///   - filter: Saved filter entry to rename.
+    ///   - newName: Replacement display name (ignored when blank after trimming).
+    public func renameSavedFilter(_ filter: SavedFilter, to newName: String) {
+        let trimmed = newName.trimmingCharacters(in: .whitespacesAndNewlines)
+        guard !trimmed.isEmpty,
+              let index = savedFilters.firstIndex(where: { $0.id == filter.id })
+        else { return }
+        savedFilters[index].name = trimmed
+        persistState()
+    }
+
     /// Removes a saved custom filter.
     ///
     /// - Parameter filter: Saved filter entry to delete.

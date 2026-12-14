@@ -16,6 +16,9 @@ public struct WPRSidebarView: View {
     /// Action invoked when the user taps the footer settings button.
     public var onOpenSettings: () -> Void
 
+    @State private var renamingFilter: SavedFilter?
+    @State private var renameDraft: String = ""
+
     /// Creates the navigation sidebar view.
     ///
     /// - Parameters:
@@ -136,6 +139,11 @@ public struct WPRSidebarView: View {
                                 store.filterSpec = saved.spec
                             }
                             .contextMenu {
+                                Button("Rename Saved Filter…") {
+                                    renamingFilter = saved
+                                    renameDraft = saved.name
+                                }
+                                Divider()
                                 Button("Delete Saved Filter", role: .destructive) {
                                     store.deleteSavedFilter(saved)
                                 }
@@ -210,6 +218,26 @@ public struct WPRSidebarView: View {
             .padding(10)
         }
         .background(palette.surface.opacity(0.45))
+        .alert(
+            "Rename Saved Filter",
+            isPresented: Binding(
+                get: { renamingFilter != nil },
+                set: { if !$0 { renamingFilter = nil } }
+            )
+        ) {
+            TextField("Filter name", text: $renameDraft)
+            Button("Cancel", role: .cancel) {
+                renamingFilter = nil
+            }
+            Button("Save") {
+                if let target = renamingFilter {
+                    store.renameSavedFilter(target, to: renameDraft)
+                }
+                renamingFilter = nil
+            }
+        } message: {
+            Text("Enter a new name for this saved filter.")
+        }
     }
 
     /// Builds a smart-filter sidebar row that filters all open PRs by a single trigger.

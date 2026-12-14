@@ -37,6 +37,8 @@ public struct WPRSettingsView: View {
     @State private var selectedSection: WPRSettingsSection = .accounts
     @State private var isShowingAddAccount = false
     @State private var isShowingAddRepo = false
+    @State private var renamingFilter: SavedFilter?
+    @State private var renameDraft: String = ""
     /// Optional dismissal callback rendered as a **Done** button in modal sheet presentations.
     public var onDismiss: (() -> Void)?
 
@@ -134,6 +136,26 @@ public struct WPRSettingsView: View {
         }
         .sheet(isPresented: $isShowingAddRepo) {
             WPRAddRepositorySheet(store: store)
+        }
+        .alert(
+            "Rename Saved Filter",
+            isPresented: Binding(
+                get: { renamingFilter != nil },
+                set: { if !$0 { renamingFilter = nil } }
+            )
+        ) {
+            TextField("Filter name", text: $renameDraft)
+            Button("Cancel", role: .cancel) {
+                renamingFilter = nil
+            }
+            Button("Save") {
+                if let target = renamingFilter {
+                    store.renameSavedFilter(target, to: renameDraft)
+                }
+                renamingFilter = nil
+            }
+        } message: {
+            Text("Enter a new name for this saved filter.")
         }
     }
 
@@ -317,6 +339,11 @@ public struct WPRSettingsView: View {
                                         .font(WPRMetrics.bodySemiboldFont)
                                         .foregroundStyle(palette.text)
                                     Spacer()
+                                    Button("Rename") {
+                                        renamingFilter = saved
+                                        renameDraft = saved.name
+                                    }
+                                    .buttonStyle(WPRGlassButtonStyle(compact: true))
                                     Button("Delete") {
                                         store.deleteSavedFilter(saved)
                                     }
