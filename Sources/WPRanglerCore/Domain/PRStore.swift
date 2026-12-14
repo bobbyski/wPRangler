@@ -77,6 +77,14 @@ public final class PRStore {
     public var fileContentsByKey: [String: String] = [:]
     /// File content cache keys currently being fetched from GitHub.
     public var loadingFileContentKeys: Set<String> = []
+    /// Cached repository labels keyed by `WatchedRepository.id` for the Overview label picker.
+    public var availableLabelsByRepoID: [UUID: [PRLabel]] = [:]
+    /// Repository IDs currently fetching available labels from GitHub.
+    public var loadingLabelsRepoIDs: Set<UUID> = []
+    /// Cached candidate reviewer logins keyed by `WatchedRepository.id` for the Overview reviewer picker.
+    public var candidateReviewersByRepoID: [UUID: [String]] = [:]
+    /// Repository IDs currently fetching candidate reviewers from GitHub.
+    public var loadingReviewersRepoIDs: Set<UUID> = []
 
     // MARK: - Dependencies
 

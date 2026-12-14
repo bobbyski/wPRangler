@@ -226,6 +226,56 @@ public protocol GitHubAPIClientProtocol: Sendable {
         account: GitHubAccount,
         token: String
     ) async throws -> String
+
+    /// Lists available labels configured on the pull request's repository (`GET /repos/{owner}/{repo}/labels`).
+    func fetchRepositoryLabels(
+        for pullRequest: PullRequest,
+        account: GitHubAccount,
+        token: String
+    ) async throws -> [PRLabel]
+
+    /// Adds one or more labels to a pull request (`POST /repos/{owner}/{repo}/issues/{number}/labels`).
+    func addLabels(
+        _ labelNames: [String],
+        to pullRequest: PullRequest,
+        account: GitHubAccount,
+        token: String
+    ) async throws -> [PRLabel]
+
+    /// Removes a label from a pull request (`DELETE /repos/{owner}/{repo}/issues/{number}/labels/{name}`).
+    func removeLabel(
+        _ labelName: String,
+        from pullRequest: PullRequest,
+        account: GitHubAccount,
+        token: String
+    ) async throws -> [PRLabel]
+
+    /// Lists candidate reviewer logins on the pull request's repository (`GET /collaborators` with `/assignees` fallback).
+    func fetchCandidateReviewers(
+        for pullRequest: PullRequest,
+        account: GitHubAccount,
+        token: String
+    ) async throws -> [String]
+
+    /// Requests one or more user and/or team reviewers on a pull request
+    /// (`POST /repos/{owner}/{repo}/pulls/{number}/requested_reviewers`).
+    func requestReviewers(
+        logins: [String],
+        teamSlugs: [String],
+        on pullRequest: PullRequest,
+        account: GitHubAccount,
+        token: String
+    ) async throws -> (reviewers: [String], teams: [RequestedTeamRef])
+
+    /// Removes one or more requested user and/or team reviewers from a pull request
+    /// (`DELETE /repos/{owner}/{repo}/pulls/{number}/requested_reviewers`).
+    func removeRequestedReviewers(
+        logins: [String],
+        teamSlugs: [String],
+        from pullRequest: PullRequest,
+        account: GitHubAccount,
+        token: String
+    ) async throws -> (reviewers: [String], teams: [RequestedTeamRef])
 }
 
 public extension GitHubAPIClientProtocol {
@@ -342,6 +392,83 @@ public extension GitHubAPIClientProtocol {
         token: String
     ) async throws -> String {
         ""
+    }
+
+    /// Default empty implementation for test doubles that do not exercise repository label listing.
+    func fetchRepositoryLabels(
+        for pullRequest: PullRequest,
+        account: GitHubAccount,
+        token: String
+    ) async throws -> [PRLabel] {
+        []
+    }
+
+    /// Default stub implementation for test doubles that do not exercise adding labels.
+    func addLabels(
+        _ labelNames: [String],
+        to pullRequest: PullRequest,
+        account: GitHubAccount,
+        token: String
+    ) async throws -> [PRLabel] {
+        var merged = pullRequest.labels
+        for name in labelNames where !merged.contains(where: { $0.name.caseInsensitiveCompare(name) == .orderedSame }) {
+            merged.append(PRLabel(name: name))
+        }
+        return merged
+    }
+
+    /// Default stub implementation for test doubles that do not exercise removing labels.
+    func removeLabel(
+        _ labelName: String,
+        from pullRequest: PullRequest,
+        account: GitHubAccount,
+        token: String
+    ) async throws -> [PRLabel] {
+        pullRequest.labels.filter { $0.name.caseInsensitiveCompare(labelName) != .orderedSame }
+    }
+
+    /// Default empty implementation for test doubles that do not exercise candidate reviewer listing.
+    func fetchCandidateReviewers(
+        for pullRequest: PullRequest,
+        account: GitHubAccount,
+        token: String
+    ) async throws -> [String] {
+        []
+    }
+
+    /// Default stub implementation for test doubles that do not exercise requesting reviewers.
+    func requestReviewers(
+        logins: [String],
+        teamSlugs: [String],
+        on pullRequest: PullRequest,
+        account: GitHubAccount,
+        token: String
+    ) async throws -> (reviewers: [String], teams: [RequestedTeamRef]) {
+        let org = WatchedRepository.parseOwnerAndName(from: pullRequest.repositoryFullName)?.owner ?? ""
+        var reviewers = pullRequest.requestedReviewerLogins
+        for login in logins where !reviewers.contains(where: { $0.caseInsensitiveCompare(login) == .orderedSame }) {
+            reviewers.append(login)
+        }
+        var teams = pullRequest.requestedTeams
+        for slug in teamSlugs where !teams.contains(where: { $0.slug.caseInsensitiveCompare(slug) == .orderedSame }) {
+            teams.append(RequestedTeamRef(organization: org, slug: slug))
+        }
+        return (reviewers, teams)
+    }
+
+    /// Default stub implementation for test doubles that do not exercise removing requested reviewers.
+    func removeRequestedReviewers(
+        logins: [String],
+        teamSlugs: [String],
+        from pullRequest: PullRequest,
+        account: GitHubAccount,
+        token: String
+    ) async throws -> (reviewers: [String], teams: [RequestedTeamRef]) {
+        let dropLogins = Set(logins.map { $0.lowercased() })
+        let dropSlugs = Set(teamSlugs.map { $0.lowercased() })
+        let reviewers = pullRequest.requestedReviewerLogins.filter { !dropLogins.contains($0.lowercased()) }
+        let teams = pullRequest.requestedTeams.filter { !dropSlugs.contains($0.slug.lowercased()) }
+        return (reviewers, teams)
     }
 }
 

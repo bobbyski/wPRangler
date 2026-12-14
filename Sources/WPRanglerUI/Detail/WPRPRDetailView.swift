@@ -51,6 +51,9 @@ public struct WPRPRDetailView: View {
     @State private var descriptionDraft: String = ""
     @State private var isSavingDescription: Bool = false
     @State private var descriptionError: String?
+    @State private var isShowingLabelPicker: Bool = false
+    @State private var isShowingReviewerPicker: Bool = false
+    @State private var metadataError: String?
 
     /// Creates a pull request detail inspector view.
     ///
@@ -203,6 +206,9 @@ public struct WPRPRDetailView: View {
             requestedWebURL = nil
             isEditingDescription = false
             descriptionError = nil
+            isShowingLabelPicker = false
+            isShowingReviewerPicker = false
+            metadataError = nil
             async let files: Void = store.loadChangedFilesIfNeeded(for: pr)
             async let comments: Void = store.loadCommentThreads(for: pr)
             _ = await (files, comments)
@@ -336,20 +342,75 @@ public struct WPRPRDetailView: View {
                         Divider().overlay(palette.line)
 
                         // Reviewers, Teams, Labels, and CI Summary
+                        let viewerLogin = store.allAccounts.first(where: { $0.id == pr.accountID })?.login ?? ""
                         VStack(alignment: .leading, spacing: 7) {
-                            WPRSectionLabel("Reviewers, Teams & Labels")
+                            HStack(spacing: 6) {
+                                WPRSectionLabel("Reviewers, Teams & Labels")
+                                Spacer()
+                                Button {
+                                    metadataError = nil
+                                    isShowingReviewerPicker.toggle()
+                                } label: {
+                                    Label("Reviewer", systemImage: "plus")
+                                        .font(.system(size: 11, weight: .semibold))
+                                }
+                                .buttonStyle(WPRGlassButtonStyle(compact: true))
+                                .help("Request or remove user and team reviewers")
+                                .popover(isPresented: $isShowingReviewerPicker, arrowEdge: .bottom) {
+                                    WPRReviewerPickerPopover(store: store, pullRequest: pr)
+                                }
+
+                                Button {
+                                    metadataError = nil
+                                    isShowingLabelPicker.toggle()
+                                } label: {
+                                    Label("Label", systemImage: "plus")
+                                        .font(.system(size: 11, weight: .semibold))
+                                }
+                                .buttonStyle(WPRGlassButtonStyle(compact: true))
+                                .help("Add or remove labels on this pull request")
+                                .popover(isPresented: $isShowingLabelPicker, arrowEdge: .bottom) {
+                                    WPRLabelPickerPopover(store: store, pullRequest: pr)
+                                }
+                            }
+
+                            if let metadataError {
+                                Text(metadataError)
+                                    .font(WPRMetrics.captionFont)
+                                    .foregroundStyle(palette.bad)
+                                    .fixedSize(horizontal: false, vertical: true)
+                            }
+
                             FlowChipLayout(spacing: 6) {
-                                if evaluated.involvement.isDirectlyRequested {
-                                    WPRChip("Requested: You", tone: .ember)
+                                ForEach(pr.requestedReviewerLogins, id: \.self) { login in
+                                    let isViewer = !viewerLogin.isEmpty
+                                        && login.caseInsensitiveCompare(viewerLogin) == .orderedSame
+                                    WPRChip(
+                                        isViewer ? "Requested: You" : "Requested: @\(login)",
+                                        tone: isViewer ? .ember : .warn,
+                                        onRemove: { removeRequestedReviewer(login) }
+                                    )
+                                    .help("Pending review request for @\(login). Click × to cancel request.")
                                 }
                                 ForEach(pr.requestedTeams) { team in
-                                    WPRChip(team.displayHandle, tone: .violet, monospaced: true)
+                                    WPRChip(
+                                        team.displayHandle,
+                                        tone: .violet,
+                                        monospaced: true,
+                                        onRemove: { removeRequestedTeam(team.slug) }
+                                    )
+                                    .help("Pending team review request for \(team.displayHandle). Click × to cancel request.")
                                 }
                                 if evaluated.involvement.mentionsMe {
                                     WPRChip("@mentions you", tone: .info)
                                 }
                                 ForEach(pr.labels) { label in
-                                    WPRChip(label.name, tone: PRFormattingHelpers.labelTone(for: label.name))
+                                    WPRChip(
+                                        label.name,
+                                        tone: PRFormattingHelpers.labelTone(for: label.name),
+                                        onRemove: { removeLabel(label.name) }
+                                    )
+                                    .help("Label \"\(label.name)\". Click × to remove.")
                                 }
                                 PRFormattingHelpers.ciChip(for: pr)
                             }
@@ -402,6 +463,42 @@ public struct WPRPRDetailView: View {
                 isEditingDescription = false
             } catch {
                 descriptionError = error.localizedDescription
+            }
+        }
+    }
+
+    /// Removes a label directly from the PR Overview chip strip.
+    private func removeLabel(_ labelName: String) {
+        metadataError = nil
+        Task {
+            do {
+                try await store.removeLabel(labelName, from: pr)
+            } catch {
+                metadataError = error.localizedDescription
+            }
+        }
+    }
+
+    /// Cancels a pending individual review request directly from the PR Overview chip strip.
+    private func removeRequestedReviewer(_ login: String) {
+        metadataError = nil
+        Task {
+            do {
+                try await store.removeRequestedReviewer(login: login, from: pr)
+            } catch {
+                metadataError = error.localizedDescription
+            }
+        }
+    }
+
+    /// Cancels a pending team review request directly from the PR Overview chip strip.
+    private func removeRequestedTeam(_ teamSlug: String) {
+        metadataError = nil
+        Task {
+            do {
+                try await store.removeRequestedTeam(teamSlug: teamSlug, from: pr)
+            } catch {
+                metadataError = error.localizedDescription
             }
         }
     }

@@ -265,6 +265,8 @@ public struct WPRChip: View {
     public let showDot: Bool
     /// When `true`, renders the text in a monospaced font for handles or identifiers.
     public let monospaced: Bool
+    /// Optional removal action; when non-nil, renders a compact `×` button inside the chip.
+    public let onRemove: (() -> Void)?
 
     /// Creates a status or metadata chip.
     ///
@@ -273,11 +275,19 @@ public struct WPRChip: View {
     ///   - tone: The semantic ``WPRChipTone`` styling the chip.
     ///   - showDot: Whether to prepend a leading status dot; defaults to `false`.
     ///   - monospaced: Whether to use a monospaced font; defaults to `false`.
-    public init(_ text: String, tone: WPRChipTone, showDot: Bool = false, monospaced: Bool = false) {
+    ///   - onRemove: Optional callback presenting a trailing remove (`×`) button when provided.
+    public init(
+        _ text: String,
+        tone: WPRChipTone,
+        showDot: Bool = false,
+        monospaced: Bool = false,
+        onRemove: (() -> Void)? = nil
+    ) {
         self.text = text
         self.tone = tone
         self.showDot = showDot
         self.monospaced = monospaced
+        self.onRemove = onRemove
     }
 
     /// Renders the rounded chip with its resolved foreground and wash colors.
@@ -293,6 +303,16 @@ public struct WPRChip: View {
             Text(text)
                 .font(monospaced ? .system(size: 11, weight: .semibold, design: .monospaced) : .system(size: 11, weight: .semibold))
                 .lineLimit(1)
+            if let onRemove {
+                Button(action: onRemove) {
+                    Image(systemName: "xmark")
+                        .font(.system(size: 8.5, weight: .bold))
+                        .padding(2)
+                        .contentShape(Rectangle())
+                }
+                .buttonStyle(.plain)
+                .accessibilityLabel("Remove \(text)")
+            }
         }
         .foregroundStyle(colors.fg)
         .padding(.horizontal, 7)
