@@ -15,6 +15,8 @@ public enum WPRSettingsSection: String, CaseIterable, Identifiable {
     case accounts = "Accounts"
     /// List of watched GitHub repositories with add and remove actions.
     case repositories = "Repositories"
+    /// Custom PR approval count and reviewer-group quota rules.
+    case approvalRules = "Approval Rules"
     /// Pinned custom filter views saved in the workspace sidebar.
     case filters = "Saved Filters"
     /// Application version, zero-dependency overview, and MIT license panel.
@@ -118,6 +120,8 @@ public struct WPRSettingsView: View {
                         }
                     case .repositories:
                         repositoriesPane(palette: palette)
+                    case .approvalRules:
+                        WPRApprovalRulesSettingsView(store: store)
                     case .filters:
                         savedFiltersPane(palette: palette)
                     case .about:

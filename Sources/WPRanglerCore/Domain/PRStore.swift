@@ -34,6 +34,8 @@ public final class PRStore {
     public var teamMemberships: [TeamMembership] = []
     /// User-saved custom filter views pinned to the sidebar.
     public var savedFilters: [SavedFilter] = []
+    /// User-configured pull request approval rules (flat counts and multi-group quotas).
+    public var approvalRules: [ApprovalRule] = []
     /// Active composable filter specification (defaults to Dual Queues).
     public var filterSpec: FilterSpec = .default
     /// Non-secret user preferences (`discoverHomeDirectoryTokens` is OFF by default).
@@ -191,6 +193,7 @@ public final class PRStore {
             pullRequests = snapshot.pullRequests
             teamMemberships = snapshot.teamMemberships
             savedFilters = snapshot.savedFilters
+            approvalRules = snapshot.approvalRules
             preferences = snapshot.preferences
             baselinedRepositoryIDs = snapshot.baselinedRepositoryIDs
             refreshDotfileDiscovery()
@@ -212,6 +215,7 @@ public final class PRStore {
             pullRequests: pullRequests,
             teamMemberships: teamMemberships,
             savedFilters: savedFilters,
+            approvalRules: approvalRules,
             preferences: preferences,
             baselinedRepositoryIDs: baselinedRepositoryIDs
         )
@@ -642,6 +646,49 @@ public final class PRStore {
     /// - Parameter filter: Saved filter entry to delete.
     public func deleteSavedFilter(_ filter: SavedFilter) {
         savedFilters.removeAll { $0.id == filter.id }
+        persistState()
+    }
+
+    // MARK: - Approval Rules
+
+    /// Computes live approval progress for `pullRequest` against configured ``approvalRules``
+    /// and any repository branch-protection requirement.
+    ///
+    /// - Parameter pullRequest: Pull request to evaluate.
+    /// - Returns: Evaluated ``PRApprovalProgress`` with total and per-group tallies.
+    public func approvalProgress(for pullRequest: PullRequest) -> PRApprovalProgress {
+        ApprovalRuleEvaluator.evaluate(pullRequest: pullRequest, rules: approvalRules)
+    }
+
+    /// Adds a new approval rule and persists state immediately.
+    ///
+    /// - Parameter rule: Rule to append (ignored when its trimmed name is empty).
+    public func addApprovalRule(_ rule: ApprovalRule) {
+        var copy = rule
+        copy.name = rule.name.trimmingCharacters(in: .whitespacesAndNewlines)
+        guard !copy.name.isEmpty else { return }
+        approvalRules.append(copy)
+        persistState()
+    }
+
+    /// Updates an existing approval rule in place and persists state immediately.
+    ///
+    /// - Parameter rule: Updated rule matched by `id`.
+    public func updateApprovalRule(_ rule: ApprovalRule) {
+        var copy = rule
+        copy.name = rule.name.trimmingCharacters(in: .whitespacesAndNewlines)
+        guard !copy.name.isEmpty,
+              let index = approvalRules.firstIndex(where: { $0.id == rule.id })
+        else { return }
+        approvalRules[index] = copy
+        persistState()
+    }
+
+    /// Deletes an approval rule and persists state immediately.
+    ///
+    /// - Parameter rule: Rule to remove.
+    public func deleteApprovalRule(_ rule: ApprovalRule) {
+        approvalRules.removeAll { $0.id == rule.id }
         persistState()
     }
 

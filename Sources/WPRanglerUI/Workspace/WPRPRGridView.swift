@@ -15,6 +15,8 @@ public struct WPRPRGridView: View {
     @Binding public var selectedPRID: String?
     /// Optional lookup mapping `GitHubAccount.id` to its display label for card provenance.
     public var accountLabelsByID: [UUID: String]
+    /// Configured approval rules evaluated for each pull request's approval count and group quotas.
+    public var approvalRules: [ApprovalRule]
     /// When `true`, displays approval progress chips (for authored PRs) instead of review-request triggers.
     public var showApprovalProgress: Bool
     /// Action invoked when the user double-clicks a pull request card.
@@ -36,12 +38,14 @@ public struct WPRPRGridView: View {
         items: [EvaluatedPullRequest],
         selectedPRID: Binding<String?>,
         accountLabelsByID: [UUID: String] = [:],
+        approvalRules: [ApprovalRule] = [],
         showApprovalProgress: Bool = false,
         onDoubleClick: @escaping (PullRequest) -> Void
     ) {
         self.items = items
         self._selectedPRID = selectedPRID
         self.accountLabelsByID = accountLabelsByID
+        self.approvalRules = approvalRules
         self.showApprovalProgress = showApprovalProgress
         self.onDoubleClick = onDoubleClick
     }
@@ -66,6 +70,10 @@ public struct WPRPRGridView: View {
                     PRGridCard(
                         item: item,
                         accountName: accountLabelsByID[item.pullRequest.accountID],
+                        approvalProgress: ApprovalRuleEvaluator.evaluate(
+                            pullRequest: item.pullRequest,
+                            rules: approvalRules
+                        ),
                         isSelected: selectedPRID == item.id,
                         showApprovalProgress: showApprovalProgress,
                         palette: palette
@@ -89,6 +97,7 @@ public struct WPRPRGridView: View {
 private struct PRGridCard: View {
     let item: EvaluatedPullRequest
     let accountName: String?
+    let approvalProgress: PRApprovalProgress
     let isSelected: Bool
     let showApprovalProgress: Bool
     let palette: WPRPalette
@@ -96,12 +105,14 @@ private struct PRGridCard: View {
     var body: some View {
         let pr = item.pullRequest
         VStack(alignment: .leading, spacing: 6) {
-            // Top row: violet PR key + CI chip
-            HStack {
+            // Top row: violet PR key + approvals + CI chip
+            HStack(spacing: 5) {
                 Text(pr.displayNumber)
                     .font(WPRMetrics.monoFont)
                     .foregroundStyle(palette.secondary)
                 Spacer()
+                PRFormattingHelpers.approvalChip(for: approvalProgress)
+                    .help(approvalProgress.detailedBreakdownText)
                 PRFormattingHelpers.ciChip(for: pr)
             }
 
@@ -124,13 +135,20 @@ private struct PRGridCard: View {
                     .lineLimit(1)
             }
 
-            // Trigger / status + first label chips
+            // Trigger / status + group tally / first label chips
             HStack(spacing: 4) {
-                if showApprovalProgress {
-                    if pr.hasChangesRequested {
+                if !approvalProgress.groups.isEmpty {
+                    Text(approvalProgress.compactGroupsText)
+                        .font(.system(size: 10, design: .monospaced))
+                        .foregroundStyle(palette.textDim)
+                        .lineLimit(1)
+                        .truncationMode(.tail)
+                        .help(approvalProgress.detailedBreakdownText)
+                } else if showApprovalProgress {
+                    if approvalProgress.hasChangesRequested {
                         WPRChip("Changes", tone: .warn)
-                    } else if pr.approvalCount > 0 {
-                        WPRChip("\(pr.approvalCount) ok", tone: .ok)
+                    } else if approvalProgress.isSatisfied {
+                        WPRChip("Approved", tone: .ok)
                     } else {
                         WPRChip("Waiting", tone: .info)
                     }

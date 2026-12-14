@@ -16,6 +16,8 @@ public struct LocalCacheSnapshot: Codable, Sendable, Equatable {
     public var teamMemberships: [TeamMembership]
     /// User-saved custom filter views pinned to the sidebar.
     public var savedFilters: [SavedFilter]
+    /// User-configured PR approval rules (e.g., 2 Company + 1 Consulting approvals required).
+    public var approvalRules: [ApprovalRule]
     /// Non-secret application preferences (with `discoverHomeDirectoryTokens == false` by default).
     public var preferences: AppPreferences
     /// Repository IDs whose initial baseline sync has completed (suppresses first-sync alert floods).
@@ -28,6 +30,7 @@ public struct LocalCacheSnapshot: Codable, Sendable, Equatable {
         pullRequests: [],
         teamMemberships: [],
         savedFilters: [],
+        approvalRules: [],
         preferences: .default,
         baselinedRepositoryIDs: []
     )
@@ -48,6 +51,7 @@ public struct LocalCacheSnapshot: Codable, Sendable, Equatable {
         pullRequests: [PullRequest],
         teamMemberships: [TeamMembership],
         savedFilters: [SavedFilter],
+        approvalRules: [ApprovalRule] = [],
         preferences: AppPreferences,
         baselinedRepositoryIDs: Set<UUID> = []
     ) {
@@ -56,6 +60,7 @@ public struct LocalCacheSnapshot: Codable, Sendable, Equatable {
         self.pullRequests = pullRequests
         self.teamMemberships = teamMemberships
         self.savedFilters = savedFilters
+        self.approvalRules = approvalRules
         self.preferences = preferences
         self.baselinedRepositoryIDs = baselinedRepositoryIDs
     }
@@ -66,6 +71,7 @@ public struct LocalCacheSnapshot: Codable, Sendable, Equatable {
         case pullRequests
         case teamMemberships
         case savedFilters
+        case approvalRules
         case preferences
         case baselinedRepositoryIDs
     }
@@ -84,6 +90,7 @@ public struct LocalCacheSnapshot: Codable, Sendable, Equatable {
         let prs = try container.decodeIfPresent([PullRequest].self, forKey: .pullRequests) ?? []
         let teams = try container.decodeIfPresent([TeamMembership].self, forKey: .teamMemberships) ?? []
         let filters = try container.decodeIfPresent([SavedFilter].self, forKey: .savedFilters) ?? []
+        let rules = try container.decodeIfPresent([ApprovalRule].self, forKey: .approvalRules) ?? []
         let prefs = try container.decodeIfPresent(AppPreferences.self, forKey: .preferences) ?? .default
         let baselined = try container.decodeIfPresent(Set<UUID>.self, forKey: .baselinedRepositoryIDs)
             ?? Set(repos.compactMap { $0.lastSyncedAt != nil ? $0.id : nil })
@@ -93,6 +100,7 @@ public struct LocalCacheSnapshot: Codable, Sendable, Equatable {
         self.pullRequests = prs
         self.teamMemberships = teams
         self.savedFilters = filters
+        self.approvalRules = rules
         self.preferences = prefs
         self.baselinedRepositoryIDs = baselined
     }

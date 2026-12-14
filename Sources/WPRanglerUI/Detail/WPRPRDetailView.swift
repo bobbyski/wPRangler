@@ -291,6 +291,50 @@ public struct WPRPRDetailView: View {
 
                         Divider().overlay(palette.line)
 
+                        // Approval Progress & Group Requirements
+                        let approvalProgress = store.approvalProgress(for: pr)
+                        VStack(alignment: .leading, spacing: 7) {
+                            HStack(spacing: 6) {
+                                WPRSectionLabel("Approvals")
+                                if let ruleName = approvalProgress.appliedRuleName {
+                                    WPRChip(ruleName, tone: .violet)
+                                }
+                                Spacer()
+                                PRFormattingHelpers.approvalChip(for: approvalProgress)
+                                    .help(approvalProgress.detailedBreakdownText)
+                            }
+
+                            if !approvalProgress.groups.isEmpty {
+                                FlowChipLayout(spacing: 6) {
+                                    ForEach(approvalProgress.groups) { group in
+                                        let label = group.isSatisfied
+                                            ? "✓ \(group.shortBadgeText)"
+                                            : group.shortBadgeText
+                                        let tone: WPRChipTone = group.isSatisfied
+                                            ? .ok
+                                            : (group.approvedCount > 0 ? .warn : .neutral)
+                                        let tip = group.matchedReviewers.isEmpty
+                                            ? "\(group.name): \(group.approvedCount)/\(group.requiredCount) approved"
+                                            : "\(group.name): \(group.approvedCount)/\(group.requiredCount) approved by \(group.matchedReviewers.map { "@\($0)" }.joined(separator: ", "))"
+                                        WPRChip(label, tone: tone, monospaced: true)
+                                            .help(tip)
+                                    }
+                                }
+                            }
+
+                            if !approvalProgress.approvedReviewers.isEmpty {
+                                Text("Approved by \(approvalProgress.approvedReviewers.map { "@\($0)" }.joined(separator: ", "))")
+                                    .font(WPRMetrics.captionFont)
+                                    .foregroundStyle(palette.textDim)
+                            } else if !approvalProgress.hasRule {
+                                Text("No approvals submitted yet.")
+                                    .font(WPRMetrics.captionFont)
+                                    .foregroundStyle(palette.textDim)
+                            }
+                        }
+
+                        Divider().overlay(palette.line)
+
                         // Reviewers, Teams, Labels, and CI Summary
                         VStack(alignment: .leading, spacing: 7) {
                             WPRSectionLabel("Reviewers, Teams & Labels")

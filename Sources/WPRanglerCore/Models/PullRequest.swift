@@ -371,6 +371,8 @@ public struct PullRequest: Identifiable, Codable, Sendable, Equatable, Hashable 
     public let requestedTeams: [RequestedTeamRef]
     /// Latest submitted reviews for computing approval count and reviewer state.
     public let reviews: [PRReview]
+    /// Optional required approving review count reported by repository branch protection rules.
+    public let requiredApprovalCount: Int?
     /// Comment bodies extracted from conversation/review comments for `@mention` detection.
     public let commentBodies: [String]
     /// CI check runs for the head commit.
@@ -448,7 +450,7 @@ public struct PullRequest: Identifiable, Codable, Sendable, Equatable, Hashable 
             number: number, title: title, body: body, authorLogin: authorLogin, state: state,
             isDraft: isDraft, headBranch: headBranch, baseBranch: baseBranch, headSHA: headSHA,
             baseSHA: baseSHA, htmlURL: htmlURL, labels: labels, requestedReviewerLogins: requestedReviewerLogins,
-            requestedTeams: requestedTeams, reviews: updatedReviews, commentBodies: commentBodies,
+            requestedTeams: requestedTeams, reviews: updatedReviews, requiredApprovalCount: requiredApprovalCount, commentBodies: commentBodies,
             checkRuns: checkRuns, changedFiles: changedFiles, additions: additions,
             deletions: deletions, changedFileCount: changedFileCount, createdAt: createdAt,
             updatedAt: updatedAt
@@ -467,7 +469,7 @@ public struct PullRequest: Identifiable, Codable, Sendable, Equatable, Hashable 
             number: number, title: title, body: updatedBody, authorLogin: authorLogin, state: state,
             isDraft: isDraft, headBranch: headBranch, baseBranch: baseBranch, headSHA: headSHA,
             htmlURL: htmlURL, labels: labels, requestedReviewerLogins: requestedReviewerLogins,
-            requestedTeams: requestedTeams, reviews: reviews, commentBodies: commentBodies,
+            requestedTeams: requestedTeams, reviews: reviews, requiredApprovalCount: requiredApprovalCount, commentBodies: commentBodies,
             checkRuns: checkRuns, changedFiles: changedFiles, additions: additions,
             deletions: deletions, changedFileCount: changedFileCount, createdAt: createdAt,
             updatedAt: updatedAt
@@ -484,7 +486,7 @@ public struct PullRequest: Identifiable, Codable, Sendable, Equatable, Hashable 
             number: number, title: title, body: body, authorLogin: authorLogin, state: state,
             isDraft: isDraft, headBranch: headBranch, baseBranch: baseBranch, headSHA: headSHA,
             baseSHA: baseSHA, htmlURL: htmlURL, labels: labels, requestedReviewerLogins: requestedReviewerLogins,
-            requestedTeams: requestedTeams, reviews: reviews, commentBodies: commentBodies,
+            requestedTeams: requestedTeams, reviews: reviews, requiredApprovalCount: requiredApprovalCount, commentBodies: commentBodies,
             checkRuns: checkRuns, changedFiles: files, additions: additions, deletions: deletions,
             changedFileCount: max(changedFileCount, files.count), createdAt: createdAt,
             updatedAt: updatedAt
@@ -538,6 +540,7 @@ public struct PullRequest: Identifiable, Codable, Sendable, Equatable, Hashable 
         requestedReviewerLogins: [String] = [],
         requestedTeams: [RequestedTeamRef] = [],
         reviews: [PRReview] = [],
+        requiredApprovalCount: Int? = nil,
         commentBodies: [String] = [],
         checkRuns: [PRCheckRun] = [],
         changedFiles: [PRChangedFile] = [],
@@ -566,6 +569,7 @@ public struct PullRequest: Identifiable, Codable, Sendable, Equatable, Hashable 
         self.requestedReviewerLogins = requestedReviewerLogins
         self.requestedTeams = requestedTeams
         self.reviews = reviews
+        self.requiredApprovalCount = requiredApprovalCount
         self.commentBodies = commentBodies
         self.checkRuns = checkRuns
         self.changedFiles = changedFiles

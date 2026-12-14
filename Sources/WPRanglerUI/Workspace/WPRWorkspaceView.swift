@@ -256,6 +256,7 @@ public struct WPRWorkspaceView: View {
                 items: items,
                 selectedPRID: $store.selectedPRID,
                 accountLabelsByID: accountLabels,
+                approvalRules: store.approvalRules,
                 showApprovalProgress: showApprovalProgress,
                 onDoubleClick: handleDoubleClick
             )
@@ -264,6 +265,7 @@ public struct WPRWorkspaceView: View {
                 items: items,
                 selectedPRID: $store.selectedPRID,
                 accountLabelsByID: accountLabels,
+                approvalRules: store.approvalRules,
                 showApprovalProgress: showApprovalProgress,
                 onDoubleClick: handleDoubleClick
             )

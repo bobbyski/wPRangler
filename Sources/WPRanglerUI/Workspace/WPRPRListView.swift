@@ -16,8 +16,9 @@ import WPRanglerCore
 /// any divider to reset its default width) and persist across launches via `@AppStorage`.
 public struct WPRPRListView: View {
     private static let defaultPRWidth: CGFloat = 68
-    private static let defaultTriggerWidth: CGFloat = 124
-    private static let defaultLabelsWidth: CGFloat = 210
+    private static let defaultTriggerWidth: CGFloat = 114
+    private static let defaultLabelsWidth: CGFloat = 200
+    private static let defaultApprovalsWidth: CGFloat = 104
     private static let defaultChecksWidth: CGFloat = 86
     private static let defaultUpdatedWidth: CGFloat = 66
 
@@ -30,6 +31,8 @@ public struct WPRPRListView: View {
     @Binding public var selectedPRID: String?
     /// Optional lookup mapping `GitHubAccount.id` to its display label so multi-account rows show account provenance.
     public var accountLabelsByID: [UUID: String]
+    /// Configured approval rules evaluated for each pull request's approval count and group quotas.
+    public var approvalRules: [ApprovalRule]
     /// When `true`, displays review tally chips in the trigger/review column instead of review triggers.
     public var showApprovalProgress: Bool
     /// Action invoked when the user double-clicks a pull request row.
@@ -38,6 +41,7 @@ public struct WPRPRListView: View {
     @AppStorage("wpr.col.prWidth") private var storedPRWidth: Double = Double(defaultPRWidth)
     @AppStorage("wpr.col.triggerWidth") private var storedTriggerWidth: Double = Double(defaultTriggerWidth)
     @AppStorage("wpr.col.labelsWidth") private var storedLabelsWidth: Double = Double(defaultLabelsWidth)
+    @AppStorage("wpr.col.approvalsWidth") private var storedApprovalsWidth: Double = Double(defaultApprovalsWidth)
     @AppStorage("wpr.col.checksWidth") private var storedChecksWidth: Double = Double(defaultChecksWidth)
     @AppStorage("wpr.col.updatedWidth") private var storedUpdatedWidth: Double = Double(defaultUpdatedWidth)
 
@@ -45,6 +49,7 @@ public struct WPRPRListView: View {
     @State private var prDragStart: CGFloat?
     @State private var triggerDragStart: CGFloat?
     @State private var labelsDragStart: CGFloat?
+    @State private var approvalsDragStart: CGFloat?
     @State private var checksDragStart: CGFloat?
     @State private var updatedDragStart: CGFloat?
 
@@ -54,18 +59,21 @@ public struct WPRPRListView: View {
     ///   - items: The evaluated pull requests to display.
     ///   - selectedPRID: A binding to the currently selected pull request ID.
     ///   - accountLabelsByID: Lookup mapping account IDs to user-facing account names; defaults to empty.
+    ///   - approvalRules: Approval rules used to evaluate required totals and group quotas; defaults to empty.
     ///   - showApprovalProgress: Whether to show approval counts rather than reviewer triggers; defaults to `false`.
     ///   - onDoubleClick: Callback triggered when a row is double-clicked.
     public init(
         items: [EvaluatedPullRequest],
         selectedPRID: Binding<String?>,
         accountLabelsByID: [UUID: String] = [:],
+        approvalRules: [ApprovalRule] = [],
         showApprovalProgress: Bool = false,
         onDoubleClick: @escaping (PullRequest) -> Void
     ) {
         self.items = items
         self._selectedPRID = selectedPRID
         self.accountLabelsByID = accountLabelsByID
+        self.approvalRules = approvalRules
         self.showApprovalProgress = showApprovalProgress
         self.onDoubleClick = onDoubleClick
     }
@@ -73,22 +81,23 @@ public struct WPRPRListView: View {
     private var prWidth: CGFloat { min(max(CGFloat(storedPRWidth), 52), 110) }
     private var triggerWidth: CGFloat { min(max(CGFloat(storedTriggerWidth), 84), 220) }
     private var labelsWidth: CGFloat { min(max(CGFloat(storedLabelsWidth), 96), 380) }
+    private var approvalsWidth: CGFloat { min(max(CGFloat(storedApprovalsWidth), 74), 220) }
     private var checksWidth: CGFloat { min(max(CGFloat(storedChecksWidth), 68), 150) }
     private var updatedWidth: CGFloat { min(max(CGFloat(storedUpdatedWidth), 52), 120) }
 
     /// Shows the dedicated labels column whenever the list has enough room to keep the title legible.
-    private var showsLabelsColumn: Bool { containerWidth >= 480 }
+    private var showsLabelsColumn: Bool { containerWidth >= 520 }
 
     /// Shows the dedicated trigger/reviews column when the list has wide workspace width.
     private var showsTriggerColumn: Bool {
-        let needed = prWidth + 160 + triggerWidth + (showsLabelsColumn ? labelsWidth : 0) + checksWidth + updatedWidth + 68
-        return containerWidth >= min(needed, 680)
+        let needed = prWidth + 160 + triggerWidth + (showsLabelsColumn ? labelsWidth : 0) + approvalsWidth + checksWidth + updatedWidth + 76
+        return containerWidth >= min(needed, 740)
     }
 
     /// Effective labels column width scaled smoothly so the flexible title column always stays readable.
     private var effectiveLabelsWidth: CGFloat {
         guard showsLabelsColumn else { return 0 }
-        let otherFixed = prWidth + (showsTriggerColumn ? triggerWidth : 0) + checksWidth + updatedWidth + 64
+        let otherFixed = prWidth + (showsTriggerColumn ? triggerWidth : 0) + approvalsWidth + checksWidth + updatedWidth + 74
         let maxBudget = max(96, containerWidth - otherFixed - 150)
         return min(labelsWidth, maxBudget)
     }
@@ -162,6 +171,22 @@ public struct WPRPRListView: View {
                     palette: palette,
                     coordinateSpaceName: "wprListHeader",
                     onDragChanged: { deltaX in
+                        let start = approvalsDragStart ?? approvalsWidth
+                        if approvalsDragStart == nil { approvalsDragStart = start }
+                        storedApprovalsWidth = Double(min(max(start - deltaX, 74), 220))
+                    },
+                    onDragEnded: { approvalsDragStart = nil },
+                    onReset: { storedApprovalsWidth = Double(Self.defaultApprovalsWidth) }
+                )
+
+                Text("APPROVALS")
+                    .lineLimit(1)
+                    .frame(width: approvalsWidth, alignment: .leading)
+
+                WPRColumnResizeHandle(
+                    palette: palette,
+                    coordinateSpaceName: "wprListHeader",
+                    onDragChanged: { deltaX in
                         let start = checksDragStart ?? checksWidth
                         if checksDragStart == nil { checksDragStart = start }
                         storedChecksWidth = Double(min(max(start - deltaX, 68), 150))
@@ -213,9 +238,14 @@ public struct WPRPRListView: View {
                 .background(palette.surfaceOpaque)
             } else {
                 ForEach(Array(items.enumerated()), id: \.element.id) { index, item in
+                    let approvalProgress = ApprovalRuleEvaluator.evaluate(
+                        pullRequest: item.pullRequest,
+                        rules: approvalRules
+                    )
                     PRListRow(
                         item: item,
                         accountName: accountLabelsByID[item.pullRequest.accountID],
+                        approvalProgress: approvalProgress,
                         isSelected: selectedPRID == item.id,
                         isAlternate: index.isMultiple(of: 2) == false,
                         showApprovalProgress: showApprovalProgress,
@@ -224,6 +254,7 @@ public struct WPRPRListView: View {
                         prWidth: prWidth,
                         triggerWidth: triggerWidth,
                         labelsWidth: activeLabelsWidth,
+                        approvalsWidth: approvalsWidth,
                         checksWidth: checksWidth,
                         updatedWidth: updatedWidth,
                         palette: palette
@@ -307,6 +338,7 @@ private struct WPRColumnResizeHandle: View {
 private struct PRListRow: View {
     let item: EvaluatedPullRequest
     let accountName: String?
+    let approvalProgress: PRApprovalProgress
     let isSelected: Bool
     let isAlternate: Bool
     let showApprovalProgress: Bool
@@ -315,6 +347,7 @@ private struct PRListRow: View {
     let prWidth: CGFloat
     let triggerWidth: CGFloat
     let labelsWidth: CGFloat
+    let approvalsWidth: CGFloat
     let checksWidth: CGFloat
     let updatedWidth: CGFloat
     let palette: WPRPalette
@@ -389,6 +422,22 @@ private struct PRListRow: View {
                 .clipped()
             }
 
+            // Approvals column (approved count + optional rule/group requirements)
+            Spacer().frame(width: Self.columnHandleGap)
+            VStack(alignment: .leading, spacing: 2) {
+                PRFormattingHelpers.approvalChip(for: approvalProgress)
+                if !approvalProgress.groups.isEmpty {
+                    Text(approvalProgress.compactGroupsText)
+                        .font(.system(size: 9.5, design: .monospaced))
+                        .foregroundStyle(palette.textDim)
+                        .lineLimit(1)
+                        .truncationMode(.tail)
+                }
+            }
+            .frame(width: approvalsWidth, alignment: .leading)
+            .clipped()
+            .help(approvalProgress.detailedBreakdownText)
+
             // CI checks column
             Spacer().frame(width: Self.columnHandleGap)
             PRFormattingHelpers.ciChip(for: pr)
@@ -431,10 +480,12 @@ private struct PRListRow: View {
     @ViewBuilder
     private func triggerBadges(for pr: PullRequest) -> some View {
         if showApprovalProgress {
-            if pr.hasChangesRequested {
+            if approvalProgress.hasChangesRequested {
                 WPRChip("Changes req.", tone: .warn)
-            } else if pr.approvalCount > 0 {
-                WPRChip("\(pr.approvalCount) approved", tone: .ok)
+            } else if approvalProgress.hasRule && approvalProgress.isSatisfied {
+                WPRChip("Ready", tone: .ok, showDot: true)
+            } else if approvalProgress.approvedCount > 0 {
+                WPRChip("\(approvalProgress.shortCountText) approved", tone: approvalProgress.hasRule ? .warn : .ok)
             } else {
                 WPRChip("Awaiting", tone: .info)
             }
@@ -453,6 +504,33 @@ private struct PRListRow: View {
 
 /// Shared chip and timestamp formatting helpers for List, Grid, and Detail views.
 public enum PRFormattingHelpers {
+    /// Builds a compact chip summarizing live approval count and rule satisfaction for a pull request.
+    ///
+    /// - Parameter progress: Evaluated ``PRApprovalProgress`` for the pull request.
+    /// - Returns: A ``WPRChip`` displaying e.g. `"✓ 3/3"`, `"2/3"`, `"1 ✓"`, or `"Changes"`.
+    @MainActor
+    public static func approvalChip(for progress: PRApprovalProgress) -> WPRChip {
+        if progress.hasChangesRequested {
+            let text = progress.hasRule || progress.approvedCount > 0
+                ? "\(progress.shortCountText) chg"
+                : "Changes"
+            return WPRChip(text, tone: .bad, showDot: true, monospaced: progress.hasRule)
+        }
+        if progress.hasRule {
+            if progress.isSatisfied {
+                return WPRChip("✓ \(progress.shortCountText)", tone: .ok, monospaced: true)
+            }
+            if progress.approvedCount > 0 {
+                return WPRChip(progress.shortCountText, tone: .warn, showDot: true, monospaced: true)
+            }
+            return WPRChip(progress.shortCountText, tone: .neutral, monospaced: true)
+        }
+        if progress.approvedCount > 0 {
+            return WPRChip("\(String(progress.approvedCount)) ✓", tone: .ok, monospaced: true)
+        }
+        return WPRChip("0 ✓", tone: .neutral, monospaced: true)
+    }
+
     /// Builds a status chip summarizing the aggregate CI check state for a pull request.
     ///
     /// - Parameter pr: The pull request whose check runs and aggregate CI status are formatted.
