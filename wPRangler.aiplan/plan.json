@@ -1,0 +1,1959 @@
+{
+  "activeReleaseId" : "rel-1",
+  "brainstorm" : [
+
+  ],
+  "createdAt" : "2026-12-14T13:55:05Z",
+  "evidenceSubdir" : "evidence",
+  "id" : "8ea24f28-a37a-448a-b201-9952d70172a6",
+  "isFavorite" : false,
+  "nodes" : [
+    {
+      "addedAfterBaseline" : false,
+      "audit" : {
+        "baselineComplexity" : 0,
+        "baselineNodeCount" : 1,
+        "baselineSubtaskCount" : 0,
+        "capturedAt" : "2026-12-14T13:55:05Z",
+        "capturedBy" : "bobby",
+        "id" : "aud-be605384",
+        "note" : "Imported from Markdown",
+        "reason" : "release_start"
+      },
+      "auditHistory" : [
+
+      ],
+      "children" : [
+        {
+          "addedAfterBaseline" : true,
+          "auditHistory" : [
+
+          ],
+          "children" : [
+            {
+              "addedAfterBaseline" : true,
+              "auditHistory" : [
+
+              ],
+              "children" : [
+
+              ],
+              "complexity" : 2,
+              "dependsOn" : [
+
+              ],
+              "description" : "Spec §1, §2 — Package.swift (dependencies: []), LICENSE, SPDX headers across all files; swift test passes offline.",
+              "effortComplete" : "2026-12-14T13:56:39Z",
+              "effortStart" : "2026-12-14T13:56:39Z",
+              "evidence" : [
+
+              ],
+              "id" : "st-1",
+              "isOnHold" : false,
+              "kind" : "step",
+              "logs" : [
+
+              ],
+              "scopeLocked" : false,
+              "status" : "done",
+              "title" : "1.1 Zero-dependency SwiftPM package (WPRanglerCore) & MIT headers",
+              "usage" : [
+                {
+                  "activeSeconds" : 34.285714285714285,
+                  "ai" : "Google",
+                  "attributionKey" : "agentmonitor:google:d06f58c0-d606-49c2-845c-60e6b1efe8c5",
+                  "cacheReadTokens" : 207073,
+                  "cacheWriteTokens" : 0,
+                  "costUSD" : 0,
+                  "id" : "usg-283d7468",
+                  "inputTokens" : 12149,
+                  "model" : "gemini-4-neon",
+                  "outputTokens" : 470,
+                  "source" : "attributed",
+                  "updatedAt" : "2026-12-17T15:31:52Z"
+                }
+              ]
+            },
+            {
+              "addedAfterBaseline" : true,
+              "auditHistory" : [
+
+              ],
+              "children" : [
+
+              ],
+              "complexity" : 3,
+              "dependsOn" : [
+
+              ],
+              "description" : "Spec §1, §6 — WPRTheme.swift & WPRControls.swift supporting Light/Dark/System, Increase Contrast, and custom controls compiled cleanly for macOS 15+ and iOS 18+.",
+              "effortComplete" : "2026-12-14T13:56:39Z",
+              "effortStart" : "2026-12-14T13:56:39Z",
+              "evidence" : [
+
+              ],
+              "id" : "st-2",
+              "isOnHold" : false,
+              "kind" : "step",
+              "logs" : [
+
+              ],
+              "scopeLocked" : false,
+              "status" : "done",
+              "title" : "1.2 WPRTheme native SwiftUI tokens (Light/Dark/System, Increase Contrast)",
+              "usage" : [
+                {
+                  "activeSeconds" : 34.285714285714285,
+                  "ai" : "Google",
+                  "attributionKey" : "agentmonitor:google:d06f58c0-d606-49c2-845c-60e6b1efe8c5",
+                  "cacheReadTokens" : 207072,
+                  "cacheWriteTokens" : 0,
+                  "costUSD" : 0,
+                  "id" : "usg-dd305062",
+                  "inputTokens" : 12148,
+                  "model" : "gemini-4-neon",
+                  "outputTokens" : 470,
+                  "source" : "attributed",
+                  "updatedAt" : "2026-12-17T15:31:52Z"
+                }
+              ]
+            },
+            {
+              "addedAfterBaseline" : true,
+              "auditHistory" : [
+
+              ],
+              "children" : [
+
+              ],
+              "complexity" : 3,
+              "dependsOn" : [
+
+              ],
+              "description" : "Spec §3, §7 — TokenStore.swift (Security.framework), TokenStoreProtocol & mock verified by AccountCoordinatorTests.",
+              "effortComplete" : "2026-12-14T13:56:39Z",
+              "effortStart" : "2026-12-14T13:56:39Z",
+              "evidence" : [
+
+              ],
+              "id" : "st-3",
+              "isOnHold" : false,
+              "kind" : "step",
+              "logs" : [
+
+              ],
+              "scopeLocked" : false,
+              "status" : "done",
+              "title" : "1.3 KeychainTokenStore (Security.framework) + TokenStoreProtocol + mock",
+              "usage" : [
+                {
+                  "activeSeconds" : 34.285714285714285,
+                  "ai" : "Google",
+                  "attributionKey" : "agentmonitor:google:d06f58c0-d606-49c2-845c-60e6b1efe8c5",
+                  "cacheReadTokens" : 207072,
+                  "cacheWriteTokens" : 0,
+                  "costUSD" : 0,
+                  "id" : "usg-147c17f9",
+                  "inputTokens" : 12148,
+                  "model" : "gemini-4-neon",
+                  "outputTokens" : 469,
+                  "source" : "attributed",
+                  "updatedAt" : "2026-12-17T15:31:52Z"
+                }
+              ]
+            },
+            {
+              "addedAfterBaseline" : true,
+              "auditHistory" : [
+
+              ],
+              "children" : [
+
+              ],
+              "complexity" : 3,
+              "dependsOn" : [
+
+              ],
+              "description" : "Spec §4.2 — Pure-Swift parsers for hosts.yml, .git-credentials, and .netrc verified by HomeDotfileScannerTests (4/4 passing).",
+              "effortComplete" : "2026-12-14T13:56:39Z",
+              "effortStart" : "2026-12-14T13:56:39Z",
+              "evidence" : [
+
+              ],
+              "id" : "st-4",
+              "isOnHold" : false,
+              "kind" : "step",
+              "logs" : [
+
+              ],
+              "scopeLocked" : false,
+              "status" : "done",
+              "title" : "1.4 HomeDotfileScanner pure-Swift parsers (hosts.yml, .git-credentials, .netrc)",
+              "usage" : [
+                {
+                  "activeSeconds" : 34.285714285714285,
+                  "ai" : "Google",
+                  "attributionKey" : "agentmonitor:google:d06f58c0-d606-49c2-845c-60e6b1efe8c5",
+                  "cacheReadTokens" : 207072,
+                  "cacheWriteTokens" : 0,
+                  "costUSD" : 0,
+                  "id" : "usg-83f4d248",
+                  "inputTokens" : 12148,
+                  "model" : "gemini-4-neon",
+                  "outputTokens" : 469,
+                  "source" : "attributed",
+                  "updatedAt" : "2026-12-17T15:31:52Z"
+                }
+              ]
+            },
+            {
+              "addedAfterBaseline" : true,
+              "auditHistory" : [
+
+              ],
+              "children" : [
+
+              ],
+              "complexity" : 2,
+              "dependsOn" : [
+
+              ],
+              "description" : "Spec §4.2, §7 — Opt-in home dotfile preference OFF by default, Keychain precedence, clear-on-off verified by AccountCoordinatorTests & LocalCacheStoreTests.",
+              "effortComplete" : "2026-12-14T13:56:39Z",
+              "effortStart" : "2026-12-14T13:56:39Z",
+              "evidence" : [
+
+              ],
+              "id" : "st-5",
+              "isOnHold" : false,
+              "kind" : "step",
+              "logs" : [
+
+              ],
+              "scopeLocked" : false,
+              "status" : "done",
+              "title" : "1.5 Opt-in dotfile preference OFF by default, Keychain precedence, clear-on-off",
+              "usage" : [
+                {
+                  "activeSeconds" : 34.285714285714285,
+                  "ai" : "Google",
+                  "attributionKey" : "agentmonitor:google:d06f58c0-d606-49c2-845c-60e6b1efe8c5",
+                  "cacheReadTokens" : 207072,
+                  "cacheWriteTokens" : 0,
+                  "costUSD" : 0,
+                  "id" : "usg-3ec1b0f9",
+                  "inputTokens" : 12148,
+                  "model" : "gemini-4-neon",
+                  "outputTokens" : 469,
+                  "source" : "attributed",
+                  "updatedAt" : "2026-12-17T15:31:52Z"
+                }
+              ]
+            },
+            {
+              "addedAfterBaseline" : true,
+              "auditHistory" : [
+
+              ],
+              "children" : [
+
+              ],
+              "complexity" : 3,
+              "dependsOn" : [
+
+              ],
+              "description" : "Spec §3, §4.1 — AccountCoordinator supporting multiple github.com + GHE accounts & import-to-Keychain promotion.",
+              "effortComplete" : "2026-12-14T13:56:39Z",
+              "effortStart" : "2026-12-14T13:56:39Z",
+              "evidence" : [
+
+              ],
+              "id" : "st-6",
+              "isOnHold" : false,
+              "kind" : "step",
+              "logs" : [
+
+              ],
+              "scopeLocked" : false,
+              "status" : "done",
+              "title" : "1.6 AccountCoordinator multi-account github.com + GHE & import-to-Keychain",
+              "usage" : [
+                {
+                  "activeSeconds" : 34.285714285714285,
+                  "ai" : "Google",
+                  "attributionKey" : "agentmonitor:google:d06f58c0-d606-49c2-845c-60e6b1efe8c5",
+                  "cacheReadTokens" : 207072,
+                  "cacheWriteTokens" : 0,
+                  "costUSD" : 0,
+                  "id" : "usg-f2f0b70e",
+                  "inputTokens" : 12148,
+                  "model" : "gemini-4-neon",
+                  "outputTokens" : 469,
+                  "source" : "attributed",
+                  "updatedAt" : "2026-12-17T15:31:52Z"
+                }
+              ]
+            },
+            {
+              "addedAfterBaseline" : true,
+              "auditHistory" : [
+
+              ],
+              "children" : [
+
+              ],
+              "complexity" : 3,
+              "dependsOn" : [
+
+              ],
+              "description" : "Spec §6 — WPRSettingsView, WPRAccountsSettingsView, and WPRAddSheets (Light/Dark/System only, opt-in dotfile toggle OFF by default).",
+              "effortComplete" : "2026-12-14T13:56:39Z",
+              "effortStart" : "2026-12-14T13:56:39Z",
+              "evidence" : [
+
+              ],
+              "id" : "st-7",
+              "isOnHold" : false,
+              "kind" : "step",
+              "logs" : [
+
+              ],
+              "scopeLocked" : false,
+              "status" : "done",
+              "title" : "1.7 GUI: Settings › Accounts & Appearance",
+              "usage" : [
+                {
+                  "activeSeconds" : 34.285714285714285,
+                  "ai" : "Google",
+                  "attributionKey" : "agentmonitor:google:d06f58c0-d606-49c2-845c-60e6b1efe8c5",
+                  "cacheReadTokens" : 207072,
+                  "cacheWriteTokens" : 0,
+                  "costUSD" : 0,
+                  "id" : "usg-8f9d01dc",
+                  "inputTokens" : 12148,
+                  "model" : "gemini-4-neon",
+                  "outputTokens" : 469,
+                  "source" : "attributed",
+                  "updatedAt" : "2026-12-17T15:31:52Z"
+                }
+              ]
+            }
+          ],
+          "dependsOn" : [
+
+          ],
+          "description" : "Zero-dependency SwiftPM core, MIT headers, native SwiftUI theme tokens, Keychain token store, opt-in home dotfile scanner, multi-account coordinator, and Settings UI (Spec §1, §2, §3, §4.2, §6).",
+          "effortComplete" : "2026-12-14T13:57:22Z",
+          "effortStart" : "2026-12-14T13:57:22Z",
+          "evidence" : [
+            {
+              "byteSize" : 208,
+              "capturedAt" : "2026-12-14T13:57:01Z",
+              "capturedBy" : "ai",
+              "id" : "ev-e9d03cf0",
+              "mimeType" : "text/plain",
+              "storageKind" : "text",
+              "textContent" : "Package.swift (dependencies: []), LICENSE, MIT SPDX headers, KeychainTokenStore, HomeDotfileScanner (4/4 tests), AccountCoordinatorTests, Settings › Accounts & Appearance compiled for macOS 15+ and iOS 18+.",
+              "title" : "Phase 1 Verification Evidence"
+            }
+          ],
+          "id" : "ph-1",
+          "isOnHold" : false,
+          "kind" : "phase",
+          "logs" : [
+
+          ],
+          "scopeLocked" : false,
+          "status" : "done",
+          "title" : "Phase 1 — Foundations & Auth"
+        },
+        {
+          "addedAfterBaseline" : true,
+          "auditHistory" : [
+
+          ],
+          "children" : [
+            {
+              "addedAfterBaseline" : true,
+              "auditHistory" : [
+
+              ],
+              "children" : [
+
+              ],
+              "complexity" : 3,
+              "dependsOn" : [
+
+              ],
+              "description" : "Spec §4.1 — URLSession GitHub REST v3 client for github.com + GHE with ETag 304 conditional caching verified by GitHubAPIClientTests.",
+              "effortComplete" : "2026-12-14T13:56:39Z",
+              "effortStart" : "2026-12-14T13:56:39Z",
+              "evidence" : [
+
+              ],
+              "id" : "st-8",
+              "isOnHold" : false,
+              "kind" : "step",
+              "logs" : [
+
+              ],
+              "scopeLocked" : false,
+              "status" : "done",
+              "title" : "2.1 GitHubAPIClient (URLSession) REST v3 for github.com + GHE with ETag 304",
+              "usage" : [
+                {
+                  "activeSeconds" : 34.285714285714285,
+                  "ai" : "Google",
+                  "attributionKey" : "agentmonitor:google:d06f58c0-d606-49c2-845c-60e6b1efe8c5",
+                  "cacheReadTokens" : 207072,
+                  "cacheWriteTokens" : 0,
+                  "costUSD" : 0,
+                  "id" : "usg-cb8efed5",
+                  "inputTokens" : 12148,
+                  "model" : "gemini-4-neon",
+                  "outputTokens" : 469,
+                  "source" : "attributed",
+                  "updatedAt" : "2026-12-17T15:31:52Z"
+                }
+              ]
+            },
+            {
+              "addedAfterBaseline" : true,
+              "auditHistory" : [
+
+              ],
+              "children" : [
+
+              ],
+              "complexity" : 2,
+              "dependsOn" : [
+
+              ],
+              "description" : "Spec §4.1, §5 — TeamMembershipResolver matching /user/teams against requested_teams verified by PRFilterEngineTests & PRStoreTests.",
+              "effortComplete" : "2026-12-14T13:56:39Z",
+              "effortStart" : "2026-12-14T13:56:39Z",
+              "evidence" : [
+
+              ],
+              "id" : "st-9",
+              "isOnHold" : false,
+              "kind" : "step",
+              "logs" : [
+
+              ],
+              "scopeLocked" : false,
+              "status" : "done",
+              "title" : "2.2 TeamMembershipResolver (/user/teams × requested_teams matching)",
+              "usage" : [
+                {
+                  "activeSeconds" : 34.285714285714285,
+                  "ai" : "Google",
+                  "attributionKey" : "agentmonitor:google:d06f58c0-d606-49c2-845c-60e6b1efe8c5",
+                  "cacheReadTokens" : 207072,
+                  "cacheWriteTokens" : 0,
+                  "costUSD" : 0,
+                  "id" : "usg-1e589b95",
+                  "inputTokens" : 12148,
+                  "model" : "gemini-4-neon",
+                  "outputTokens" : 469,
+                  "source" : "attributed",
+                  "updatedAt" : "2026-12-17T15:31:52Z"
+                }
+              ]
+            },
+            {
+              "addedAfterBaseline" : true,
+              "auditHistory" : [
+
+              ],
+              "children" : [
+
+              ],
+              "complexity" : 2,
+              "dependsOn" : [
+
+              ],
+              "description" : "Spec §3, §7 — LocalCacheStore JSON persistence in Application Support with zero token serialization verified by LocalCacheStoreTests.",
+              "effortComplete" : "2026-12-14T13:56:39Z",
+              "effortStart" : "2026-12-14T13:56:39Z",
+              "evidence" : [
+
+              ],
+              "id" : "st-10",
+              "isOnHold" : false,
+              "kind" : "step",
+              "logs" : [
+
+              ],
+              "scopeLocked" : false,
+              "status" : "done",
+              "title" : "2.3 LocalCacheStore JSON persistence (zero token serialization)",
+              "usage" : [
+                {
+                  "activeSeconds" : 34.285714285714285,
+                  "ai" : "Google",
+                  "attributionKey" : "agentmonitor:google:d06f58c0-d606-49c2-845c-60e6b1efe8c5",
+                  "cacheReadTokens" : 207072,
+                  "cacheWriteTokens" : 0,
+                  "costUSD" : 0,
+                  "id" : "usg-d0b8ec20",
+                  "inputTokens" : 12149,
+                  "model" : "gemini-4-neon",
+                  "outputTokens" : 470,
+                  "source" : "attributed",
+                  "updatedAt" : "2026-12-17T15:31:52Z"
+                }
+              ]
+            },
+            {
+              "addedAfterBaseline" : true,
+              "auditHistory" : [
+
+              ],
+              "children" : [
+
+              ],
+              "complexity" : 3,
+              "dependsOn" : [
+
+              ],
+              "description" : "Spec §5 — PRFilterEngine dual default queues (Needs My Approval & My PRs Waiting) verified by PRFilterEngineTests.",
+              "effortComplete" : "2026-12-14T13:56:39Z",
+              "effortStart" : "2026-12-14T13:56:39Z",
+              "evidence" : [
+
+              ],
+              "id" : "st-11",
+              "isOnHold" : false,
+              "kind" : "step",
+              "logs" : [
+
+              ],
+              "scopeLocked" : false,
+              "status" : "done",
+              "title" : "2.4 PRFilterEngine dual default queues (Needs My Approval & My PRs Waiting)",
+              "usage" : [
+                {
+                  "activeSeconds" : 34.285714285714285,
+                  "ai" : "Google",
+                  "attributionKey" : "agentmonitor:google:d06f58c0-d606-49c2-845c-60e6b1efe8c5",
+                  "cacheReadTokens" : 207072,
+                  "cacheWriteTokens" : 0,
+                  "costUSD" : 0,
+                  "id" : "usg-c5c2ea4a",
+                  "inputTokens" : 12149,
+                  "model" : "gemini-4-neon",
+                  "outputTokens" : 470,
+                  "source" : "attributed",
+                  "updatedAt" : "2026-12-17T15:31:52Z"
+                }
+              ]
+            },
+            {
+              "addedAfterBaseline" : true,
+              "auditHistory" : [
+
+              ],
+              "children" : [
+
+              ],
+              "complexity" : 3,
+              "dependsOn" : [
+
+              ],
+              "description" : "Spec §5, §7 — Wide-spread 7-axis filtering (labels, @mentions, requesting me, teams, CI, state, text) verified at 500 PRs in 4 ms.",
+              "effortComplete" : "2026-12-14T13:56:39Z",
+              "effortStart" : "2026-12-14T13:56:39Z",
+              "evidence" : [
+
+              ],
+              "id" : "st-12",
+              "isOnHold" : false,
+              "kind" : "step",
+              "logs" : [
+
+              ],
+              "scopeLocked" : false,
+              "status" : "done",
+              "title" : "2.5 PRFilterEngine wide-spread 7-axis filtering",
+              "usage" : [
+                {
+                  "activeSeconds" : 34.285714285714285,
+                  "ai" : "Google",
+                  "attributionKey" : "agentmonitor:google:d06f58c0-d606-49c2-845c-60e6b1efe8c5",
+                  "cacheReadTokens" : 207072,
+                  "cacheWriteTokens" : 0,
+                  "costUSD" : 0,
+                  "id" : "usg-d953f1df",
+                  "inputTokens" : 12149,
+                  "model" : "gemini-4-neon",
+                  "outputTokens" : 470,
+                  "source" : "attributed",
+                  "updatedAt" : "2026-12-17T15:31:52Z"
+                }
+              ]
+            },
+            {
+              "addedAfterBaseline" : true,
+              "auditHistory" : [
+
+              ],
+              "children" : [
+
+              ],
+              "complexity" : 3,
+              "dependsOn" : [
+
+              ],
+              "description" : "Spec §2, §4.1 — PRStore (@Observable) & PRSyncService sync coordinator, Quick Review submission, and saved filters verified by PRStoreTests.",
+              "effortComplete" : "2026-12-14T13:56:39Z",
+              "effortStart" : "2026-12-14T13:56:39Z",
+              "evidence" : [
+
+              ],
+              "id" : "st-13",
+              "isOnHold" : false,
+              "kind" : "step",
+              "logs" : [
+
+              ],
+              "scopeLocked" : false,
+              "status" : "done",
+              "title" : "2.6 PRStore (@Observable) & PRSyncService coordinator, Quick Review & saved filters",
+              "usage" : [
+                {
+                  "activeSeconds" : 34.285714285714285,
+                  "ai" : "Google",
+                  "attributionKey" : "agentmonitor:google:d06f58c0-d606-49c2-845c-60e6b1efe8c5",
+                  "cacheReadTokens" : 207072,
+                  "cacheWriteTokens" : 0,
+                  "costUSD" : 0,
+                  "id" : "usg-8e8e5574",
+                  "inputTokens" : 12149,
+                  "model" : "gemini-4-neon",
+                  "outputTokens" : 470,
+                  "source" : "attributed",
+                  "updatedAt" : "2026-12-17T15:31:52Z"
+                }
+              ]
+            },
+            {
+              "addedAfterBaseline" : true,
+              "auditHistory" : [
+
+              ],
+              "children" : [
+
+              ],
+              "complexity" : 2,
+              "dependsOn" : [
+
+              ],
+              "description" : "Spec §6 — WPRAddRepositorySheet supporting manual owner/repo slug/URL entry and GET /user/repos browsing wired to PRStore.",
+              "effortComplete" : "2026-12-14T13:56:39Z",
+              "effortStart" : "2026-12-14T13:56:39Z",
+              "evidence" : [
+
+              ],
+              "id" : "st-14",
+              "isOnHold" : false,
+              "kind" : "step",
+              "logs" : [
+
+              ],
+              "scopeLocked" : false,
+              "status" : "done",
+              "title" : "2.7 GUI: Add Repository picker & manual owner/repo entry",
+              "usage" : [
+                {
+                  "activeSeconds" : 34.285714285714285,
+                  "ai" : "Google",
+                  "attributionKey" : "agentmonitor:google:d06f58c0-d606-49c2-845c-60e6b1efe8c5",
+                  "cacheReadTokens" : 207072,
+                  "cacheWriteTokens" : 0,
+                  "costUSD" : 0,
+                  "id" : "usg-6f931fdb",
+                  "inputTokens" : 12148,
+                  "model" : "gemini-4-neon",
+                  "outputTokens" : 470,
+                  "source" : "attributed",
+                  "updatedAt" : "2026-12-17T15:31:52Z"
+                }
+              ]
+            }
+          ],
+          "dependsOn" : [
+
+          ],
+          "description" : "URLSession GitHub REST v3 client with ETag 304 caching, team membership resolver, local JSON cache, dual-queue filter engine, 7-axis composable filtering, PRStore sync coordinator, and Add Repository UI (Spec §2, §3, §4.1, §5).",
+          "effortComplete" : "2026-12-14T13:57:22Z",
+          "effortStart" : "2026-12-14T13:57:22Z",
+          "evidence" : [
+            {
+              "byteSize" : 222,
+              "capturedAt" : "2026-12-14T13:57:01Z",
+              "capturedBy" : "ai",
+              "id" : "ev-d6b69e11",
+              "mimeType" : "text/plain",
+              "storageKind" : "text",
+              "textContent" : "GitHubAPIClientTests (ETag 304 + Quick Review), TeamMembershipResolver, LocalCacheStoreTests (zero token leakage), PRFilterEngineTests (dual queues + 7-axis filtering, 500 PRs in 4 ms), PRStoreTests, WPRAddRepositorySheet.",
+              "title" : "Phase 2 Verification Evidence"
+            }
+          ],
+          "id" : "ph-2",
+          "isOnHold" : false,
+          "kind" : "phase",
+          "logs" : [
+
+          ],
+          "scopeLocked" : false,
+          "status" : "done",
+          "title" : "Phase 2 — Sync & Filter Engine"
+        },
+        {
+          "addedAfterBaseline" : true,
+          "auditHistory" : [
+
+          ],
+          "children" : [
+            {
+              "addedAfterBaseline" : true,
+              "auditHistory" : [
+
+              ],
+              "children" : [
+
+              ],
+              "complexity" : 3,
+              "dependsOn" : [
+
+              ],
+              "description" : "Spec §6 — WPRRootView, WPRToolbarView, and WPRCompactRootView with standard Apple sidebar.left icon verified on macOS + iOS 18 SDK.",
+              "effortComplete" : "2026-12-14T13:56:39Z",
+              "effortStart" : "2026-12-14T13:56:39Z",
+              "evidence" : [
+
+              ],
+              "id" : "st-15",
+              "isOnHold" : false,
+              "kind" : "step",
+              "logs" : [
+
+              ],
+              "scopeLocked" : false,
+              "status" : "done",
+              "title" : "3.1 Universal adaptive shell (WPRRootView / WPRCompactRootView + sidebar.left)",
+              "usage" : [
+                {
+                  "activeSeconds" : 34.285714285714285,
+                  "ai" : "Google",
+                  "attributionKey" : "agentmonitor:google:d06f58c0-d606-49c2-845c-60e6b1efe8c5",
+                  "cacheReadTokens" : 207072,
+                  "cacheWriteTokens" : 0,
+                  "costUSD" : 0,
+                  "id" : "usg-cff7f838",
+                  "inputTokens" : 12148,
+                  "model" : "gemini-4-neon",
+                  "outputTokens" : 470,
+                  "source" : "attributed",
+                  "updatedAt" : "2026-12-17T15:31:52Z"
+                }
+              ]
+            },
+            {
+              "addedAfterBaseline" : true,
+              "auditHistory" : [
+
+              ],
+              "children" : [
+
+              ],
+              "complexity" : 3,
+              "dependsOn" : [
+
+              ],
+              "description" : "Spec §6 — WPRPRListView & WPRWorkspaceView: flat opaque table, 2pt ember spine, bottom action strip, 22pt status bar.",
+              "effortComplete" : "2026-12-14T13:56:39Z",
+              "effortStart" : "2026-12-14T13:56:39Z",
+              "evidence" : [
+
+              ],
+              "id" : "st-16",
+              "isOnHold" : false,
+              "kind" : "step",
+              "logs" : [
+
+              ],
+              "scopeLocked" : false,
+              "status" : "done",
+              "title" : "3.2 Main workspace List Mode (table, ember spine, action strip, status bar)",
+              "usage" : [
+                {
+                  "activeSeconds" : 34.285714285714285,
+                  "ai" : "Google",
+                  "attributionKey" : "agentmonitor:google:d06f58c0-d606-49c2-845c-60e6b1efe8c5",
+                  "cacheReadTokens" : 207072,
+                  "cacheWriteTokens" : 0,
+                  "costUSD" : 0,
+                  "id" : "usg-a4f2f948",
+                  "inputTokens" : 12148,
+                  "model" : "gemini-4-neon",
+                  "outputTokens" : 470,
+                  "source" : "attributed",
+                  "updatedAt" : "2026-12-17T15:31:52Z"
+                }
+              ]
+            },
+            {
+              "addedAfterBaseline" : true,
+              "auditHistory" : [
+
+              ],
+              "children" : [
+
+              ],
+              "complexity" : 2,
+              "dependsOn" : [
+
+              ],
+              "description" : "Spec §6 — WPRPRGridView & List | Grid toolbar selector with LazyVGrid adaptive multi-column PR cards.",
+              "effortComplete" : "2026-12-14T13:56:39Z",
+              "effortStart" : "2026-12-14T13:56:39Z",
+              "evidence" : [
+
+              ],
+              "id" : "st-17",
+              "isOnHold" : false,
+              "kind" : "step",
+              "logs" : [
+
+              ],
+              "scopeLocked" : false,
+              "status" : "done",
+              "title" : "3.3 Main workspace Grid Mode (List | Grid selector, adaptive PR cards)",
+              "usage" : [
+                {
+                  "activeSeconds" : 34.285714285714285,
+                  "ai" : "Google",
+                  "attributionKey" : "agentmonitor:google:d06f58c0-d606-49c2-845c-60e6b1efe8c5",
+                  "cacheReadTokens" : 207072,
+                  "cacheWriteTokens" : 0,
+                  "costUSD" : 0,
+                  "id" : "usg-8e62d455",
+                  "inputTokens" : 12148,
+                  "model" : "gemini-4-neon",
+                  "outputTokens" : 470,
+                  "source" : "attributed",
+                  "updatedAt" : "2026-12-17T15:31:52Z"
+                }
+              ]
+            },
+            {
+              "addedAfterBaseline" : true,
+              "auditHistory" : [
+
+              ],
+              "children" : [
+
+              ],
+              "complexity" : 2,
+              "dependsOn" : [
+
+              ],
+              "description" : "Spec §6 — WPRQueueDisclosureHeader bound to isNeedsApprovalExpanded / isMyPRsWaitingExpanded (both open by default).",
+              "effortComplete" : "2026-12-14T13:56:39Z",
+              "effortStart" : "2026-12-14T13:56:39Z",
+              "evidence" : [
+
+              ],
+              "id" : "st-18",
+              "isOnHold" : false,
+              "kind" : "step",
+              "logs" : [
+
+              ],
+              "scopeLocked" : false,
+              "status" : "done",
+              "title" : "3.4 Independent disclosure triangles on both default queue headers",
+              "usage" : [
+                {
+                  "activeSeconds" : 34.285714285714285,
+                  "ai" : "Google",
+                  "attributionKey" : "agentmonitor:google:d06f58c0-d606-49c2-845c-60e6b1efe8c5",
+                  "cacheReadTokens" : 207072,
+                  "cacheWriteTokens" : 0,
+                  "costUSD" : 0,
+                  "id" : "usg-7eb6b51d",
+                  "inputTokens" : 12148,
+                  "model" : "gemini-4-neon",
+                  "outputTokens" : 470,
+                  "source" : "attributed",
+                  "updatedAt" : "2026-12-17T15:31:52Z"
+                }
+              ]
+            },
+            {
+              "addedAfterBaseline" : true,
+              "auditHistory" : [
+
+              ],
+              "children" : [
+
+              ],
+              "complexity" : 3,
+              "dependsOn" : [
+
+              ],
+              "description" : "Spec §6 — WPRPRDetailView & WPRQuickReviewView with Freebird .words tabs (Overview, Comments, Checks, Files, Web View) wired to store.submitQuickReview.",
+              "effortComplete" : "2026-12-14T13:56:50Z",
+              "effortStart" : "2026-12-14T13:56:50Z",
+              "evidence" : [
+
+              ],
+              "id" : "st-19",
+              "isOnHold" : false,
+              "kind" : "step",
+              "logs" : [
+
+              ],
+              "scopeLocked" : false,
+              "status" : "done",
+              "title" : "3.5 PR Detail inspector with underline tabs & Quick Review",
+              "usage" : [
+                {
+                  "activeSeconds" : 34.285714285714285,
+                  "ai" : "Google",
+                  "attributionKey" : "agentmonitor:google:d06f58c0-d606-49c2-845c-60e6b1efe8c5",
+                  "cacheReadTokens" : 207072,
+                  "cacheWriteTokens" : 0,
+                  "costUSD" : 0,
+                  "id" : "usg-f312a222",
+                  "inputTokens" : 12148,
+                  "model" : "gemini-4-neon",
+                  "outputTokens" : 470,
+                  "source" : "attributed",
+                  "updatedAt" : "2026-12-17T15:31:52Z"
+                }
+              ]
+            },
+            {
+              "addedAfterBaseline" : true,
+              "auditHistory" : [
+
+              ],
+              "children" : [
+
+              ],
+              "complexity" : 3,
+              "dependsOn" : [
+
+              ],
+              "description" : "Spec §6, §7 — WPREmbeddedWebView (NSViewRepresentable & UIViewRepresentable) + Open in Browser handoff with strict PAT isolation.",
+              "effortComplete" : "2026-12-14T13:56:50Z",
+              "effortStart" : "2026-12-14T13:56:50Z",
+              "evidence" : [
+
+              ],
+              "id" : "st-20",
+              "isOnHold" : false,
+              "kind" : "step",
+              "logs" : [
+
+              ],
+              "scopeLocked" : false,
+              "status" : "done",
+              "title" : "3.6 Embedded WKWebView (macOS + iOS/iPadOS) + Open in Browser with PAT isolation",
+              "usage" : [
+                {
+                  "activeSeconds" : 34.285714285714285,
+                  "ai" : "Google",
+                  "attributionKey" : "agentmonitor:google:d06f58c0-d606-49c2-845c-60e6b1efe8c5",
+                  "cacheReadTokens" : 207072,
+                  "cacheWriteTokens" : 0,
+                  "costUSD" : 0,
+                  "id" : "usg-2d7f0006",
+                  "inputTokens" : 12148,
+                  "model" : "gemini-4-neon",
+                  "outputTokens" : 470,
+                  "source" : "attributed",
+                  "updatedAt" : "2026-12-17T15:31:52Z"
+                }
+              ]
+            },
+            {
+              "addedAfterBaseline" : true,
+              "auditHistory" : [
+
+              ],
+              "children" : [
+
+              ],
+              "complexity" : 3,
+              "dependsOn" : [
+
+              ],
+              "description" : "Spec §5, §6 — WPRFilterBarView (removable tokens), WPRFilterPopoverView, FlowChipLayout, and Save Filter.",
+              "effortComplete" : "2026-12-14T13:56:50Z",
+              "effortStart" : "2026-12-14T13:56:50Z",
+              "evidence" : [
+
+              ],
+              "id" : "st-21",
+              "isOnHold" : false,
+              "kind" : "step",
+              "logs" : [
+
+              ],
+              "scopeLocked" : false,
+              "status" : "done",
+              "title" : "3.7 Filter Bar, Opaque Filter Popover & Save Filter",
+              "usage" : [
+                {
+                  "activeSeconds" : 34.285714285714285,
+                  "ai" : "Google",
+                  "attributionKey" : "agentmonitor:google:d06f58c0-d606-49c2-845c-60e6b1efe8c5",
+                  "cacheReadTokens" : 207072,
+                  "cacheWriteTokens" : 0,
+                  "costUSD" : 0,
+                  "id" : "usg-44414c67",
+                  "inputTokens" : 12148,
+                  "model" : "gemini-4-neon",
+                  "outputTokens" : 470,
+                  "source" : "attributed",
+                  "updatedAt" : "2026-12-17T15:31:52Z"
+                }
+              ]
+            },
+            {
+              "addedAfterBaseline" : true,
+              "auditHistory" : [
+
+              ],
+              "children" : [
+
+              ],
+              "complexity" : 2,
+              "dependsOn" : [
+
+              ],
+              "description" : "Spec §1, §6 — Generated wPRangler.xcodeproj from project.yml via xcodegen compiling cleanly for macOS 15+ & iOS/iPadOS 18+.",
+              "effortComplete" : "2026-12-14T13:56:50Z",
+              "effortStart" : "2026-12-14T13:56:50Z",
+              "evidence" : [
+
+              ],
+              "id" : "st-22",
+              "isOnHold" : false,
+              "kind" : "step",
+              "logs" : [
+
+              ],
+              "scopeLocked" : false,
+              "status" : "done",
+              "title" : "3.8 Universal Xcode project (wPRangler.xcodeproj) for macOS & iOS/iPadOS",
+              "usage" : [
+                {
+                  "activeSeconds" : 34.285714285714285,
+                  "ai" : "Google",
+                  "attributionKey" : "agentmonitor:google:d06f58c0-d606-49c2-845c-60e6b1efe8c5",
+                  "cacheReadTokens" : 207072,
+                  "cacheWriteTokens" : 0,
+                  "costUSD" : 0,
+                  "id" : "usg-98db52d8",
+                  "inputTokens" : 12148,
+                  "model" : "gemini-4-neon",
+                  "outputTokens" : 470,
+                  "source" : "attributed",
+                  "updatedAt" : "2026-12-17T15:31:52Z"
+                }
+              ]
+            }
+          ],
+          "dependsOn" : [
+
+          ],
+          "description" : "Universal macOS/iPadOS/iOS SwiftUI shell, List & Grid modes, independent queue disclosure triangles, PR Detail inspector with Quick Review, embedded WKWebView, Filter Bar & Popover, and universal Xcode project (Spec §6, §7).",
+          "effortComplete" : "2026-12-14T13:57:22Z",
+          "effortStart" : "2026-12-14T13:57:22Z",
+          "evidence" : [
+            {
+              "byteSize" : 252,
+              "capturedAt" : "2026-12-14T13:57:01Z",
+              "capturedBy" : "ai",
+              "id" : "ev-604f6de9",
+              "mimeType" : "text/plain",
+              "storageKind" : "text",
+              "textContent" : "WPRRootView/WPRCompactRootView, List & Grid modes, independent queue disclosure triangles, PR Detail inspector & Quick Review, WKWebView with PAT isolation, Filter Bar/Popover, universal wPRangler.xcodeproj verified for macOS 15+ and iOS 18+ Simulator.",
+              "title" : "Phase 3 Verification Evidence"
+            }
+          ],
+          "id" : "ph-3",
+          "isOnHold" : false,
+          "kind" : "phase",
+          "logs" : [
+
+          ],
+          "scopeLocked" : false,
+          "status" : "done",
+          "title" : "Phase 3 — Mac, iPad & iOS Views"
+        },
+        {
+          "addedAfterBaseline" : true,
+          "auditHistory" : [
+
+          ],
+          "children" : [
+            {
+              "addedAfterBaseline" : true,
+              "auditHistory" : [
+
+              ],
+              "children" : [
+
+              ],
+              "complexity" : 3,
+              "dependsOn" : [
+
+              ],
+              "description" : "Spec §5.1 — NewPRAlertDetector pure diff engine (first-sync baseline suppression, PR ID deduplication, trigger matching).",
+              "effortComplete" : "2026-12-14T13:56:50Z",
+              "effortStart" : "2026-12-14T13:56:50Z",
+              "evidence" : [
+
+              ],
+              "id" : "st-23",
+              "isOnHold" : false,
+              "kind" : "step",
+              "logs" : [
+
+              ],
+              "scopeLocked" : false,
+              "status" : "done",
+              "title" : "4.1 NewPRAlertDetector diff engine (baseline suppression & deduplication)",
+              "usage" : [
+                {
+                  "activeSeconds" : 34.285714285714285,
+                  "ai" : "Google",
+                  "attributionKey" : "agentmonitor:google:d06f58c0-d606-49c2-845c-60e6b1efe8c5",
+                  "cacheReadTokens" : 207072,
+                  "cacheWriteTokens" : 0,
+                  "costUSD" : 0,
+                  "id" : "usg-e5527890",
+                  "inputTokens" : 12148,
+                  "model" : "gemini-4-neon",
+                  "outputTokens" : 469,
+                  "source" : "attributed",
+                  "updatedAt" : "2026-12-17T15:31:52Z"
+                }
+              ]
+            },
+            {
+              "addedAfterBaseline" : true,
+              "auditHistory" : [
+
+              ],
+              "children" : [
+
+              ],
+              "complexity" : 2,
+              "dependsOn" : [
+
+              ],
+              "description" : "Spec §5.1 — PRNotificationService (UNUserNotificationCenter + InMemoryPRNotificationService) activating app and selecting PR on click.",
+              "effortComplete" : "2026-12-14T13:56:50Z",
+              "effortStart" : "2026-12-14T13:56:50Z",
+              "evidence" : [
+
+              ],
+              "id" : "st-24",
+              "isOnHold" : false,
+              "kind" : "step",
+              "logs" : [
+
+              ],
+              "scopeLocked" : false,
+              "status" : "done",
+              "title" : "4.2 PRNotificationService (UserNotifications protocol + click routing)",
+              "usage" : [
+                {
+                  "activeSeconds" : 34.285714285714285,
+                  "ai" : "Google",
+                  "attributionKey" : "agentmonitor:google:d06f58c0-d606-49c2-845c-60e6b1efe8c5",
+                  "cacheReadTokens" : 207072,
+                  "cacheWriteTokens" : 0,
+                  "costUSD" : 0,
+                  "id" : "usg-f32af3db",
+                  "inputTokens" : 12148,
+                  "model" : "gemini-4-neon",
+                  "outputTokens" : 469,
+                  "source" : "attributed",
+                  "updatedAt" : "2026-12-17T15:31:52Z"
+                }
+              ]
+            },
+            {
+              "addedAfterBaseline" : true,
+              "auditHistory" : [
+
+              ],
+              "children" : [
+
+              ],
+              "complexity" : 2,
+              "dependsOn" : [
+
+              ],
+              "description" : "Spec §4.1, §5.1 — PRAutoRefreshScheduler respecting autoRefreshIntervalSeconds and ETag 304 caching.",
+              "effortComplete" : "2026-12-14T13:56:50Z",
+              "effortStart" : "2026-12-14T13:56:50Z",
+              "evidence" : [
+
+              ],
+              "id" : "st-25",
+              "isOnHold" : false,
+              "kind" : "step",
+              "logs" : [
+
+              ],
+              "scopeLocked" : false,
+              "status" : "done",
+              "title" : "4.3 Background auto-refresh scheduler with ETag 304 caching",
+              "usage" : [
+                {
+                  "activeSeconds" : 34.285714285714285,
+                  "ai" : "Google",
+                  "attributionKey" : "agentmonitor:google:d06f58c0-d606-49c2-845c-60e6b1efe8c5",
+                  "cacheReadTokens" : 207072,
+                  "cacheWriteTokens" : 0,
+                  "costUSD" : 0,
+                  "id" : "usg-4ad4f05b",
+                  "inputTokens" : 12148,
+                  "model" : "gemini-4-neon",
+                  "outputTokens" : 469,
+                  "source" : "attributed",
+                  "updatedAt" : "2026-12-17T15:31:52Z"
+                }
+              ]
+            },
+            {
+              "addedAfterBaseline" : true,
+              "auditHistory" : [
+
+              ],
+              "children" : [
+
+              ],
+              "complexity" : 3,
+              "dependsOn" : [
+
+              ],
+              "description" : "Spec §6 — WPRMenuBarMenuView & wPRanglerApp MenuBarExtra (.window style) with live badge, dual-queue PR list, Sync Now, and Mute Alerts.",
+              "effortComplete" : "2026-12-14T13:56:50Z",
+              "effortStart" : "2026-12-14T13:56:50Z",
+              "evidence" : [
+
+              ],
+              "id" : "st-26",
+              "isOnHold" : false,
+              "kind" : "step",
+              "logs" : [
+
+              ],
+              "scopeLocked" : false,
+              "status" : "done",
+              "title" : "4.4 Rich macOS Menu Bar icon & menu (MenuBarExtra)",
+              "usage" : [
+                {
+                  "activeSeconds" : 34.285714285714285,
+                  "ai" : "Google",
+                  "attributionKey" : "agentmonitor:google:d06f58c0-d606-49c2-845c-60e6b1efe8c5",
+                  "cacheReadTokens" : 207072,
+                  "cacheWriteTokens" : 0,
+                  "costUSD" : 0,
+                  "id" : "usg-18bf0091",
+                  "inputTokens" : 12148,
+                  "model" : "gemini-4-neon",
+                  "outputTokens" : 469,
+                  "source" : "attributed",
+                  "updatedAt" : "2026-12-17T15:31:52Z"
+                }
+              ]
+            },
+            {
+              "addedAfterBaseline" : true,
+              "auditHistory" : [
+
+              ],
+              "children" : [
+
+              ],
+              "complexity" : 2,
+              "dependsOn" : [
+
+              ],
+              "description" : "Spec §5.1, §6 — WPRNotificationsSettingsView with alert enable, trigger toggles, polling interval, Snooze, and Test Notification.",
+              "effortComplete" : "2026-12-14T13:56:50Z",
+              "effortStart" : "2026-12-14T13:56:50Z",
+              "evidence" : [
+
+              ],
+              "id" : "st-27",
+              "isOnHold" : false,
+              "kind" : "step",
+              "logs" : [
+
+              ],
+              "scopeLocked" : false,
+              "status" : "done",
+              "title" : "4.5 GUI: Settings › Notifications pane",
+              "usage" : [
+                {
+                  "activeSeconds" : 34.285714285714285,
+                  "ai" : "Google",
+                  "attributionKey" : "agentmonitor:google:d06f58c0-d606-49c2-845c-60e6b1efe8c5",
+                  "cacheReadTokens" : 207072,
+                  "cacheWriteTokens" : 0,
+                  "costUSD" : 0,
+                  "id" : "usg-47aed801",
+                  "inputTokens" : 12148,
+                  "model" : "gemini-4-neon",
+                  "outputTokens" : 469,
+                  "source" : "attributed",
+                  "updatedAt" : "2026-12-17T15:31:52Z"
+                }
+              ]
+            },
+            {
+              "addedAfterBaseline" : true,
+              "auditHistory" : [
+
+              ],
+              "children" : [
+
+              ],
+              "complexity" : 2,
+              "dependsOn" : [
+
+              ],
+              "description" : "Spec §5.1 — NewPRAlertTests (5/5 tests passing) covering detection, initial-sync suppression, snooze/mute, and alert payloads.",
+              "effortComplete" : "2026-12-14T13:56:50Z",
+              "effortStart" : "2026-12-14T13:56:50Z",
+              "evidence" : [
+
+              ],
+              "id" : "st-28",
+              "isOnHold" : false,
+              "kind" : "step",
+              "logs" : [
+
+              ],
+              "scopeLocked" : false,
+              "status" : "done",
+              "title" : "4.6 Unit tests for new-PR detection, suppression & notifications",
+              "usage" : [
+                {
+                  "activeSeconds" : 34.285714285714285,
+                  "ai" : "Google",
+                  "attributionKey" : "agentmonitor:google:d06f58c0-d606-49c2-845c-60e6b1efe8c5",
+                  "cacheReadTokens" : 207072,
+                  "cacheWriteTokens" : 0,
+                  "costUSD" : 0,
+                  "id" : "usg-d5dbb201",
+                  "inputTokens" : 12148,
+                  "model" : "gemini-4-neon",
+                  "outputTokens" : 469,
+                  "source" : "attributed",
+                  "updatedAt" : "2026-12-17T15:31:52Z"
+                }
+              ]
+            }
+          ],
+          "dependsOn" : [
+
+          ],
+          "description" : "Native macOS MenuBarExtra icon & rich menu, background ETag auto-refresh scheduler, new-PR diff detector, UserNotifications delivery, and Notifications Settings pane (Spec §5.1, §6).",
+          "effortComplete" : "2026-12-14T13:57:22Z",
+          "effortStart" : "2026-12-14T13:57:22Z",
+          "evidence" : [
+            {
+              "byteSize" : 150,
+              "capturedAt" : "2026-12-14T13:57:01Z",
+              "capturedBy" : "ai",
+              "id" : "ev-020a4f23",
+              "mimeType" : "text/plain",
+              "storageKind" : "text",
+              "textContent" : "NewPRAlertTests (5/5 passing), PRNotificationService, PRAutoRefreshScheduler, WPRMenuBarMenuView (MenuBarExtra .window), WPRNotificationsSettingsView.",
+              "title" : "Phase 4 Verification Evidence"
+            }
+          ],
+          "id" : "ph-4",
+          "isOnHold" : false,
+          "kind" : "phase",
+          "logs" : [
+
+          ],
+          "scopeLocked" : false,
+          "status" : "done",
+          "title" : "Phase 4 — Menu Bar & New-PR Alerts"
+        },
+        {
+          "addedAfterBaseline" : true,
+          "auditHistory" : [
+
+          ],
+          "children" : [
+            {
+              "addedAfterBaseline" : true,
+              "auditHistory" : [
+
+              ],
+              "children" : [
+
+              ],
+              "complexity" : 2,
+              "dependsOn" : [
+
+              ],
+              "description" : "AppIcon asset catalog, About wPRangler artwork/window, Swift DocC comments, and MenuBarExtra/hit-testing stability fixes (commits 9512a37..430e070).",
+              "effortComplete" : "2026-12-14T13:56:50Z",
+              "effortStart" : "2026-12-14T13:56:50Z",
+              "evidence" : [
+
+              ],
+              "id" : "st-29",
+              "isOnHold" : false,
+              "kind" : "step",
+              "logs" : [
+
+              ],
+              "scopeLocked" : false,
+              "status" : "done",
+              "title" : "4B.1 AppIcon, About window, Swift DocC documentation & stability fixes",
+              "usage" : [
+                {
+                  "activeSeconds" : 34.285714285714285,
+                  "ai" : "Google",
+                  "attributionKey" : "agentmonitor:google:d06f58c0-d606-49c2-845c-60e6b1efe8c5",
+                  "cacheReadTokens" : 207072,
+                  "cacheWriteTokens" : 0,
+                  "costUSD" : 0,
+                  "id" : "usg-14026210",
+                  "inputTokens" : 12148,
+                  "model" : "gemini-4-neon",
+                  "outputTokens" : 469,
+                  "source" : "attributed",
+                  "updatedAt" : "2026-12-17T15:31:52Z"
+                }
+              ]
+            },
+            {
+              "addedAfterBaseline" : true,
+              "auditHistory" : [
+
+              ],
+              "children" : [
+
+              ],
+              "complexity" : 2,
+              "dependsOn" : [
+
+              ],
+              "description" : "Draggable sidebar & detail/code split dividers with persisted widths + color-coded needMe/mine/total menu bar counts (commits de4b422, b02ee2a).",
+              "effortComplete" : "2026-12-14T13:56:51Z",
+              "effortStart" : "2026-12-14T13:56:51Z",
+              "evidence" : [
+
+              ],
+              "id" : "st-30",
+              "isOnHold" : false,
+              "kind" : "step",
+              "logs" : [
+
+              ],
+              "scopeLocked" : false,
+              "status" : "done",
+              "title" : "4B.2 Draggable split dividers & color-coded menu bar counts",
+              "usage" : [
+                {
+                  "activeSeconds" : 34.285714285714285,
+                  "ai" : "Google",
+                  "attributionKey" : "agentmonitor:google:d06f58c0-d606-49c2-845c-60e6b1efe8c5",
+                  "cacheReadTokens" : 207072,
+                  "cacheWriteTokens" : 0,
+                  "costUSD" : 0,
+                  "id" : "usg-a747dac5",
+                  "inputTokens" : 12148,
+                  "model" : "gemini-4-neon",
+                  "outputTokens" : 469,
+                  "source" : "attributed",
+                  "updatedAt" : "2026-12-17T15:31:52Z"
+                }
+              ]
+            },
+            {
+              "addedAfterBaseline" : true,
+              "auditHistory" : [
+
+              ],
+              "children" : [
+
+              ],
+              "complexity" : 3,
+              "dependsOn" : [
+
+              ],
+              "description" : "In-app PR comments, replies, resolve toggle, persistent Hide Resolved option, and GitHub 422 self-review guard (commits a90e02d, b883c89).",
+              "effortComplete" : "2026-12-14T13:56:51Z",
+              "effortStart" : "2026-12-14T13:56:51Z",
+              "evidence" : [
+
+              ],
+              "id" : "st-31",
+              "isOnHold" : false,
+              "kind" : "step",
+              "logs" : [
+
+              ],
+              "scopeLocked" : false,
+              "status" : "done",
+              "title" : "4B.3 In-app PR comments, replies, resolve toggle & Hide Resolved",
+              "usage" : [
+                {
+                  "activeSeconds" : 34.285714285714285,
+                  "ai" : "Google",
+                  "attributionKey" : "agentmonitor:google:d06f58c0-d606-49c2-845c-60e6b1efe8c5",
+                  "cacheReadTokens" : 207072,
+                  "cacheWriteTokens" : 0,
+                  "costUSD" : 0,
+                  "id" : "usg-a1a8b8c6",
+                  "inputTokens" : 12148,
+                  "model" : "gemini-4-neon",
+                  "outputTokens" : 469,
+                  "source" : "attributed",
+                  "updatedAt" : "2026-12-17T15:31:52Z"
+                }
+              ]
+            },
+            {
+              "addedAfterBaseline" : true,
+              "auditHistory" : [
+
+              ],
+              "children" : [
+
+              ],
+              "complexity" : 3,
+              "dependsOn" : [
+
+              ],
+              "description" : "Resizable PR list columns (wide default Labels column), comma-free PR numbers (#12345), account badge on rows, per-account external browser selection, and isolated per-account WKWebsiteDataStore cookie stores (commits df01b09, 57c3281).",
+              "effortComplete" : "2026-12-14T13:56:51Z",
+              "effortStart" : "2026-12-14T13:56:51Z",
+              "evidence" : [
+
+              ],
+              "id" : "st-32",
+              "isOnHold" : false,
+              "kind" : "step",
+              "logs" : [
+
+              ],
+              "scopeLocked" : false,
+              "status" : "done",
+              "title" : "4B.4 Resizable columns, comma-free PR numbers, per-account browser & cookie isolation",
+              "usage" : [
+                {
+                  "activeSeconds" : 34.285714285714285,
+                  "ai" : "Google",
+                  "attributionKey" : "agentmonitor:google:d06f58c0-d606-49c2-845c-60e6b1efe8c5",
+                  "cacheReadTokens" : 207072,
+                  "cacheWriteTokens" : 0,
+                  "costUSD" : 0,
+                  "id" : "usg-34ce4fbc",
+                  "inputTokens" : 12148,
+                  "model" : "gemini-4-neon",
+                  "outputTokens" : 469,
+                  "source" : "attributed",
+                  "updatedAt" : "2026-12-17T15:31:52Z"
+                }
+              ]
+            },
+            {
+              "addedAfterBaseline" : true,
+              "auditHistory" : [
+
+              ],
+              "children" : [
+
+              ],
+              "complexity" : 2,
+              "dependsOn" : [
+
+              ],
+              "description" : "Include/exclude users filter with tri-state label/user cycling + clickable reviews, comments, and CI check rows jumping directly to their GitHub anchors (commits d7065d8, a918f2f, 0a2380d).",
+              "effortComplete" : "2026-12-14T13:56:51Z",
+              "effortStart" : "2026-12-14T13:56:51Z",
+              "evidence" : [
+
+              ],
+              "id" : "st-33",
+              "isOnHold" : false,
+              "kind" : "step",
+              "logs" : [
+
+              ],
+              "scopeLocked" : false,
+              "status" : "done",
+              "title" : "4B.5 Include/exclude user filters & clickable comments, reviews & CI checks",
+              "usage" : [
+                {
+                  "activeSeconds" : 34.285714285714285,
+                  "ai" : "Google",
+                  "attributionKey" : "agentmonitor:google:d06f58c0-d606-49c2-845c-60e6b1efe8c5",
+                  "cacheReadTokens" : 207072,
+                  "cacheWriteTokens" : 0,
+                  "costUSD" : 0,
+                  "id" : "usg-f5c0bd5a",
+                  "inputTokens" : 12148,
+                  "model" : "gemini-4-neon",
+                  "outputTokens" : 469,
+                  "source" : "attributed",
+                  "updatedAt" : "2026-12-17T15:31:52Z"
+                }
+              ]
+            },
+            {
+              "addedAfterBaseline" : true,
+              "auditHistory" : [
+
+              ],
+              "children" : [
+
+              ],
+              "complexity" : 3,
+              "dependsOn" : [
+
+              ],
+              "description" : "Pure-Apple Markdown renderer & Source/Preview editor for PR descriptions and comments supporting embedded HTML and GFM tables (commits 6c7eda0, af7dc41).",
+              "effortComplete" : "2026-12-14T13:56:51Z",
+              "effortStart" : "2026-12-14T13:56:51Z",
+              "evidence" : [
+
+              ],
+              "id" : "st-34",
+              "isOnHold" : false,
+              "kind" : "step",
+              "logs" : [
+
+              ],
+              "scopeLocked" : false,
+              "status" : "done",
+              "title" : "4B.6 Native Markdown + embedded HTML rendering & Source/Preview editing",
+              "usage" : [
+                {
+                  "activeSeconds" : 34.285714285714285,
+                  "ai" : "Google",
+                  "attributionKey" : "agentmonitor:google:d06f58c0-d606-49c2-845c-60e6b1efe8c5",
+                  "cacheReadTokens" : 207072,
+                  "cacheWriteTokens" : 0,
+                  "costUSD" : 0,
+                  "id" : "usg-3e935996",
+                  "inputTokens" : 12148,
+                  "model" : "gemini-4-neon",
+                  "outputTokens" : 469,
+                  "source" : "attributed",
+                  "updatedAt" : "2026-12-17T15:31:52Z"
+                }
+              ]
+            },
+            {
+              "addedAfterBaseline" : true,
+              "auditHistory" : [
+
+              ],
+              "children" : [
+
+              ],
+              "complexity" : 5,
+              "dependsOn" : [
+
+              ],
+              "description" : "Accordion PR Files diff viewer (files with comments expanded by default, Inline/Side-by-Side selector, context lines 1/2/3/5/10/25/All, Open All/Close All/Comments Only, click-a-line inline commenting, resolved threads collapsed by default; commit 74e9f1c, 41/41 tests passing).",
+              "effortComplete" : "2026-12-14T13:56:51Z",
+              "effortStart" : "2026-12-14T13:56:51Z",
+              "evidence" : [
+
+              ],
+              "id" : "st-35",
+              "isOnHold" : false,
+              "kind" : "step",
+              "logs" : [
+
+              ],
+              "scopeLocked" : false,
+              "status" : "done",
+              "title" : "4B.7 Accordion PR Files diff viewer, inline commenting & collapsed resolved threads",
+              "usage" : [
+                {
+                  "activeSeconds" : 34.285714285714285,
+                  "ai" : "Google",
+                  "attributionKey" : "agentmonitor:google:d06f58c0-d606-49c2-845c-60e6b1efe8c5",
+                  "cacheReadTokens" : 207072,
+                  "cacheWriteTokens" : 0,
+                  "costUSD" : 0,
+                  "id" : "usg-2f0fb323",
+                  "inputTokens" : 12148,
+                  "model" : "gemini-4-neon",
+                  "outputTokens" : 469,
+                  "source" : "attributed",
+                  "updatedAt" : "2026-12-17T15:31:52Z"
+                }
+              ]
+            },
+            {
+              "addedAfterBaseline" : true,
+              "auditHistory" : [
+
+              ],
+              "children" : [
+
+              ],
+              "complexity" : 3,
+              "dependsOn" : [
+
+              ],
+              "description" : "Add/remove PR labels and request/remove PR reviewers & teams directly from the Overview tab via GitHub REST v3 endpoints with repo label/collaborator pickers and Demo Mode support.",
+              "effortComplete" : "2026-12-14T20:22:05Z",
+              "effortStart" : "2026-12-14T20:15:38Z",
+              "evidence" : [
+                {
+                  "byteSize" : 865,
+                  "capturedAt" : "2026-12-14T20:22:01Z",
+                  "capturedBy" : "ai",
+                  "id" : "ev-68640640",
+                  "mimeType" : "text/plain",
+                  "storageKind" : "text",
+                  "textContent" : "Committed on develop as f9e04a2 (\"feat(overview): add in-app PR label management and review requests\").\n- Added GitHub REST v3 label & reviewer endpoints in GitHubAPIClient+Metadata.swift (GET /labels, POST/DELETE /issues/{n}/labels with single-pass path-segment encoding, GET /collaborators with /assignees 403 fallback, POST/DELETE /pulls/{n}/requested_reviewers).\n- Added PRStore+Metadata.swift actions with caching, Demo Mode support, and LocalCacheStore persistence.\n- Added WPRLabelPickerPopover & WPRReviewerPickerPopover in WPROverviewMetadataPickers.swift, optional onRemove × button to WPRChip, and wired + Reviewer / + Label popovers and removable chips into WPRPRDetailView Overview.\n- Verification: swift test passed 53/53 tests across 12 suites (including 7 new tests in PRMetadataTests.swift); WPRanglerCore and WPRanglerUI built with zero warnings.",
+                  "title" : "Commit f9e04a2 & swift test (53/53 passed)"
+                }
+              ],
+              "id" : "st-40",
+              "isOnHold" : false,
+              "kind" : "step",
+              "logs" : [
+
+              ],
+              "scopeLocked" : false,
+              "status" : "done",
+              "title" : "4B.8 Overview label management & review request controls",
+              "usage" : [
+                {
+                  "activeSeconds" : 2160,
+                  "ai" : "Google",
+                  "attributionKey" : "agentmonitor:google:d06f58c0-d606-49c2-845c-60e6b1efe8c5",
+                  "cacheReadTokens" : 6249069,
+                  "cacheWriteTokens" : 0,
+                  "costUSD" : 0,
+                  "id" : "usg-befe09aa",
+                  "inputTokens" : 707141,
+                  "model" : "gemini-4-neon",
+                  "outputTokens" : 38443,
+                  "source" : "attributed",
+                  "updatedAt" : "2026-12-17T21:23:41Z"
+                }
+              ]
+            }
+          ],
+          "dependsOn" : [
+
+          ],
+          "description" : "Post-0.1.0 enhancements shipped on develop: AppIcon/About, DocC docs, draggable split dividers, color-coded menu-bar counts, in-app comments with Hide Resolved, resizable columns, comma-free PR numbers, per-account browser & WKWebsiteDataStore isolation, clickable comments/reviews/checks, include/exclude user filters, Markdown + embedded HTML rendering, and accordion PR Files diff viewer with inline commenting.",
+          "effortComplete" : "2026-12-14T13:57:22Z",
+          "effortStart" : "2026-12-14T13:57:22Z",
+          "evidence" : [
+            {
+              "byteSize" : 415,
+              "capturedAt" : "2026-12-14T13:57:01Z",
+              "capturedBy" : "ai",
+              "id" : "ev-40c32dfc",
+              "mimeType" : "text/plain",
+              "storageKind" : "text",
+              "textContent" : "Commits 9512a37..0a2380d on develop: AppIcon/About, DocC docs, draggable dividers, color-coded menu bar counts, in-app comments + Hide Resolved, resizable columns, comma-free PR numbers, per-account browser & WKWebsiteDataStore isolation, include/exclude users, clickable comments/reviews/checks, Markdown + embedded HTML rendering, accordion PR Files diff viewer with inline commenting (41/41 Swift tests passing).",
+              "title" : "Phase 4B Verification Evidence"
+            }
+          ],
+          "id" : "ph-5",
+          "isOnHold" : false,
+          "kind" : "phase",
+          "logs" : [
+
+          ],
+          "scopeLocked" : false,
+          "status" : "done",
+          "title" : "Phase 4B — Full PR Review, Markdown & Diff Enhancements"
+        },
+        {
+          "addedAfterBaseline" : true,
+          "auditHistory" : [
+
+          ],
+          "children" : [
+            {
+              "addedAfterBaseline" : true,
+              "auditHistory" : [
+
+              ],
+              "children" : [
+
+              ],
+              "complexity" : 3,
+              "dependsOn" : [
+
+              ],
+              "description" : "Spec §7 — Complete VoiceOver labeling, rotor support, and full keyboard navigation audit across every screen.",
+              "evidence" : [
+
+              ],
+              "id" : "st-36",
+              "isOnHold" : false,
+              "kind" : "step",
+              "logs" : [
+
+              ],
+              "scopeLocked" : false,
+              "status" : "pending",
+              "title" : "5.1 Full VoiceOver & keyboard navigation pass per screen"
+            },
+            {
+              "addedAfterBaseline" : true,
+              "auditHistory" : [
+
+              ],
+              "children" : [
+
+              ],
+              "complexity" : 3,
+              "dependsOn" : [
+
+              ],
+              "description" : "Spec §4.1 — End-to-end live verification against both github.com and GitHub Enterprise Server accounts.",
+              "evidence" : [
+
+              ],
+              "id" : "st-37",
+              "isOnHold" : false,
+              "kind" : "step",
+              "logs" : [
+
+              ],
+              "scopeLocked" : false,
+              "status" : "pending",
+              "title" : "5.2 Live GitHub.com + GitHub Enterprise Server end-to-end verification"
+            },
+            {
+              "addedAfterBaseline" : true,
+              "auditHistory" : [
+
+              ],
+              "children" : [
+
+              ],
+              "complexity" : 2,
+              "dependsOn" : [
+
+              ],
+              "description" : "Spec §7 — Verify Increase Contrast and Dynamic Type scaling across macOS, iPadOS, and iOS views.",
+              "evidence" : [
+
+              ],
+              "id" : "st-38",
+              "isOnHold" : false,
+              "kind" : "step",
+              "logs" : [
+
+              ],
+              "scopeLocked" : false,
+              "status" : "pending",
+              "title" : "5.3 Increase Contrast & Dynamic Type visual verification"
+            },
+            {
+              "addedAfterBaseline" : true,
+              "auditHistory" : [
+
+              ],
+              "children" : [
+
+              ],
+              "complexity" : 2,
+              "dependsOn" : [
+
+              ],
+              "description" : "Spec §1, §7 — Final security/PAT-isolation checklist, zero non-Apple dependency audit, and v1.0 release tagging.",
+              "evidence" : [
+
+              ],
+              "id" : "st-39",
+              "isOnHold" : false,
+              "kind" : "step",
+              "logs" : [
+
+              ],
+              "scopeLocked" : false,
+              "status" : "pending",
+              "title" : "5.4 Final security checklist & v1.0 release tagging"
+            }
+          ],
+          "dependsOn" : [
+
+          ],
+          "description" : "VoiceOver & keyboard navigation pass, live GitHub.com + GitHub Enterprise Server E2E verification, Increase Contrast & Dynamic Type verification, and final security checklist & v1.0 release tagging (Spec §7, §8).",
+          "evidence" : [
+
+          ],
+          "id" : "ph-6",
+          "isOnHold" : false,
+          "kind" : "phase",
+          "logs" : [
+
+          ],
+          "scopeLocked" : false,
+          "status" : "pending",
+          "title" : "Phase 5 — Hardening & v1.0 Ship"
+        }
+      ],
+      "dependsOn" : [
+
+      ],
+      "description" : "",
+      "effortStart" : "2026-12-14T13:55:05Z",
+      "evidence" : [
+
+      ],
+      "id" : "rel-1",
+      "isOnHold" : false,
+      "kind" : "release",
+      "logs" : [
+
+      ],
+      "scopeLocked" : false,
+      "status" : "in_progress",
+      "title" : "wPRangler — Build Plan"
+    }
+  ],
+  "owner" : "bobby",
+  "proposals" : [
+
+  ],
+  "references" : {
+    "conceptDocument" : "Documents/wPRangler-Concept-Paper.pdf",
+    "specDocument" : "Documents/SPEC.md"
+  },
+  "schemaVersion" : 2,
+  "scopeLocked" : false,
+  "summary" : "",
+  "tags" : [
+
+  ],
+  "title" : "wPRangler — Build Plan",
+  "updatedAt" : "2026-12-17T21:23:41Z"
+}
